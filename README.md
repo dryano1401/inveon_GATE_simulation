@@ -1,16 +1,19 @@
 # inveon-opengate
 
 A Python port of the **Siemens Inveon PET/SPECT/CT GATE v6 macro model**
-(`siemens_inveon_gate_model_v1.1`, University of Tennessee, 2013) to
-**OpenGATE 10** (`opengate==10.1.2`, Geant4 11.4.3).
+(`siemens_inveon_gate_model_v1.1`, University of Tennessee, 2013; published
+in Lee, Gregor, Osborne, *Mol Imaging* 2013;12(7):434-445) to **OpenGATE 10**
+(`opengate==10.1.2`, Geant4 11.4.3).
 
-> **Status: early development (0.1.0.dev0).**
-> Only the shared core (milestones M0/M1) exists. The PET, SPECT and CT models
-> are **not implemented yet**. Nothing in this repository has been validated
-> against the legacy GATE model or against measured Inveon data: legacy
-> equivalence and experimental equivalence are **not assessed** (no legacy
-> outputs or measurements are available, see `project/VALIDATION_PLAN.md`).
-> Do not use results from this code for scientific conclusions.
+> **Status: development version 0.1.0.dev0 — not validated.**
+> All three modalities run end-to-end and pass their own unit, Geant4 and
+> small-statistics checks (see [project/VALIDATION_RESULTS.md](project/VALIDATION_RESULTS.md)).
+> **Legacy equivalence: not assessed. Experimental equivalence: not assessed.**
+> No legacy GATE outputs or measured Inveon data are available.
+> The port's **PET and SPECT absolute sensitivities differ from the published
+> GATE 6.1 values** (PET 10.6 % vs 9.1 % at 250-750 keV; SPECT 1MGP10
+> 108 vs 214 cps/MBq after the energy window) and the causes are not
+> established. Do not use results from this code for scientific conclusions.
 
 > **No licence.** The legacy archive carries no licence and the
 > redistribution rights of the original model are unresolved (decision D-010,
@@ -18,19 +21,14 @@ A Python port of the **Siemens Inveon PET/SPECT/CT GATE v6 macro model**
 > file**, and no permission to use, copy or redistribute it is granted until
 > the rights holders decide. The legacy archive itself is not included.
 
-## What is here
+## Status per modality
 
-| Path | Content |
-|---|---|
-| `project/` | Phase-1 analysis: scientific specification (binding), decision log, validation plan and results, migration matrix, task list |
-| `src/inveon/core/` | Shared core: units, legacy placement/repeater maths, materials, physics, configuration, geometry helpers, simulation base class, run manifest |
-| `src/inveon/phantoms/` | GATE ASCII voxel image reader and MetaImage writer |
-| `src/inveon/{pet,spect,ct,analysis}/` | Placeholders for the modality models (empty) |
-| `src/inveon/data/materials/InveonMaterials.db` | Materials of the model, transcribed from the legacy `GateMaterials.db` |
-| `configs/` | One YAML per legacy protocol (to be added with the modality models) |
-| `tests/` | pytest suite (`unit`, `geometry`, `physics`, `integration`, `regression`) |
-| `tools/fetch_legacy.py` | Verifies and extracts *your own copy* of the legacy archive into `legacy/` |
-| `docs/` | Installation, architecture, user guide, methodology, migration notes, validation |
+| Modality | Implemented | Executed checks (local, one thread) | Main limitations |
+|---|---|---|---|
+| PET (M2-M3) | geometry, legacy IDs, sources (incl. voxel, IQ `Forbid`), offline singles chain and coincidence sorter, all legacy protocols as configs | smoke, V-PET-EN, V-PET-SENS, V-PET-DECAY, T-SRC-FORBID, T-IDS, T-OVERLAP pass; V-PET-GEOM **not met as written** (81.1 % of same-event coincidences; 95.5 % without inter-crystal scatter); V-PET-DT offline model check passes | no scatter flags; sensitivity above the published value (B1) |
+| SPECT (M4-M5) | macro interpreter over transcribed macros, five collimators, digitizers, ID-binned and Interfile projections, orbits, paper configs | smoke, V-SPECT-PIN, V-SPECT-EN, T-PROJ, T-MOTION, T-OVERLAP pass; V-SPECT-SENS not evaluated | sensitivity below the published value (B2); protocols needing missing legacy macros cannot run; no scatter flags |
+| CT (M6-M7) | geometry, 80 kVp spectrum, cone source, position-binned detector, offline digitizer, counts/energy images, `toRaw` adapter | T-SRC-SPEC/DIR, V-CT-FLAT, V-CT-ATT, V-CT-MAG, V-SMOKE-CT, T-OVERLAP pass | single static projection; dosimetry not ported (optional actor not validated) |
+| Multimodality (M8) | native frames, CT object-to-world transform | V-MM (CT side) passes | PET/SPECT sides of V-MM not done |
 
 ## Install
 
@@ -39,53 +37,98 @@ Linux x86-64, Python ≥ 3.10.
 ```bash
 python -m venv .venv
 . .venv/bin/activate
-pip install -e ".[dev]"          # installs opengate==10.1.2 and its Geant4 libraries
-inveon info                      # versions and data paths
+pip install -e ".[dev]"     # installs opengate==10.1.2 and its Geant4 libraries
+inveon info                 # versions and data paths
 ```
 
-OpenGATE downloads the Geant4 data files (several GB) the first time a
-simulation is initialised; see [docs/installation.md](docs/installation.md).
+The first `import opengate` downloads the Geant4 data files (≈ 1.9 GB); see
+[docs/installation.md](docs/installation.md).
+
+**Configurations are not part of the wheel.** They live in `configs/` (in the
+repository and in the source distribution). After a plain
+`pip install inveon-opengate` you still need a checkout or an unpacked sdist
+for the YAML files; the wheel contains the package and its data (materials
+database, CT spectrum table).
+
+## The legacy archive
+
+The original model archive is not distributed here. Some protocols (voxel
+phantoms and emission images), the provenance checks and the `legacy` tests
+need **your own copy**:
+
+```bash
+python -I tools/fetch_legacy.py /path/to/siemens_inveon_gate_model_v1.1.zip
+export INVEON_LEGACY_DIR=/absolute/path/to/legacy/inveon
+```
+
+`tools/fetch_legacy.py` verifies the archive checksum and extracts it into the
+git-ignored `legacy/` directory; it never downloads anything.
 
 ## Quick start
 
 ```bash
 inveon --help
-inveon validate-config my_config.yaml            # schema check (+ provenance with INVEON_LEGACY_DIR)
-inveon convert voxel phantom.raw.gate phantom.mhd   # GATE ASCII image -> MetaImage, centred at 0
-inveon simulate pet --config my_config.yaml      # exits with "not implemented yet" (status 3) for now
+inveon validate-config configs/pet/smoke.yaml        # schema (+ provenance with INVEON_LEGACY_DIR)
+inveon simulate pet   --config configs/pet/smoke.yaml   --output-dir output/pet_smoke
+inveon simulate spect --config configs/spect/smoke.yaml --output-dir output/spect_smoke
+inveon simulate ct    --config configs/ct/air_scan.yaml --output-dir output/ct_air
+inveon simulate ct    --config configs/ct/smoke.yaml    --output-dir output/ct_smoke   # needs INVEON_LEGACY_DIR
 ```
 
-Python:
+Every run writes `run_manifest.json` (versions, seed used, configuration,
+input checksums, outputs). Python equivalents: `examples/{pet,spect,ct}/run_smoke.py`.
 
-```python
-from inveon.core.transforms import ring_transforms, cubic_array_positions
+### As-written and paper-variant configurations
 
-heads = ring_transforms(16, (85.5, 0.0, 0.0))  # PET rsector ring (SH-3)
-crystals = cubic_array_positions((1, 20, 20), (0, 1.6, 1.6))  # legacy copy order
-```
+The default configurations reproduce the shipped legacy macros **as
+written**, including their anomalies (geometry overlaps, the CT cluster
+mm/cm mismatch, the SPECT translation slip). Protocols that the paper
+describes differently are separate, labelled configurations reconstructed
+from the paper text — `configs/pet/paper/`, `configs/spect/paper/`,
+`configs/ct/paper.yaml` (decision D-015). They are not legacy macros.
+
+## Limitations (read before use)
+
+* No legacy-equivalence or experimental validation (no reference data).
+* Physics differs from GATE 6.1 / Geant4 9.4 (reference EM lists, D-003;
+  atomic de-excitation off by default, D-004).
+* Digitizers and the PET coincidence sorter are offline ports of GATE v7.0
+  source (D-002, D-009), not the GATE 6.1 binaries.
+* Published-value comparisons (L3p) show unresolved PET and SPECT sensitivity
+  differences; see [validation/reports/](validation/reports/).
+* No GATE scatter flags: no scatter fractions; V-PET-GEOM criterion not met as
+  originally written.
+* Legacy geometry anomalies are reproduced, not fixed; opengate's fatal
+  overlap check is disabled for the as-written geometries (overlaps are
+  asserted in tests instead).
+* Several SPECT protocols need macros that are missing from the archive.
+* CI workflows are defined but have **never run** on GitHub.
+
+Full list: [project/KNOWN_LIMITATIONS.md](project/KNOWN_LIMITATIONS.md).
 
 ## Tests
 
 ```bash
 pytest -m "not geant4 and not legacy and not slow"   # fast, no Geant4 run
 pytest -m "geant4 and not slow"                      # small real opengate runs
-INVEON_LEGACY_DIR=/path/to/legacy/inveon pytest -m legacy   # compare with the legacy files
+INVEON_LEGACY_DIR=/path/to/legacy/inveon pytest      # everything, incl. legacy comparisons
 ```
-
-To obtain `INVEON_LEGACY_DIR`, run
-`python -I tools/fetch_legacy.py /path/to/siemens_inveon_gate_model_v1.1.zip`
-(checksum-verified, extracts into the git-ignored `legacy/`; no download).
 
 ## Documentation
 
-* [docs/installation.md](docs/installation.md)
-* [docs/architecture.md](docs/architecture.md) — package layout and the core API
-* [docs/user_guide.md](docs/user_guide.md), [docs/scientific_methodology.md](docs/scientific_methodology.md),
-  [docs/migration_notes.md](docs/migration_notes.md), [docs/validation.md](docs/validation.md)
+* [docs/user_guide.md](docs/user_guide.md), [docs/installation.md](docs/installation.md)
+* Modalities: [docs/pet.md](docs/pet.md), [docs/spect.md](docs/spect.md),
+  [docs/ct.md](docs/ct.md), [docs/multimodality.md](docs/multimodality.md)
+* [docs/scientific_methodology.md](docs/scientific_methodology.md),
+  [docs/migration_notes.md](docs/migration_notes.md) (incl. opengate 10.1.2 issues),
+  [docs/validation.md](docs/validation.md), [docs/architecture.md](docs/architecture.md)
 * [project/SCIENTIFIC_SPECIFICATION.md](project/SCIENTIFIC_SPECIFICATION.md) — the binding contract
-* [project/DECISION_LOG.md](project/DECISION_LOG.md), [project/KNOWN_LIMITATIONS.md](project/KNOWN_LIMITATIONS.md)
+* [project/DECISION_LOG.md](project/DECISION_LOG.md), [project/VALIDATION_RESULTS.md](project/VALIDATION_RESULTS.md),
+  [project/PAPER_CROSSCHECK.md](project/PAPER_CROSSCHECK.md)
 
 ## Citation
 
-See `CITATION.cff`. If you use the underlying model, also cite the original
-work requested by its authors (listed in `project/INVENTORY.md` §1).
+See `CITATION.cff`. Please also cite the original model paper:
+Lee S, Gregor J, Osborne D. Development and Validation of a Complete GATE
+Model of the Siemens Inveon Trimodal Imaging Platform. *Molecular Imaging*
+2013;12(7):434-445. doi:10.2310/7290.2013.00058.

@@ -22,3 +22,60 @@ installed opengate 10.1.2 source or by tests:
 | de-excitation not requested | constructors enable fluo by default; opengate's `em_parameters` override is applied after construction (confirmed by `G4EmParameters` read-back) | `core.physics` (D-004) |
 | `GeomVol1002` overlap warnings | only a boolean from `CheckOverlaps`; details parsed from the warning text | `core.geometry.run_overlap_check` |
 | GPS `n` source primaries | `number_of_primaries` (`n` is deprecated in 10.1.2) | used in tests |
+
+## Notes from the modality implementations (M2–M8)
+
+| Legacy GATE | OpenGATE 10.1.2 | Where handled |
+|---|---|---|
+| GATE digitizer chains (adder, readout, blurring, thresholder, upholder, dead time, spblurring) | native digitizer actors differ in details (readout keeps the earliest time and uses "max edep", energy window upper bound exclusive, dead time strict `t > end` in double precision) | offline numpy ports of the GATE v7.0 modules: `inveon.pet.digitizer`, `inveon.spect.digitizer`, `inveon.ct.digitizer` (D-002) |
+| `readout` winner | GATE v7.0 `GateReadout.cc:39-59` compares each new pulse with the **running sum**; for ≥ 3 pulses the winner is not necessarily the largest pulse | ported exactly (PET, SPECT, CT) |
+| PET coincidence sorter with sector difference and multiples policies | native sorter lacks the legacy semantics | offline `inveon.pet.coincidence` (D-009) |
+| GPS `Arb` energy spectrum with linear interpolation (`source_80v.mac`) | no Arb mode; `spectrum_type: interpolated` is accepted by the Python validation but has no C++ implementation; `histogram` linear mode builds a different density | exact Lin-interpolated CDF sampling (`inveon.ct.spectrum`, `energy.type = "cdf"`-style knots) |
+| `Forbid` (PET IQ phantom) | `confine` uses `G4Navigator` relative search with a single volume name; measured leakage with overlapping siblings | pre-sampled positions + `PhaseSpaceSource` (`inveon.pet.sources`) |
+| orbiting heads (`/moves/insert orbiting`) | dynamic parametrisation per run; see the `repetition_index` bug below | per-copy dynamic placement (`inveon.spect.geometry`) |
+| ASCII / ROOT output files of GATE | opengate ROOT actors with other branch names | port writes legacy-named trees (`Singles`, `Coincidences`, `delay`, `Singles_<stage>`) with uproot |
+| `/gate/output/projection` (SPECT Interfile) | no equivalent | `inveon.spect.projections` (ID-binned GateMonitor layout, D-012; Interfile secondary) |
+
+### opengate 10.1.2 issues found (candidate upstream reports)
+
+None of these has been reported upstream from this project yet.
+
+1. **`repetition_index` lost for joint translation + rotation dynamic
+   parametrisations.** `opengate/geometry/volumes.py:494-516`
+   (`VolumeBase.create_changers`): the translation
+   branch calls `dp["extra_params"].pop("repetition_index", 0)` (line 504), so
+   the rotation branch's `pop` (line 512) returns the default `0` and the
+   rotation changer is applied to copy 0 instead of copy *i*. Found by the
+   SPECT Geant4 T-MOTION test; worked around in `inveon.spect.geometry`
+   (separate per-copy placement). PET and CT do not use orbits.
+2. **Init-time overlap check is fatal.** `Simulation.check_volumes_overlap`
+   (default on) aborts on any overlap, so the as-written legacy geometries
+   (F-PET*, F-SP*, F-CT3) cannot run with it. The port disables it through
+   `BaseSimulation.OPENGATE_OVERLAP_CHECK` (overridable with
+   `geometry.opengate_overlap_check`) and asserts the overlaps with
+   `inveon.core.geometry.run_overlap_check`. A non-fatal (report-only) mode
+   would be useful upstream.
+3. **`spectrum_type: interpolated` accepted but not implemented**
+   (`opengate/sources/generic.py:219` lists it as valid; no C++ branch in
+   `GateSPSEneDistribution.cpp` at tag 10.1.2). The `histogram` linear mode
+   uses bin mid-points, rescales the activity by the weight sum and reads
+   `weights[i+1]` past the end (CT handoff; read in the C++ source at tag
+   10.1.2, not re-verified here).
+4. **Default material `G4_AIR`.** A volume without an explicit material is
+   `G4_AIR` (`opengate/geometry/volumes.py:149`), whereas GATE uses `Vacuum`
+   for volumes without `setMaterial`. Not a bug, but a silent semantic
+   difference for ports; the port's builders always set the material.
+5. **Overlap messages.** `G4PVPlacement::CheckOverlaps` returns only a
+   boolean; details (including the "apparently fully encapsulating volume"
+   form) must be parsed from the Geant4 warning text
+   (`inveon.core.geometry.parse_overlap_message`).
+6. **Geant4 data download on import.** `import opengate_core` downloads the
+   ≈ 1.9 GB Geant4 data when the folder is missing
+   (`opengate_core/__init__.py:27`, `g4DataSetup.check_g4_data`), including
+   for commands that never run Geant4 (`inveon info`). CI must restore its
+   cache before anything imports opengate.
+7. **Radioactive-decay timing of long-lived ions.** An `ion 11 22` source
+   decays at `t_event + τ` (τ = 3.75 y) unless `user_particle_life_time = 0`
+   is set; for coincidence timing this must be set explicitly (used in
+   `validation/reports/pet_sensitivity_diagnostics.py`). Documented opengate
+   behaviour, listed here because it is easy to miss.

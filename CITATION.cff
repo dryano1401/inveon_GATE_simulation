@@ -23,3 +23,37 @@ keywords:
   - SPECT
   - CT
   - preclinical imaging
+preferred-citation:
+  type: article
+  title: "Development and Validation of a Complete GATE Model of the Siemens Inveon Trimodal Imaging Platform"
+  authors:
+    - family-names: Lee
+      given-names: S.
+    - family-names: Gregor
+      given-names: J.
+    - family-names: Osborne
+      given-names: D.
+  journal: "Molecular Imaging"
+  year: 2013
+  volume: 12
+  issue: 7
+  start: 434
+  end: 445
+  doi: 10.2310/7290.2013.00058
+references:
+  - type: article
+    title: "Development and Validation of a Complete GATE Model of the Siemens Inveon Trimodal Imaging Platform"
+    authors:
+      - family-names: Lee
+        given-names: S.
+      - family-names: Gregor
+        given-names: J.
+      - family-names: Osborne
+        given-names: D.
+    journal: "Molecular Imaging"
+    year: 2013
+    volume: 12
+    issue: 7
+    start: 434
+    end: 445
+    doi: 10.2310/7290.2013.00058

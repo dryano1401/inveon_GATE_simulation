@@ -1,19 +1,141 @@
 # User guide
 
-> To be written at **M10** (task I-60), once the PET, SPECT and CT models
-> exist. Only the core commands are available now.
+Version 0.1.0.dev0. Nothing here is validated against the legacy GATE model
+or measurements; see [validation.md](validation.md) for what has been checked.
 
-Available now:
+## 1. Install
 
-* `inveon info` — versions and data paths.
-* `inveon validate-config CONFIG.yaml` — schema check; with
-  `INVEON_LEGACY_DIR` set, also checks every `provenance` citation against the
-  legacy macro lines. The configuration format is documented in
-  `src/inveon/core/configuration.py` and `docs/architecture.md`.
-* `inveon convert voxel IMAGE.gate OUT.mhd [--centre X Y Z]` — GATE ASCII
-  voxel image to MetaImage, image centre at the given position (mm).
-* `inveon simulate {pet,spect,ct} --config ...` — exits with status 3
-  ("not implemented yet") until the modality is implemented.
+See [installation.md](installation.md). In short (Linux x86-64, Python ≥ 3.10):
 
-Every simulation run will write `run_manifest.json` in its output directory
-(versions, seed, configuration, input checksums).
+```bash
+git clone <this repository> && cd inveon_GATE_simulation
+python -m venv .venv && . .venv/bin/activate
+pip install -e ".[dev]"
+inveon info          # first import of opengate downloads ~1.9 GB of Geant4 data
+```
+
+**Configurations are not in the wheel.** `pip install inveon-opengate`
+(from a wheel) installs the package with its data (materials database,
+CT spectrum), but the YAML configurations live in `configs/` of the
+repository and of the source distribution. Use a checkout (or an unpacked
+sdist) and pass `--config configs/...` paths.
+
+## 2. The legacy archive
+
+The original Inveon GATE model (`siemens_inveon_gate_model_v1.1`) is **not**
+part of this repository (no licence, decision D-010). Some protocols need
+files from it (voxel phantoms and emission images; legacy-provenance checks;
+legacy tests). Supply your own copy:
+
+```bash
+python -I tools/fetch_legacy.py /path/to/siemens_inveon_gate_model_v1.1.zip
+export INVEON_LEGACY_DIR=$PWD/legacy/inveon     # path printed by the tool
+```
+
+`fetch_legacy.py` verifies the archive checksum and extracts it into the
+git-ignored `legacy/` directory; it does not download anything. Configs that
+need the archive stop with a message naming `INVEON_LEGACY_DIR` (PET:
+configuration error; CT: a `FileNotFoundError` traceback) if neither the
+environment variable nor the modality's `legacy_dir` key is set. Checked
+without the archive (dry runs from an unpacked sdist): `configs/pet/smoke.yaml`,
+`configs/pet/paper/sensitivity_250_750.yaml`, `configs/spect/smoke.yaml`,
+`configs/spect/template_5MWB10.yaml` and `configs/ct/air_scan.yaml` build;
+`configs/pet/default.yaml` and `configs/ct/default.yaml` need the archive.
+SPECT macros are transcribed in `src/inveon/spect/constants.py`, so SPECT
+configs do not read the archive at run time (except user-supplied files).
+
+## 3. Commands
+
+| Command | Purpose |
+|---|---|
+| `inveon info [--json]` | versions (opengate, Geant4), data paths, `INVEON_LEGACY_DIR` |
+| `inveon validate-config CONFIG [--legacy-dir DIR] [--strict]` | schema check; with a legacy directory also checks every `provenance` citation against the cited legacy line |
+| `inveon simulate {pet,spect,ct} --config CONFIG [--output-dir DIR] [--seed N\|auto] [--dry-run]` | build and run; `--dry-run` builds and writes the manifest only |
+| `inveon convert voxel IMAGE.gate OUT.mhd [--centre X Y Z]` | GATE ASCII voxel image → MetaImage |
+
+Exit codes: 0 ok, 1 error, 2 usage/invalid configuration, 3 modality not
+implemented.
+
+## 4. Quick start per modality
+
+```bash
+# PET: back-to-back point source, 2 runs (no legacy files needed)
+inveon simulate pet --config configs/pet/smoke.yaml --output-dir output/pet_smoke
+# SPECT: 1MGP10 pair, ROR 30, 57Co point, 0.2 s
+inveon simulate spect --config configs/spect/smoke.yaml --output-dir output/spect_smoke
+# CT: air scan, no legacy files needed
+inveon simulate ct --config configs/ct/air_scan.yaml --output-dir output/ct_air
+# CT: as-written model with the voxel phantom (needs INVEON_LEGACY_DIR)
+inveon simulate ct --config configs/ct/smoke.yaml --output-dir output/ct_smoke
+```
+
+Equivalent Python scripts: `examples/{pet,spect,ct}/run_smoke.py`
+(see [../examples/README.md](../examples/README.md)).
+
+Outputs (details in the modality documents):
+
+* PET ([pet.md](pet.md)): `pet.root` (`Singles`, `Coincidences`, `delay`,
+  optional `finalCoinc`), optional `hits.root`, `stats.txt`.
+* SPECT ([spect.md](spect.md)): `singles.root` (`Singles_<stage>` per
+  digitizer stage and `Singles`), ID-binned projections
+  `projection_run<k>.bin`, `projection_merged.bin`, optional Interfile,
+  `spect_outputs.json`.
+* CT ([ct.md](ct.md)): `ct_counts.mha`, `ct_energy_keV.mha`,
+  `projections.json`, optional `toRaw` output.
+* Every run: `run_manifest.json` (versions, seed actually used, configuration,
+  SHA-256 of input files, expected primaries, modality block, status).
+
+## 5. As-written and paper-variant configurations
+
+Decision D-015: the shipped legacy macros define the **default** model, *as
+written* — including their anomalies (overlaps, the CT cluster mm/cm
+mismatch, the SPECT translation slip). Where the published paper (Lee, Gregor,
+Osborne, *Mol Imaging* 2013;12(7):434-445) describes different protocols, a
+separate configuration reconstructed from the paper text exists under
+`configs/<modality>/paper/` (CT: `configs/ct/paper.yaml`). These are labelled
+"PAPER PROTOCOL / PAPER-RECONSTRUCTED" in their header and in
+`provenance` (`kind: specification`), and they are **not** legacy macros.
+
+| Modality | As written (default) | Paper variant |
+|---|---|---|
+| PET | `configs/pet/{default,nema_mouse_line,nema_rat_line,nemaiq,voxel_nema_emission,smoke}.yaml` | `configs/pet/paper/{sensitivity_250_750,sensitivity_350_650,nema_mouse_scatter}.yaml` |
+| SPECT | `configs/spect/{template_*,gatelab_*,inveonSPECT_ror360,calibration_*,combos/*}.yaml` | `configs/spect/paper/paper_*.yaml` |
+| CT | `configs/ct/{default,165mm,air_scan,smoke}.yaml` | `configs/ct/paper.yaml` |
+
+## 6. Configuration file
+
+YAML with the common keys `name`, `modality`, `description`, `seed`
+(integer or `auto`; `auto` is drawn before the run and recorded),
+`number_of_threads`, `output_dir`, `world`, `physics`
+(`atomic_deexcitation: legacy_off|on`, `production_cut_mm`,
+`region_cuts_mm`, `physics_list`), `timing` (`intervals_s` or
+`start_s/stop_s/slice_s`), `geometry` (`mode: as_written`;
+`opengate_overlap_check: null|true|false`), `provenance` (citations,
+`<legacy file>:<line>` checked by `validate-config`), and one modality
+section `pet:`, `spect:` or `ct:` (schemas in
+`src/inveon/{pet,spect,ct}/config.py`). Unknown keys are errors.
+
+`geometry.opengate_overlap_check`: opengate's own init-time overlap check is
+fatal on any overlap; the as-written geometries overlap, so PET, SPECT and
+CT turn it off by default (`null` = modality default) and the overlaps are
+asserted in tests with `inveon.core.geometry.run_overlap_check`. Set `true`
+only for geometries you know to be overlap-free.
+
+## 7. Reproducibility
+
+* One random engine (MersenneTwister) and one integer seed per run, recorded
+  in the manifest; the PET/SPECT offline digitizers derive their numpy seeds
+  from it (recorded too).
+* Use `number_of_threads: 1` for bit-reproducible results; the validation
+  numbers in this project were all produced with one thread.
+* Geant4 can be initialised once per process; run several simulations from one
+  Python process with `run(start_new_process=True)` behind
+  `if __name__ == "__main__":`.
+
+## 8. Limitations
+
+Read [../project/KNOWN_LIMITATIONS.md](../project/KNOWN_LIMITATIONS.md) before
+using any result. In particular: no legacy-equivalence or experimental
+validation; physics differs from GATE 6.1 / Geant4 9.4 (D-003); the PET and
+SPECT absolute sensitivities differ from the published values (see
+[validation.md](validation.md)); no GATE scatter flags (no scatter fractions).
