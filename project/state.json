@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "updated": "2026-12-20",
+  "branch": "claude/youthful-cori-vk6736",
+  "phase": "phase1_complete",
+  "target": {"opengate": "10.1.2", "geant4": "11.4.3", "python": ">=3.10"},
+  "legacy_archive_sha256": "51ccae9970eb59257cb6afe6f6b28a1edb91c5ab3b8a48777358fa707f685dfa",
+  "milestones": {"M0": "todo", "M1": "todo", "M2": "todo", "M3": "todo", "M4": "todo",
+                 "M5": "todo", "M6": "todo", "M7": "todo", "M8": "todo", "M9": "todo", "M10": "todo"},
+  "blocked": ["I-91 (Q-FILES)", "I-92 (Q-REF)", "LICENSE (Q-LIC)"],
+  "open_questions": ["Q-VER", "Q-REF", "Q-FILES", "Q-LIC", "Q-CT1", "Q-CT2", "Q-GEO", "Q-DEX"],
+  "validation": {"L0": "not_run", "L1": "not_run", "L2": "not_run", "L3": "blocked", "L4": "blocked"},
+  "ci_executed": false
+}
