@@ -90,6 +90,7 @@ from typing import Any
 
 import numpy as np
 
+from inveon.core.configuration import ConfigError
 from inveon.core.geometry import add_box, add_tube, apply_placement
 from inveon.phantoms.voxel_io import (
     label_to_material_list,
@@ -322,7 +323,7 @@ def resolve_legacy_path(path: str, legacy_dir: str | os.PathLike | None = None) 
         return p
     root = legacy_dir if legacy_dir is not None else os.environ.get("INVEON_LEGACY_DIR")
     if not root:
-        raise FileNotFoundError(
+        raise ConfigError(
             f"{path!r} is relative to the legacy archive; set INVEON_LEGACY_DIR to the "
             "extracted inveon/ directory (see tools/fetch_legacy.py)"
         )
@@ -359,7 +360,7 @@ def prepare_voxel_image(
     ascii_path = resolve_legacy_path(vox.image, legacy_dir)
     table_path = resolve_legacy_path(vox.label_table, legacy_dir)
     if not ascii_path.is_file():
-        raise FileNotFoundError(f"voxel phantom not found: {ascii_path}")
+        raise ConfigError(f"voxel phantom not found: {ascii_path}")
     table = read_label_material_table(table_path)
     cdir = Path(
         cache_dir if cache_dir is not None else vox.cache_dir or "cache"
