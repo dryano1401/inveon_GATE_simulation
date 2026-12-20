@@ -160,3 +160,67 @@ evaluated.
 Legacy equivalence: **not assessed** (no legacy outputs). Experimental
 equivalence: **not assessed** (the published measured values are compared
 above only as context, not as a validation of this port).
+
+## Owner-decided defaults D-007 / D-017 / D-018 (2026-12-20)
+
+Re-runs after the CT default became `extent: full` with the 11.0123° cone
+and the PET default multiples policy became `takeWinnerOfGoods`. Same
+environment as the M9 integration (Python 3.13, opengate 10.1.2, one
+thread). Only configurations whose content changed were re-run; seeds as
+before. Nothing was tuned; no test criterion was changed.
+
+### CT (`validation/ct/run_validation.py`, `air_scan.yaml` = default detector and cone)
+
+| Check | Seed | Old (shipped 6.8°) | New (default 11.0123°, `full`) | Verdict |
+|---|---|---|---|---|
+| T-SRC-SPEC / T-SRC-DIR, axis +1 | 11 | χ² p 0.150 | 1.0997e6 photons; χ² p 0.258; cos θmin 0.9815862 vs bound 0.9815862; KS cos p 0.84, φ p 0.90; 122 784 detector singles | pass |
+| T-SRC-SPEC / T-SRC-DIR, axis −1 | 11 | χ² p 0.105; 0 detector singles | χ² p 0.105; 0 detector singles (F-CT2) | pass |
+| V-CT-FLAT, default | 101 | (former `paper.yaml` variant) incident 2 922 174 vs 2 922 160, rel 4.8e-6 | identical: 4 000 566 events, incident 2 922 174 vs 2 922 159.9 (acceptance 0.737973), rel +4.8e-6, profile max dev 3.52 %; edge off the detector (R = 53.5 mm) | pass |
+| V-CT-FLAT, 6.8° on the full detector | 101 | rel −8.8e-5, profile 2.03 %, edge 32.788 vs 32.792 mm | identical (theta overridden to 6.8°) | pass |
+| V-CT-ATT (PE 20 mm, vacuum) | 202 | T 0.6303 vs 0.6321 (−0.28 %) | T 0.62876 ± 0.00056 vs 0.63042 (−0.26 %), normalised by the face acceptance 0.737973 (see below) | pass |
+| V-CT-MAG (PE cylinder R 10 mm) | 303 | M 1.8389 vs 1.8333 | edges −18.392 / +17.936 mm vs ±18.374 (exact), within one binned pixel (0.528 mm); M 1.8164 vs 1.8333 | pass |
+| V-MM, CT side (Pb cube) | 404 | 0.042 mm | measured (14.971, −0.399) vs expected (15.027, −0.436) mm, 0.067 mm | pass |
+| V-SMOKE-CT (`smoke.yaml`, CLI) | 20261220 | 100 125 events → 331 hits, 322 readout pulses, 278 singles (as_written, 6.8°) | 100 279 events → 9 649 hits, 9 229 readout pulses, **7 869 singles** (full, 11.0123°), 21 s | runs |
+| `as_shipped.yaml` at the smoke settings (seed, 1e5, toRaw) | 20261220 | — | 100 125 events → 278 singles: reproduces the old smoke exactly | runs |
+
+V-CT-ATT: with the 6.8° cone every primary meets the scanner face, so the
+old normalisation (unscattered primaries / events) was exact. With 11.0123°
+only 73.8 % of the cone meets it, and the unchanged analysis reported
+T = 0.4640 (−26.4 %, FAIL) — the acceptance, not attenuation. The analysis
+now divides by events × acceptance (`cone_acceptance`, the function already
+used by V-CT-FLAT); at 6.8° the acceptance is exactly 1, so earlier results
+are unchanged. Remaining approximation: the expectation averages the
+obliquity over the whole cone, not the clipped one; computed bias −0.08 %
+for this slab.
+
+No seed-determined regression number is asserted by the CT tests, so no test
+expectation changed.
+
+### PET (policy `takeWinnerOfGoods`)
+
+| Check | Seed | Old (`keepIfAllAreGoods`) | New (`takeWinnerOfGoods`) |
+|---|---|---|---|
+| V-SMOKE-PET (`inveon simulate pet --config configs/pet/smoke.yaml`) | 12345 | 2025 events, 1009 singles, 230 prompts | 2025 events, 1009 singles, **231 prompts**, 0 delayed — pass |
+| V-PET-GEOM (2e4 decays) | 4242 | 2072 prompts; trues (`nCrystals == 1`) 739, 95.53 % within 2 mm; all same-event 81.13 %; sd 8 ± 1 99.32 % | 2086 prompts; trues 746, 95.44 % within 2 mm; all same-event 81.16 %; sd 8 ± 1 99.33 % — test passes (trues ≥ 95 %); all-same-event criterion still not met as originally written |
+| V-PET-EN | 4242 | 510.65 keV, 14.83 % | unchanged (singles do not depend on the policy) |
+| V-PET-SENS (seed reproducibility) | 101 / 202 | prompts 1094 / 1098 | prompts 1101 / 1101; within 4σ — pass |
+| V-PET-DECAY, T-SRC-FORBID | 77, 3 | — | unchanged (no coincidences involved) — pass |
+
+Paper sensitivity per policy (already measured, B1, 1e6 decays, head
+readout; `validation/reports/B1_pet_sensitivity.md`): **takeWinnerOfGoods
+(now the default) 10.604 % (250–750 keV) / 8.936 % (350–650 keV)**;
+keepIfAllAreGoods 10.533 % / 8.936 %. Published 9.1 ± 0.2 % / 6.6 ± 0.3 %.
+Not re-run: the paper configs already used `takeWinnerOfGoods`.
+
+### Test suite, lint, build (tree of commits `4ddeb3d` + `b70eb23`, before the documentation commit)
+
+| Command | Result |
+|---|---|
+| `INVEON_LEGACY_DIR=… P -m pytest -q -p no:cacheprovider` (all markers) | **886 passed**, 60 warnings, 365 s |
+| `env -u INVEON_LEGACY_DIR P -m pytest -q -p no:cacheprovider -rs` | **533 passed, 353 skipped** (all skips: "INVEON_LEGACY_DIR is not set"), 280 s |
+| `ruff check .`; `ruff format --check .` | All checks passed; 156 files already formatted |
+| `python -m build`; `twine check` | sdist and wheel built; both PASSED |
+
+The CT and PET Geant4 tests were also run on their own with `-s`
+(`test_ct_smoke_geant4`, `test_ct_validation_geant4`, `test_ct_overlap_geant4`,
+`test_pet_smoke_geant4`): 21 passed.

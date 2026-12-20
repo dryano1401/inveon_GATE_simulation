@@ -6,22 +6,26 @@ to opengate 10.1.2. Specification: `project/SCIENTIFIC_SPECIFICATION.md`
 `inveon.analysis.ct_*`; frame conventions: `inveon.multimodality`
 (see `docs/multimodality.md`).
 
-> **Read this first: two switches change the result by orders of magnitude.**
+> **Read this first: the default deliberately deviates from the shipped
+> macro in two parameters (owner decisions, 2026-12-20), and a third switch
+> changes the result by orders of magnitude.**
 >
-> | Switch | Default | Alternative | Why it matters |
+> | Switch | Default | Shipped macro / alternative | Why it matters |
 > |---|---|---|---|
-> | `ct.detector.extent` (F-CT1, D-007, Q-CT1) | `as_written`: only the 10.1376 × 6.7584 mm `cluster` footprint (≈1 % of the 101.376 × 67.584 mm array) is sensitive | `full`: the whole 3072 × 2048 (or 4096 × 4096) array is sensitive | The macro gives the `cluster` its size in **mm** where the `module` uses **cm** (`125MMCTScanner.mac:36-38` vs `:24-26`). |
-> | `ct.source.axis_sign` (F-CT2, D-008, Q-CT2) | `+1`: cone opens toward the detector (+Z) | `-1`: the literal GPS reading, cone toward −Z, **no photon reaches the detector** | GPS `iso` emits along −(sinθcosφ, sinθsinφ, cosθ), so `mintheta 0 / maxtheta 6.8 deg` (`source_80v.mac:110,112`) points away from the detector at z = +125 mm. |
+> | `ct.detector.extent` (F-CT1, D-007, Q-CT1 closed) | **`full`**: the whole 3072 × 2048 (or 4096 × 4096) array is sensitive — the configuration of the published model (full-field projections, Lee et al. 2013 Fig. 11) | `as_written` (`configs/ct/as_shipped.yaml`): only the 10.1376 × 6.7584 mm `cluster` footprint (≈1 % of the 101.376 × 67.584 mm array) is sensitive | The macro gives the `cluster` its size in **mm** where the `module` uses **cm** (`125MMCTScanner.mac:36-38` vs `:24-26`). |
+> | `ct.source.theta_deg` (D-017) | **`[0, 11.0123]`**: the value of the *commented* line `source_80v.mac:111`; the paper: "cone angle was set to 11° to cover the aforementioned active FOV" | `[0, 6.8]` (`as_shipped.yaml`): the active line `source_80v.mac:112` | At SDD 275 mm the 6.8° cone covers r ≤ 32.8 mm, i.e. not the 101.4 × 67.6 mm detector; 11.0123° (r ≤ 53.5 mm) covers it except the corners (73.8 % of the cone reaches the detector face). |
+> | `ct.source.axis_sign` (F-CT2, D-008, Q-CT2 closed) | `+1`: cone opens toward the detector (+Z) | `-1`: the literal GPS reading, cone toward −Z, **no photon reaches the detector** | GPS `iso` emits along −(sinθcosφ, sinθsinφ, cosθ), so `mintheta 0 / maxtheta` (`source_80v.mac:110-112`) points away from the detector at z = +125 mm. |
 >
-> Neither alternative is a "fix" chosen silently: both readings are
-> configurable and both were run (see Validation).
+> None of these is a "fix" chosen silently: every reading is configurable,
+> the shipped-macro values are kept in `configs/ct/as_shipped.yaml`, and the
+> alternatives were run (see Validation).
 
 ## Quick start
 
 ```bash
 # air scan, no legacy files needed
 inveon simulate ct --config configs/ct/air_scan.yaml --output-dir output/ct_air
-# as-written model with the voxel phantom, scaled-down statistics (~30 s)
+# default model with the voxel phantom, scaled-down statistics (~25 s)
 export INVEON_LEGACY_DIR=/path/to/extracted/inveon
 inveon simulate ct --config configs/ct/smoke.yaml --output-dir output/ct_smoke
 # python
@@ -29,15 +33,19 @@ python examples/ct/run_smoke.py --output-dir output/ct_example
 ```
 
 Shipped configurations (`configs/ct/`), every legacy value with a
-file:line citation that the legacy test suite checks against the macros:
+file:line citation that the legacy test suite checks against the macros
+(the two owner-decided values with their decision IDs):
 
-| File | Detector | Phantom | Photons | Notes |
-|---|---|---|---|---|
-| `default.yaml` | 125 mm, `as_written` | voxel NEMA image (CT-3) | 9.25e8 (legacy 925 MBq × 1 s) | the legacy model; **do not run at full statistics on a workstation** |
-| `165mm.yaml` | 165 mm (4096 × 4096), `as_written` | voxel | 9.25e8 | `165MMCTScanner.mac` |
-| `air_scan.yaml` | 125 mm, `as_written` | none | 9.25e8 | flat-field / validation base |
-| `smoke.yaml` | 125 mm, `as_written` | voxel | **1e5 (scaled down)** | also writes the `toRaw` outputs |
-| `paper.yaml` | 125 mm, **`full`** | voxel | 9.25e8 | **paper-consistent variant, deviates from the shipped macro (D-007, Q-CT1)**: whole array sensitive and `maxtheta 11.0123 deg` from the *commented-out* line `source_80v.mac:111` |
+| File | Detector | Cone | Phantom | Photons | Notes |
+|---|---|---|---|---|---|
+| `default.yaml` | 125 mm, `full` | 11.0123° | voxel NEMA image (CT-3) | 9.25e8 (legacy 925 MBq × 1 s) | **the model default** (D-007, D-017); **do not run at full statistics on a workstation** |
+| `165mm.yaml` | 165 mm (4096 × 4096), `full` | 11.0123° | voxel | 9.25e8 | `165MMCTScanner.mac`; the cone edge (r = 61.3 mm at SDD 315 mm) lies on this 135 mm detector |
+| `air_scan.yaml` | 125 mm, `full` | 11.0123° | none | 9.25e8 | flat-field / validation base |
+| `smoke.yaml` | 125 mm, `full` | 11.0123° | voxel | **1e5 (scaled down)** | also writes the `toRaw` outputs |
+| `as_shipped.yaml` | 125 mm, **`as_written`** | **6.8°** | voxel | 9.25e8 | **the shipped macro's values** for the two parameters (F-CT1, active line `source_80v.mac:112`); not the model default |
+
+`configs/ct/paper.yaml` of earlier versions was identical to the new
+default and has been removed (use `default.yaml`).
 
 The photon number is `activity_Bq × duration_s` (one static 1 s run,
 CT-6); scale statistics with `ct.source.activity_Bq`.
@@ -50,7 +58,7 @@ CT-6); scale statistics with `ct.source.activity_Bq`.
 world 1500 mm cube, Air (inveonCT.mac:28-31)
 ├── CTscanner  box 101.376 x 67.584 x 1 mm, Air, at z = +125 mm (+165 for 165 mm)
 │   └── module  box 101.376 x 67.584 x 1 mm, Silicon  (insensitive)
-│       └── cluster box 10.1376 x 6.7584 x 1 mm, Air   [as_written only]
+│       └── cluster box 10.1376 x 6.7584 x 1 mm, Air   [as_written / as_shipped only]
 │           └── pixel   one sensitive Silicon box = the pixel array (D-007)
 └── Phantom_rotate box 100 mm, +90° about Y (Vacuum: material unset in the macro)
     └── Phantom    box 40 x 40 x 80 mm, +30° about Z (Vacuum)
@@ -68,8 +76,9 @@ pixels tile the cluster; the outermost pixel ring protrudes 13.2 µm (x) /
 only for tracks that enter it from inside the footprint. The port does not
 reproduce these protrusions (a sub-pixel edge effect).
 
-`extent: full` places the sensitive array directly in `module`
-(no `cluster`).
+`extent: full` (the default, D-007) places the sensitive array directly in
+`module` (no `cluster`); `extent: as_written` (`as_shipped.yaml`) builds the
+`cluster` and the cluster-footprint pixel box as described above.
 
 F-CT3: the voxel image is 81.22 mm long and its mother `Phantom` 80 mm, so
 the image protrudes 0.616 mm through both z faces of `Phantom`; 581
@@ -89,7 +98,9 @@ model**.
 ### Source (CT-2)
 
 * Photon gun `xraygun`, focal spot 50 × 50 µm (`halfx/halfy 0.025 mm`)
-  centred at (0, 0, −150) mm, cone uniform in cosθ, θ ≤ 6.8° (as shipped).
+  centred at (0, 0, −150) mm, cone uniform in cosθ, θ ≤ 11.0123° (default,
+  D-017: the commented line `source_80v.mac:111`) or θ ≤ 6.8° (the active
+  line `:112`, `as_shipped.yaml`).
 * Spectrum: the 84 `histpoint` rows of `source_80v.mac:13-96`, packaged
   verbatim as `inveon/data/spectra/inveon_ct_80kVp.csv` (SHA-256 checked on
   load), GPS `Arb` with `Lin` interpolation, `emin 9 keV` / `emax 82 keV`.
@@ -170,15 +181,18 @@ was tuned empirically and is not in the archive).
 ## Published paper vs. this archive
 
 Lee et al. 2013 (the publication of the model) differs from the archived
-macros. The port follows the **archive** (the macro wins); the paper only
-informs decisions D-007/D-008 and the `paper.yaml` variant.
+macros. The port follows the **archive** (the macro wins) except for the two
+values the model owner decided on 2026-12-20 to take from the published
+configuration: `extent: full` (D-007) and the 11.0123° cone (D-017). The
+shipped values remain available as `configs/ct/as_shipped.yaml`. The paper
+also supports D-008 (Fig. 5A).
 
 | Item | Paper | Archive (ported) |
 |---|---|---|
-| Detector | 125 mm, "3,702 × 2,048" CCD (typo for 3,072: 3072 × 33 µm = 101.4 mm), 33 µm pixels | 3072 × 2048 × 33 µm; only the cluster footprint sensitive as written (F-CT1) |
+| Detector | 125 mm, "3,702 × 2,048" CCD (typo for 3,072: 3072 × 33 µm = 101.4 mm), 33 µm pixels, full-field projections | 3072 × 2048 × 33 µm; only the cluster footprint sensitive as written (F-CT1); **default `full`** (D-007) |
 | Focal spot | < 50 µm | 50 × 50 µm uniform |
 | Spectrum | XOP, 80 kVp | 84-point table, 80 kVp (origin not documented) |
-| Cone | "set to 11° to cover the active FOV of 8.4 cm × 5.5 cm" | `maxtheta 6.8 deg`; 11.0123° present only as a commented-out line (`source_80v.mac:111`) |
+| Cone | "set to 11° to cover the active FOV of 8.4 cm × 5.5 cm" | `maxtheta 6.8 deg` active (`:112`); 11.0123° present only as a commented-out line (`source_80v.mac:111`); **default 11.0123°** (D-017) |
 | Cone direction | Fig. 5A: cone opens from the source toward the detector | literal GPS reading points away (F-CT2); default `+1` follows Fig. 5A (D-008) |
 | Phantom (projections) | voxelised NEMA IQ phantom | voxel image `NEMA-NU-4-8BIT_330_330_768_gate.raw` named `MOUSE`, uniform polyethylene (labels 0/1 only) |
 | Phantom (dose) | 70 mm long, 25 mm Ø solid HDPE cylinder (0.96 g/cm³), dose actor at its centre, ≈0.02 mGy/s | `NEMA_NU_4_MOUSE.mac` (not included by `inveonCT.mac`) has `setRmax 5.5 mm` commented "25mm/2" and `setHeight 20 mm` commented "70mm height": values and comments disagree; malformed DoseActor |
@@ -191,19 +205,27 @@ Fixed criteria from `project/VALIDATION_PLAN.md`, implemented in
 `inveon.analysis.ct_validation`; tests in
 `tests/integration/test_ct_validation_geant4.py`; runner
 `validation/ct/run_validation.py`. Measured numbers, seeds and photon
-counts are listed in `project/handoff/ct.md`. Summary:
+counts are listed in `project/VALIDATION_RESULTS.md` (the default-model
+re-runs of 2026-12-20) and `project/handoff/ct.md` (the original runs with
+the shipped 6.8° cone). Summary:
 
 * T-SRC-SPEC / T-SRC-DIR (1.1e6 photons, both axis signs): spectrum χ²,
   θ ≤ θmax exactly, uniform in cosθ and φ, focal spot uniform — pass;
   `axis_sign -1` gives zero detector singles (F-CT2 confirmed).
-* V-CT-FLAT (4e6, `full`): counts within 0.01 % of the solid-angle × air
-  transmission estimate; cos³ profile within 2.1 %; cone edge at
-  SDD·tan 6.8° = 32.79 mm within 0.01 mm. Paper variant (11.0123°): counts within 0.001 %, profile within 3.6 %, pass.
+All checks run on `air_scan.yaml`, i.e. the default detector and cone
+(`full`, 11.0123°), unless stated.
+
+* V-CT-FLAT (4e6): default — counts within 0.001 % of the solid-angle
+  (acceptance 0.738) × air transmission estimate, profile within 3.6 %, cone
+  edge outside the detector (R = 53.5 mm); shipped 6.8° cone on the full
+  detector — counts within 0.01 %, cos³ profile within 2.1 %, cone edge at
+  SDD·tan 6.8° = 32.79 mm within 0.01 mm. Pass.
 * V-CT-ATT (1e6, 20 mm polyethylene slab, vacuum world): primary
-  transmission within 0.3 % of the spectrum-weighted NIST-XCOM
+  transmission (normalised to the photons whose cone direction meets the
+  scanner face) within 0.3 % of the spectrum-weighted NIST-XCOM
   Beer–Lambert value.
-* V-CT-MAG (4e6, PE cylinder R = 10 mm): shadow edges within 0.12 mm of
-  R·SDD/SOD and of the exact tangent-ray edge (binned pixel 0.528 mm).
+* V-CT-MAG (4e6, PE cylinder R = 10 mm): shadow edges within one binned
+  pixel (0.528 mm) of R·SDD/SOD and of the exact tangent-ray edge.
 * V-MM (CT side): see `docs/multimodality.md`.
 
 ## Performance

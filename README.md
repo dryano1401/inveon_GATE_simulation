@@ -15,11 +15,9 @@ in Lee, Gregor, Osborne, *Mol Imaging* 2013;12(7):434-445) to **OpenGATE 10**
 > 108 vs 214 cps/MBq after the energy window) and the causes are not
 > established. Do not use results from this code for scientific conclusions.
 
-> **No licence.** The legacy archive carries no licence and the
-> redistribution rights of the original model are unresolved (decision D-010,
-> open question Q-LIC). This repository therefore contains **no LICENSE
-> file**, and no permission to use, copy or redistribute it is granted until
-> the rights holders decide. The legacy archive itself is not included.
+> **Terms of use: "free for use but must cite"** (model owner, 2026-12-20,
+> decision D-019) — see [Terms of use](#terms-of-use). A formal licence file
+> is **pending**; the legacy archive itself is not included.
 
 ## Status per modality
 
@@ -27,7 +25,7 @@ in Lee, Gregor, Osborne, *Mol Imaging* 2013;12(7):434-445) to **OpenGATE 10**
 |---|---|---|---|
 | PET (M2-M3) | geometry, legacy IDs, sources (incl. voxel, IQ `Forbid`), offline singles chain and coincidence sorter, all legacy protocols as configs | smoke, V-PET-EN, V-PET-SENS, V-PET-DECAY, T-SRC-FORBID, T-IDS, T-OVERLAP pass; V-PET-GEOM **not met as written** (81.1 % of same-event coincidences; 95.5 % without inter-crystal scatter); V-PET-DT offline model check passes | no scatter flags; sensitivity above the published value (B1) |
 | SPECT (M4-M5) | macro interpreter over transcribed macros, five collimators, digitizers, ID-binned and Interfile projections, orbits, paper configs | smoke, V-SPECT-PIN, V-SPECT-EN, T-PROJ, T-MOTION, T-OVERLAP pass; V-SPECT-SENS not evaluated | sensitivity below the published value (B2); protocols needing missing legacy macros cannot run; no scatter flags |
-| CT (M6-M7) | geometry, 80 kVp spectrum, cone source, position-binned detector, offline digitizer, counts/energy images, `toRaw` adapter | T-SRC-SPEC/DIR, V-CT-FLAT, V-CT-ATT, V-CT-MAG, V-SMOKE-CT, T-OVERLAP pass | single static projection; dosimetry not ported (optional actor not validated) |
+| CT (M6-M7) | geometry, 80 kVp spectrum, cone source (default 11.0123°, D-017), position-binned detector (default fully sensitive, D-007), offline digitizer, counts/energy images, `toRaw` adapter | T-SRC-SPEC/DIR, V-CT-FLAT, V-CT-ATT, V-CT-MAG, V-SMOKE-CT, T-OVERLAP pass | single static projection; dosimetry not ported (optional actor not validated) |
 | Multimodality (M8) | native frames, CT object-to-world transform | V-MM (CT side) passes | PET/SPECT sides of V-MM not done |
 
 ## Install
@@ -78,14 +76,24 @@ inveon simulate ct    --config configs/ct/smoke.yaml    --output-dir output/ct_s
 Every run writes `run_manifest.json` (versions, seed used, configuration,
 input checksums, outputs). Python equivalents: `examples/{pet,spect,ct}/run_smoke.py`.
 
-### As-written and paper-variant configurations
+### Default, as-shipped and paper-variant configurations
 
 The default configurations reproduce the shipped legacy macros **as
-written**, including their anomalies (geometry overlaps, the CT cluster
-mm/cm mismatch, the SPECT translation slip). Protocols that the paper
-describes differently are separate, labelled configurations reconstructed
-from the paper text — `configs/pet/paper/`, `configs/spect/paper/`,
-`configs/ct/paper.yaml` (decision D-015). They are not legacy macros.
+written**, including their anomalies (geometry overlaps, the SPECT
+translation slip), with **three owner-approved exceptions** (2026-12-20)
+where the default is the configuration of the published model:
+
+| Parameter | Default | Shipped macro |
+|---|---|---|
+| CT detector extent | `full`: whole pixel array sensitive (D-007) | `as_written`: cluster footprint only (mm/cm mismatch) |
+| CT cone half-angle | 11.0123° (commented line `source_80v.mac:111`, D-017) | 6.8° (active line `:112`) |
+| PET multiples policy | `takeWinnerOfGoods` (D-018) | `keepIfAllAreGoods` (GATE default; the macro sets none) |
+
+The shipped-macro values are kept as explicit, labelled variants:
+`configs/ct/as_shipped.yaml` and `configs/pet/as_shipped.yaml`. Protocols
+that the paper describes differently are separate, labelled configurations
+reconstructed from the paper text — `configs/pet/paper/`,
+`configs/spect/paper/` (decision D-015). They are not legacy macros.
 
 ## Limitations (read before use)
 
@@ -98,6 +106,8 @@ from the paper text — `configs/pet/paper/`, `configs/spect/paper/`,
   differences; see [validation/reports/](validation/reports/).
 * No GATE scatter flags: no scatter fractions; V-PET-GEOM criterion not met as
   originally written.
+* The defaults deviate from the shipped macros in exactly the three
+  owner-decided parameters above (D-007, D-017, D-018).
 * Legacy geometry anomalies are reproduced, not fixed; opengate's fatal
   overlap check is disabled for the as-written geometries (overlaps are
   asserted in tests instead).
@@ -125,6 +135,20 @@ INVEON_LEGACY_DIR=/path/to/legacy/inveon pytest      # everything, incl. legacy 
 * [project/SCIENTIFIC_SPECIFICATION.md](project/SCIENTIFIC_SPECIFICATION.md) — the binding contract
 * [project/DECISION_LOG.md](project/DECISION_LOG.md), [project/VALIDATION_RESULTS.md](project/VALIDATION_RESULTS.md),
   [project/PAPER_CROSSCHECK.md](project/PAPER_CROSSCHECK.md)
+
+## Terms of use
+
+The model owner (a co-author of the published paper) states the terms of
+use as:
+
+> **"free for use but must cite"**
+
+i.e. use is free, and any use must cite the paper below (citation metadata in
+[`CITATION.cff`](CITATION.cff)). This is recorded as decision D-019. **A
+formal licence text has not been chosen yet, so the repository still has no
+LICENSE file; the licence file is pending.** The statement concerns this
+model and port; the original legacy archive is not included here and is not
+redistributed (D-010).
 
 ## Citation
 

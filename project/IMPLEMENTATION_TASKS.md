@@ -53,4 +53,5 @@ Notes on M2–M10 (2026-12-20, integration on the main branch):
 * I-50: the paper comparisons (L3p) are discrepant for PET and SPECT
   sensitivity; not explained by the B1/B2 diagnostics.
 * I-60: CI workflows defined and read-checked only; they have never run.
-  LICENSE still blocked (Q-LIC).
+  LICENSE file still pending: terms of use stated ("free for use but must
+  cite", D-019), formal licence text not yet chosen.

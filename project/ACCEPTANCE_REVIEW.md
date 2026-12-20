@@ -35,10 +35,15 @@ redistributed, so CI does not run them.
    5MWB10 (555) but not 1MGP10 (163). Unexplained. The port agrees with
    simple pinhole geometry for the as-written dimensions.
 3. **V-PET-GEOM** not met as originally written (81.1 % vs ≥ 95 %).
-4. **Provisional decisions** awaiting the owner: D-004, D-005/D-006, D-007,
-   D-010; PET multiples policy; CT cone angle.
+4. **Provisional decisions** awaiting the owner: D-004, D-005/D-006, D-010.
+   *Update 2026-12-20:* decided by the owner and implemented — D-007 (CT
+   detector extent, default `full`), D-017 (CT cone 11.0123°), D-018 (PET
+   multiples policy `takeWinnerOfGoods`); D-019 records the terms of use
+   ("free for use but must cite"); the formal licence text (D-010/Q-LIC) is
+   still pending.
 5. **Blocked**: SPECT calibration protocols (missing files), legacy-output and
-   experimental comparison (no data), LICENSE.
+   experimental comparison (no data). LICENSE file pending the formal licence
+   text (D-019).
 6. **Not implemented**: GATE scatter flags / scatter fraction, legacy text
    adapters for SPECT, V-SPECT-SENS, full-length protocol runs, Windows.
 

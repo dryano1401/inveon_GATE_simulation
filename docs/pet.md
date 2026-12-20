@@ -44,10 +44,18 @@ numbers `headCopyNo blockCopyNo crystalCopyNo`, and the diagnostic
 | `voxel_nema_emission.yaml` | `voxelized_NEMA_emission.mac` swapped into the source slot | keeps the eppen phantom (literal one-line swap); true e+ |
 | `nemaiq.yaml` | `NEMAIQ_part1.mac` (phantom slot) + `NEMAIQ_part2.mac` (source slot) | F-PH1, **not validated**; Forbid emulated (below) |
 | `smoke.yaml` | test only: back-to-back point source, two 10 ms runs | |
+| `as_shipped.yaml` | `default.yaml` with the multiples policy the shipped macro ran with (`keepIfAllAreGoods`) | **not the model default** (D-018) |
 | `paper/*.yaml` | **reconstructed from paper text**, not legacy macros | see "Paper protocols" |
 
-All defaults of the `pet:` section are the legacy values; unknown keys raise
-`ConfigError` (schema in `inveon/pet/config.py`).
+All defaults of the `pet:` section are the legacy values **except the
+coincidence multiples policy**: by owner decision D-018 (2026-12-20) the
+model default is `takeWinnerOfGoods`, the policy of the published model. The
+shipped digitizer macro sets no policy, so the archive ran with GATE's class
+default `keepIfAllAreGoods`; that is `configs/pet/as_shipped.yaml` (or
+`pet.coincidence.multiples_policy: keepIfAllAreGoods` in any config). Every
+config above except `as_shipped.yaml` writes the default explicitly with a
+`D-018` provenance entry. Unknown keys raise `ConfigError` (schema in
+`inveon/pet/config.py`).
 
 ## What is modelled
 
@@ -118,9 +126,13 @@ Semantics reproduced (GATE v7.0 source, D-002 proxy):
 * sorters (`GateCoincidenceSorter.cc:123-436`): one call per event, window
   `[start+offset, start+offset+window)`, waiting list, minSectorDifference 2
   (cyclic over 16), `allPulseOpenCoincGate false`, depth 1; multiples
-  `keepIfAllAreGoods` (legacy default) with `GateCoincidenceDigiMaker`
-  writing only 2-pulse coincidences, or `takeWinnerOfGoods`
-  (`coincidence.multiples_policy`); the window still open at the end is lost;
+  (`coincidence.multiples_policy`) `takeWinnerOfGoods` (**model default**,
+  D-018: of a window with > 2 pulses the valid pair with the largest summed
+  energy is kept) or `keepIfAllAreGoods` (GATE class default, what the
+  shipped macro ran with; `GateCoincidenceDigiMaker` then writes only 2-pulse
+  coincidences, so multiples are dropped); the window still open at the end
+  is lost. The low-level `inveon.pet.coincidence.CoincidenceSorter` keeps the
+  GATE class default when called directly;
 * `finalCoinc`: per-event insertion by `GetTime()` with `usePriority true`.
 
 The delayed window is 37 ns against 3.432 ns prompt (F-PET6): a randoms
@@ -148,7 +160,9 @@ Reconstructed from Lee, Gregor, Osborne, Mol Imaging 2013;12(7):434-445;
 **not** legacy macros. Differences between paper and archive, as found:
 
 * the paper used the `takeWinnerOfGoods` multiples policy; the shipped macro
-  relies on the v7.0 default `keepIfAllAreGoods` (default here, as written);
+  relies on the v7.0 default `keepIfAllAreGoods`. The model default is
+  `takeWinnerOfGoods` (owner decision D-018); `as_shipped.yaml` keeps
+  `keepIfAllAreGoods`;
 * the paper's energy windows 250–750 and 350–650 keV (configurable:
   `digitizer.energy_window_keV`);
 * the paper's Fig. 1B shows a *spatial blurring* stage and dead time after
@@ -165,7 +179,10 @@ Reconstructed from Lee, Gregor, Osborne, Mol Imaging 2013;12(7):434-445;
 
 `validation/pet/paper_sensitivity.py` runs the sensitivity protocol once and
 applies both windows and both policies to the same hits; the numbers are
-reported in `project/handoff/pet.md` (a comparison, not pass/fail).
+reported in `project/handoff/pet.md` and `project/VALIDATION_RESULTS.md` (a
+comparison, not pass/fail). With the default policy `takeWinnerOfGoods`:
+10.604 % (250–750 keV) and 8.936 % (350–650 keV), paper 9.1 ± 0.2 % and
+6.6 ± 0.3 %.
 
 ## Limitations
 

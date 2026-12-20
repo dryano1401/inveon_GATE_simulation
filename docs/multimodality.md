@@ -75,8 +75,10 @@ image of `p_ct_object = (3, −2, 8) mm`; the deficit-weighted centroid of
 its shadow on the detector (air scan, `extent: full`, 4e6 photons, seed
 404, 0.528 mm binned pixels) is compared with
 `CTProjectionGeometry.project(T · p_ct_object)`. Criterion (V-MM): 1 mm.
-Measured: expected (15.027, −0.436) mm, measured (15.064, −0.454) mm,
-deviation 0.042 mm (pass). With the CT rotations omitted the expected
+Measured with the default 11.0123° cone (D-017, 2026-12-20): expected
+(15.027, −0.436) mm, measured (14.971, −0.399) mm, deviation 0.067 mm
+(pass); with the shipped 6.8° cone (original run): measured (15.064, −0.454)
+mm, deviation 0.042 mm. With the CT rotations omitted the expected
 position would be (5.22, −3.48) mm, 10.3 mm away, so the check is
 sensitive to the frame transform.
 

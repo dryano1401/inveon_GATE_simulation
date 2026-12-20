@@ -25,15 +25,13 @@
   "blocked": [
     "I-91 (Q-FILES)",
     "I-92 (Q-REF)",
-    "LICENSE (Q-LIC)"
+    "LICENSE file (formal licence text pending; terms of use stated, D-019)"
   ],
   "open_questions": [
     "Q-VER",
     "Q-REF",
     "Q-FILES",
     "Q-LIC",
-    "Q-CT1",
-    "Q-CT2",
     "Q-GEO",
     "Q-DEX"
   ],
@@ -46,16 +44,18 @@
     "L4": "blocked"
   },
   "ci_executed": true,
-  "last_tested_commit": "981f08c",
+  "last_tested_commit": "b70eb23",
   "tests_local": {
-    "all (with INVEON_LEGACY_DIR)": "875 passed",
-    "all (no legacy dir)": "529 passed, 346 skipped",
+    "all (with INVEON_LEGACY_DIR)": "875 passed (at 981f08c)",
+    "all (no legacy dir)": "529 passed, 346 skipped (at 981f08c)",
     "marker split at 95c8248 (with legacy)": {
       "not geant4 and not legacy and not slow": "469 passed",
       "geant4 and not slow": "49 passed",
       "slow": "10 passed",
       "legacy": "346 passed"
-    }
+    },
+    "all (with INVEON_LEGACY_DIR) at b70eb23": "886 passed",
+    "all (no legacy dir) at b70eb23": "533 passed, 353 skipped"
   },
   "ci": {
     "commit": "a2dbb6d",
@@ -64,5 +64,15 @@
     "result": "success",
     "note": "legacy-marked tests are skipped in CI (archive not redistributed)"
   },
-  "acceptance": "conditional: software complete; scientific equivalence not established"
+  "acceptance": "conditional: software complete; scientific equivalence not established",
+  "closed_questions": {
+    "Q-CT1": "D-007 default full (owner, 2026-12-20)",
+    "Q-CT2": "D-008 +Z (paper Fig. 5A); cone 11.0123 deg D-017 (owner, 2026-12-20)"
+  },
+  "owner_decisions_2026_12_20": {
+    "D-007": "CT detector extent default full; as_written in configs/ct/as_shipped.yaml",
+    "D-017": "CT cone half-angle default 11.0123 deg (CT/mac/source_80v.mac:111, commented); 6.8 deg in configs/ct/as_shipped.yaml",
+    "D-018": "PET multiples policy default takeWinnerOfGoods; keepIfAllAreGoods in configs/pet/as_shipped.yaml",
+    "D-019": "terms of use: free for use but must cite (the paper); formal licence pending, no LICENSE file"
+  }
 }

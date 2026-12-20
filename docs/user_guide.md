@@ -23,7 +23,7 @@ sdist) and pass `--config configs/...` paths.
 ## 2. The legacy archive
 
 The original Inveon GATE model (`siemens_inveon_gate_model_v1.1`) is **not**
-part of this repository (no licence, decision D-010). Some protocols need
+part of this repository (decision D-010; it is not redistributed). Some protocols need
 files from it (voxel phantoms and emission images; legacy-provenance checks;
 legacy tests). Supply your own copy:
 
@@ -65,7 +65,7 @@ inveon simulate pet --config configs/pet/smoke.yaml --output-dir output/pet_smok
 inveon simulate spect --config configs/spect/smoke.yaml --output-dir output/spect_smoke
 # CT: air scan, no legacy files needed
 inveon simulate ct --config configs/ct/air_scan.yaml --output-dir output/ct_air
-# CT: as-written model with the voxel phantom (needs INVEON_LEGACY_DIR)
+# CT: default model with the voxel phantom (needs INVEON_LEGACY_DIR)
 inveon simulate ct --config configs/ct/smoke.yaml --output-dir output/ct_smoke
 ```
 
@@ -85,22 +85,32 @@ Outputs (details in the modality documents):
 * Every run: `run_manifest.json` (versions, seed actually used, configuration,
   SHA-256 of input files, expected primaries, modality block, status).
 
-## 5. As-written and paper-variant configurations
+## 5. Default, as-shipped and paper-variant configurations
 
 Decision D-015: the shipped legacy macros define the **default** model, *as
-written* — including their anomalies (overlaps, the CT cluster mm/cm
-mismatch, the SPECT translation slip). Where the published paper (Lee, Gregor,
-Osborne, *Mol Imaging* 2013;12(7):434-445) describes different protocols, a
-separate configuration reconstructed from the paper text exists under
-`configs/<modality>/paper/` (CT: `configs/ct/paper.yaml`). These are labelled
-"PAPER PROTOCOL / PAPER-RECONSTRUCTED" in their header and in
-`provenance` (`kind: specification`), and they are **not** legacy macros.
+written* — including their anomalies (overlaps, the SPECT translation slip).
+Where the published paper (Lee, Gregor, Osborne, *Mol Imaging*
+2013;12(7):434-445) describes different protocols, a separate configuration
+reconstructed from the paper text exists under `configs/<modality>/paper/`.
+These are labelled "PAPER PROTOCOL / PAPER-RECONSTRUCTED" in their header and
+in `provenance` (`kind: specification`), and they are **not** legacy macros.
 
-| Modality | As written (default) | Paper variant |
+**Owner-approved exceptions** (2026-12-20). For three parameters the model
+owner chose the configuration of the published model as the default; the
+default therefore deliberately deviates from the shipped macro there, and the
+shipped values are kept in an explicit, labelled `as_shipped.yaml`:
+
+| Parameter | Default (decision) | Shipped macro (`as_shipped.yaml`) |
 |---|---|---|
-| PET | `configs/pet/{default,nema_mouse_line,nema_rat_line,nemaiq,voxel_nema_emission,smoke}.yaml` | `configs/pet/paper/{sensitivity_250_750,sensitivity_350_650,nema_mouse_scatter}.yaml` |
-| SPECT | `configs/spect/{template_*,gatelab_*,inveonSPECT_ror360,calibration_*,combos/*}.yaml` | `configs/spect/paper/paper_*.yaml` |
-| CT | `configs/ct/{default,165mm,air_scan,smoke}.yaml` | `configs/ct/paper.yaml` |
+| CT `ct.detector.extent` | `full`: whole pixel array sensitive (D-007) | `as_written`: only the cluster footprint (mm/cm mismatch, F-CT1) |
+| CT `ct.source.theta_deg` | `[0, 11.0123]`: commented line `CT/mac/source_80v.mac:111` (D-017) | `[0, 6.8]`: active line `:112` |
+| PET `pet.coincidence.multiples_policy` | `takeWinnerOfGoods` (D-018) | `keepIfAllAreGoods` (GATE class default; the macro sets none) |
+
+| Modality | Default | As shipped | Paper variant |
+|---|---|---|---|
+| PET | `configs/pet/{default,nema_mouse_line,nema_rat_line,nemaiq,voxel_nema_emission,smoke}.yaml` | `configs/pet/as_shipped.yaml` | `configs/pet/paper/{sensitivity_250_750,sensitivity_350_650,nema_mouse_scatter}.yaml` |
+| SPECT | `configs/spect/{template_*,gatelab_*,inveonSPECT_ror360,calibration_*,combos/*}.yaml` | (= default) | `configs/spect/paper/paper_*.yaml` |
+| CT | `configs/ct/{default,165mm,air_scan,smoke}.yaml` | `configs/ct/as_shipped.yaml` | (= default; the former `configs/ct/paper.yaml` was removed) |
 
 ## 6. Configuration file
 

@@ -25,9 +25,18 @@ Units below are mm, keV, s, Bq, degrees unless stated.
    model that was validated and published. Where the legacy text is
    self-contradictory or navigator-dependent, the port reproduces the same
    Geant4 volume tree and records the anomaly; it does not silently "fix" it.
+   **Owner-approved exceptions** (model owner, 2026-12-20): for exactly three
+   parameters the default is the configuration of the published model (Lee et
+   al. 2013), not the shipped macro — CT `detector.extent: full` (D-007, CT-1),
+   CT cone half-angle 11.0123° from the commented line
+   `CT/mac/source_80v.mac:111` (D-017, CT-2), and the PET multiples policy
+   `takeWinnerOfGoods` (D-018, PET-4). The shipped-macro values stay available
+   as explicit, labelled variants (`configs/ct/as_shipped.yaml`,
+   `configs/pet/as_shipped.yaml`).
 2. **Corrections are opt-in and named.** Any deviation from the as-written model
    is a separately named configuration variant, off by default, with a
-   `DECISION_LOG.md` entry.
+   `DECISION_LOG.md` entry — except the owner-approved defaults listed under
+   principle 1, whose as-shipped counterparts are the named variants.
 3. **No legacy numbers exist to compare against** (`INVENTORY.md` §7). No claim
    of legacy-equivalence or experimental equivalence may be made by this
    project until such data are supplied.
@@ -232,11 +241,21 @@ offline in Python instead (classification *emulation*) and say so in the matrix.
 Legacy sorter defaults [v7.0 proxy]: `minSectorDifference = 2` (rsector index
 difference, cyclic over 16), `allPulseOpenCoincGate = false` (single window,
 opened by the first single not inside a window), sector depth 1, multiples
-policy `keepIfAllAreGoods`. With that policy a window holding more than two
+policy `keepIfAllAreGoods` (the shipped digitizer macro sets none, so the
+archive ran with it). With that policy a window holding more than two
 singles is kept as a multi-pulse and then **discarded by
 `GateCoincidenceDigiMaker`** (it writes only 2-pulse coincidences). Net effect:
 a coincidence is written iff the window contains exactly two singles and their
 head indices differ by at least 2 (cyclically).
+
+**Default multiples policy (owner decision D-018, 2026-12-20):**
+`takeWinnerOfGoods`, the policy of the published model — of a window with more
+than two singles, the valid pair (sector difference ≥ 2) with the largest
+summed energy is written. `keepIfAllAreGoods` remains selectable
+(`pet.coincidence.multiples_policy`; `configs/pet/as_shipped.yaml`). Measured
+effect on the paper sensitivity protocol (1e6 decays): 10.604 % vs 10.533 %
+at 250–750 keV, 8.936 % for both at 350–650 keV
+(`validation/reports/B1_pet_sensitivity.md`).
 
 OpenGATE's `CoincidenceSorterActor`/`coincidences_sorter` offer
 `RemoveMultiples`, a `multi_window=False` mode and a window `offset`, but
@@ -560,16 +579,19 @@ ported so that the protocol runs once the phantom is supplied.
   footprint can reach pixels, so the transported sensitive area is at most the
   central ≈ 10.1 × 6.8 mm (≈ 307 × 205 pixels); the rest of the detector is an
   insensitive 1 mm silicon slab. Whether this was a typo or a deliberate
-  speed-up is unknown (Q-CT1).
+  speed-up is unknown; the published runs had a fully sensitive detector
+  (paper Fig. 11), and the owner decided the default accordingly (Q-CT1
+  closed, D-007).
 * The detector is 1 mm of silicon, not a model of the real scintillator/CCD.
   No housing, no filtration volume, no bed.
 
 Implementation: instantiating 6.3 M (or 16.8 M) placements is not viable.
 Model the pixel array as a single sensitive Silicon volume whose hits are
 binned to `(ix, iy)` by position (pitch 0.033, auto-centred, index
-`ix + nx*iy`). Config `ct.detector.extent`: `as_written` (sensitive region =
-cluster footprint, remainder insensitive Silicon — default) or `full`
-(whole array sensitive, deviation D-007). Classification: *emulation*; a test
+`ix + nx*iy`). Config `ct.detector.extent`: `full` (whole array sensitive —
+**default** by owner decision D-007, 2026-12-20, a deliberate deviation from
+the shipped macro) or `as_written` (sensitive region = cluster footprint,
+remainder insensitive Silicon — the shipped macro, `configs/ct/as_shipped.yaml`). Classification: *emulation*; a test
 must show that the binning reproduces the legacy pixel centres and IDs.
 
 ### CT-2 Source (`source_80v.mac`)
@@ -587,8 +609,13 @@ must show that the binning reproduces the legacy pixel centres and IDs.
   additional filtration is applied.
 * Position: `Plane`/`Rectangle`, half-widths 0.025 × 0.025 (50 µm focal spot),
   centre (0, 0, −150), in the XY plane.
-* Direction: `iso`, θ ∈ [0°, 6.8°], φ ∈ [0°, 360°] (cone, isotropic within it —
-  uniform in cos θ).
+* Direction: `iso`, θ ∈ [0°, 6.8°] as shipped (active line
+  `source_80v.mac:112`), φ ∈ [0°, 360°] (cone, isotropic within it — uniform
+  in cos θ). **Default θmax = 11.0123°** (owner decision D-017, 2026-12-20):
+  the commented line `source_80v.mac:111`, matching the paper's "cone angle
+  was set to 11° to cover the aforementioned active FOV"; 6.8° is
+  `configs/ct/as_shipped.yaml`. θmax has no schema default (a legacy number,
+  written in every YAML file).
 * **F-CT2 (major)** In Geant4 GPS (`G4SPSAngDistribution::GenerateIsotropicFlux`, verified in
   Geant4 source) the `iso` generator returns momentum
   `−(sinθ cosφ, sinθ sinφ, cosθ)`: θ = 0 is the **−Z** direction. As written,
@@ -596,13 +623,14 @@ must show that the binning reproduces the legacy pixel centres and IDs.
   at z = +125. Either the legacy binary differed, or the shipped macro is not
   the one that produced the published CT results (Q-CT2). The port exposes
   `ct.source.axis_sign`; default **+Z (towards the detector)** because the
-  as-written reading yields no signal at all. Decision D-008, awaiting owner
-  confirmation.
+  as-written reading yields no signal at all. Decision D-008, confirmed by
+  the paper (Fig. 5A; Q-CT2 closed).
 
 Geometry numbers that follow: source–isocentre 150, source–detector 275
-(125 mm detector) or 315 (165 mm), magnification 1.833 / 2.10. A 6.8°
-half-angle illuminates r = 32.8 mm (39.6 with the alternative, commented
-11.0123°… the commented value corresponds to r = 53.5) at the 125 mm detector.
+(125 mm detector) or 315 (165 mm), magnification 1.833 / 2.10. At the 125 mm
+detector the shipped 6.8° half-angle illuminates r ≤ 32.8 mm and the default
+11.0123° r ≤ 53.5 mm (whole detector except the corners; 73.8 % of the cone
+meets the 101.376 × 67.584 mm face); at the 165 mm detector r ≤ 37.6 / 61.3 mm.
 
 ### CT-3 Phantom
 
@@ -744,8 +772,8 @@ Rules:
 | Q-VER | **Closed** — GATE 6.1 per the paper (`PAPER_CROSSCHECK.md`). | — |
 | Q-REF | Can any legacy outputs (ROOT/ASCII singles, projections, sinograms, count rates, the Molecular Imaging 2013 numbers) be supplied? | all legacy-equivalence validation |
 | Q-FILES | Are `voxelized_calibration*.mac`, `T99M_sphere.mac`, `T99M_digitizer.mac` and the mouse voxel phantom available? | SP-8 |
-| Q-LIC | Under what licence may the original macros/data and this port be redistributed? | LICENSE, publishing |
-| Q-CT1 | Is the mm/cm cluster size in the CT detector intentional? | CT-1 default |
-| Q-CT2 | **Closed** — towards the detector (paper Fig. 5A). Still open: 6.8° (macro) or 11° (paper) cone. | CT-2 default angle |
+| Q-LIC | **Partly answered** — owner's terms of use: "free for use but must cite" (the paper; D-019). The formal licence text is still to be chosen; no LICENSE file until then. Redistribution of the original archive is not covered by this answer (D-010 unchanged). | LICENSE file |
+| Q-CT1 | **Closed** — default `full` (owner decision D-007, 2026-12-20); `as_written` in `configs/ct/as_shipped.yaml`. | — |
+| Q-CT2 | **Closed** — towards the detector (paper Fig. 5A, D-008); cone 11.0123° by default (owner decision D-017, 2026-12-20), 6.8° in `configs/ct/as_shipped.yaml`. | — |
 | Q-GEO | For the overlapping geometry (PET light guides/BACK, 5MWB10 carriers, analytic IQ phantoms): keep as-written as the default, or adopt clean variants? | D-006 |
 | Q-DEX | Atomic de-excitation: legacy-off (default) or on? | D-004 |

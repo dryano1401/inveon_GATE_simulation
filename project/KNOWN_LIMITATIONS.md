@@ -6,12 +6,20 @@
    the per-process Geant4 9.4 model selection (specification SH-5).
 3. **Legacy geometry anomalies are reproduced, not fixed** (findings F-*): PET
    lead backing outside its mother, light-guide overlaps, SPECT 5MWB10 vacuum
-   carriers, overlapping analytic IQ phantoms, CT detector cluster mm/cm
-   mismatch, CT phantom vacuum boxes. Results in overlap regions are
+   carriers, overlapping analytic IQ phantoms, CT phantom vacuum boxes. The CT
+   detector cluster mm/cm mismatch (F-CT1) is reproduced only in
+   `configs/ct/as_shipped.yaml` (`extent: as_written`); the default is the
+   fully sensitive detector (owner decision D-007). Results in overlap regions are
    navigator-dependent and may differ between Geant4 versions.
 4. **CT**: single static projection only; photon-counting silicon detector; no
    filtration, gantry rotation, reconstruction or dosimetry (none exists in the
    legacy model). Cone direction default deviates from the literal macro (D-008).
+   **The CT default deliberately deviates from the shipped macro** in the
+   detector extent (`full`, D-007) and the cone half-angle (11.0123° from the
+   commented line `source_80v.mac:111` instead of the active 6.8°, D-017), by
+   owner decision, to match the published configuration; the shipped values
+   are `configs/ct/as_shipped.yaml`. With 11.0123° 26.2 % of the cone misses
+   the 125 mm detector face (corners).
 5. **SPECT**: protocols depending on files missing from the archive
    (`T99M_sphere`, `T99M_digitizer`, `voxelized_calibration*`) cannot run;
    `spblurring` follows GATE v7.0 semantics, not the buggy v6.1 behaviour.
@@ -19,8 +27,10 @@
    source; the default source has no positron range or acollinearity (as legacy).
 7. **Multimodality**: no physical inter-modality registration exists in the
    legacy model; none is introduced.
-8. Linux only; Windows/WSL2 untested. No LICENSE (redistribution rights of the
-   original model unresolved).
+8. Linux only; Windows/WSL2 untested. No LICENSE file yet: the owner's terms
+   of use are "free for use but must cite" (D-019, README "Terms of use"); the
+   formal licence text is pending. Redistribution of the original archive is
+   not covered (D-010).
 
 ## Added at M9/M10 integration (from the PET, SPECT and CT hand-offs and the diagnostics)
 
@@ -41,8 +51,10 @@
     the v7.0 running-sum winner rule (PET, CT; SPECT uses "highest energy",
     equivalent at the as-written depth). No PET spatial blurring (the paper's
     Fig. 1B lists one; the macro has none).
-12. **PET**: default `keepIfAllAreGoods` (archive) vs the paper's
-    `takeWinnerOfGoods` (option); no randoms scaling of the delayed window;
+12. **PET**: the default multiples policy is the paper's `takeWinnerOfGoods`
+    (owner decision D-018), a deliberate deviation from the shipped macro,
+    which ran with GATE's `keepIfAllAreGoods` (`configs/pet/as_shipped.yaml`);
+    no randoms scaling of the delayed window;
     the IQ `Forbid` uses pre-sampled positions (solid semantics), not the
     legacy navigator history; insertion slot of the combined `_F18` macros is
     an open question; the paper protocols (Na-22, C-11 NEMA at 500 MBq) are

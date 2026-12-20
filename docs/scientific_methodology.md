@@ -22,7 +22,11 @@ This page summarises the principles; the modality pages
    2013;12(7):434-445) is secondary evidence (D-014): it settles questions the
    archive leaves open and supplies the only published reference numbers.
    Where its protocols differ from the macros, a separate labelled
-   paper-variant config exists (D-015). Comparisons with published numbers are
+   paper-variant config exists (D-015) — except three parameters for which
+   the model owner made the published configuration the default (CT
+   detector extent `full` D-007, CT cone 11.0123° D-017, PET multiples policy
+   `takeWinnerOfGoods` D-018); there the shipped-macro values are the
+   labelled `configs/{ct,pet}/as_shipped.yaml`. Comparisons with published numbers are
    reported, never tuned to and never used as gates (D-016).
 
 When the specification and the source disagree, the source wins and the
@@ -36,8 +40,10 @@ specification is corrected (e.g. the readout running-sum rule, PET-3 / CT-5).
 | Atomic de-excitation | off by default (`legacy_off`), switchable to `on` | D-004 (provisional) |
 | Geometry | as written, overlaps included; opengate's fatal overlap check disabled, overlaps asserted by tests | D-005 |
 | Clean geometry variants | not implemented | D-006 |
-| CT detector | one position-binned Silicon volume; `as_written` cluster extent default, `full` opt-in | D-007 |
+| CT detector | one position-binned Silicon volume; `full` extent default (owner decision), `as_written` cluster extent in `as_shipped.yaml` | D-007 |
+| CT cone half-angle | 11.0123° default (commented macro line, owner decision); 6.8° (active line) in `as_shipped.yaml` | D-017 |
 | CT cone direction | +Z (towards the detector) default; literal GPS reading `-1` available | D-008 |
+| PET multiples policy | `takeWinnerOfGoods` default (owner decision); `keepIfAllAreGoods` in `as_shipped.yaml` | D-018 |
 | PET sorter | offline port of the legacy algorithm | D-009 |
 | SPECT reference projection | ID-binned 72 × 72 (GateMonitor `convert` layout) | D-012 |
 | CT dosimetry / tomography | not ported | D-013 |

@@ -6,8 +6,11 @@ title: "inveon-opengate: a port of the Siemens Inveon PET/SPECT/CT GATE model to
 abstract: >-
   Python port of the Siemens Inveon trimodal (PET/SPECT/CT) GATE v6 macro model
   (siemens_inveon_gate_model_v1.1) to OpenGATE 10 / Geant4 11. The port
-  reproduces the legacy macros as written, records every legacy anomaly, and
-  documents all deviations in a decision log. Early development; not validated
+  reproduces the legacy macros as written (except three owner-approved
+  defaults taken from the published model: CT detector extent, CT cone
+  angle, PET multiples policy), records every legacy anomaly, and
+  documents all deviations in a decision log. Terms of use stated by the
+  model owner: "free for use but must cite"; formal licence pending. Early development; not validated
   against the legacy model or experimental data.
 type: software
 version: 0.1.0.dev0

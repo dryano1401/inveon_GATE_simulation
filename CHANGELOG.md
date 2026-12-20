@@ -6,6 +6,29 @@ PEP 440.
 
 ## [Unreleased]
 
+### Changed (owner decisions, 2026-12-20)
+- **CT default = configuration of the published model**:
+  `ct.detector.extent` defaults to `full` (D-007, schema default and every
+  default CT config) and the cone half-angle is 11.0123° (D-017, the commented
+  line `CT/mac/source_80v.mac:111`) in `default`, `165mm`, `air_scan` and
+  `smoke`. The shipped-macro values (`as_written`, 6.8°) are in the new
+  `configs/ct/as_shipped.yaml`. `configs/ct/paper.yaml` was identical to the
+  new default and has been **removed**. `axis_sign` stays +1 (D-008).
+- **PET default multiples policy `takeWinnerOfGoods`** (D-018):
+  `inveon.pet.constants.MULTIPLES_POLICY` and the `pet.coincidence` schema
+  default; written explicitly in every PET config representing the default.
+  The shipped policy `keepIfAllAreGoods` is `configs/pet/as_shipped.yaml`;
+  the GATE class default is kept as `GATE_MULTIPLES_POLICY` and remains the
+  default of the low-level `CoincidenceSorter`.
+- `check_attenuation` (V-CT-ATT) normalises the measured transmission by the
+  geometric acceptance of the scanner face (1.0 at 6.8°, 0.738 at 11.0123°);
+  previously it assumed the whole cone hit the detector.
+- `examples/ct/run_smoke.py`: `--full-extent` replaced by
+  `--extent {full,as_written}`.
+- Terms of use recorded (D-019): "free for use but must cite"; README section
+  "Terms of use". A formal licence text is pending, so there is still no
+  LICENSE file.
+
 ### Added
 - Phase-1 analysis in `project/`: inventory of the legacy archive, scientific
   specification, decision log, validation plan, migration matrix.
@@ -49,4 +72,5 @@ PEP 440.
 - Legacy and experimental equivalence are not assessed. PET and SPECT
   paper-sensitivity comparisons are discrepant (see
   `project/VALIDATION_RESULTS.md`). V-PET-GEOM is not met as originally
-  written. CI workflows are defined but have not run. No licence yet.
+  written. CI workflows are defined but have not run. No LICENSE file yet
+  (terms of use stated, formal licence pending, D-019).

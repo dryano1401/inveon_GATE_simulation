@@ -3,6 +3,13 @@
 Date: 2026-12-20. Worktree branch `worktree-agent-a453c4cd775472590`, based on
 `2df85d9`. Nothing pushed, no tags, no PRs.
 
+> **Later change (historical record below left as written).** By owner
+> decisions D-007 and D-017 (2026-12-20) the CT defaults became `extent: full`
+> and the 11.0123° cone, i.e. what this hand-off calls the `paper.yaml`
+> variant; `configs/ct/paper.yaml` was removed and the shipped-macro values
+> moved to `configs/ct/as_shipped.yaml`. See `docs/ct.md` and
+> `project/VALIDATION_RESULTS.md`.
+
 ## Commits
 
 | Commit | Subject |

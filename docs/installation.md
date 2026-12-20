@@ -46,7 +46,7 @@ pytest -m "geant4 and not slow"        # runs small Geant4 simulations
 ## Legacy archive (optional)
 
 Tests marked `legacy` compare against the original macros and data. The
-archive is not distributed (no licence, D-010). With your own copy:
+archive is not distributed (D-010). With your own copy:
 
 ```bash
 python -I tools/fetch_legacy.py /path/to/siemens_inveon_gate_model_v1.1.zip

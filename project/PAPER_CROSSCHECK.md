@@ -20,15 +20,15 @@ from the runs that were published, (c) provide published reference numbers.
 
 | Item | Shipped macro | Paper | Handling |
 |---|---|---|---|
-| PET multiples policy | not set (default `keepIfAllAreGoods`, multiples dropped) | `takeWinnerOfGoods` | default as written; `takeWinnerOfGoods` is a config option |
+| PET multiples policy | not set (default `keepIfAllAreGoods`, multiples dropped) | `takeWinnerOfGoods` | **default `takeWinnerOfGoods`** (owner decision D-018, 2026-12-20); shipped policy in `configs/pet/as_shipped.yaml` |
 | PET energy window | 250–750 keV | 250–750 and 350–650 keV | configurable |
 | PET chain | no spatial blurring | Fig. 1B lists spatial blurring | as written; documented |
 | PET line sources | F-18, 25 µCi (mouse), 500 µCi (rat) | C-11, 500 MBq (mouse), 600 MBq (rat) | as written; paper protocol as separate labelled config |
 | PET sensitivity source | not in archive | Na-22 point, 0.3 mm, in 10 mm acrylic cube, 20 µCi | paper-reconstructed config (back-to-back approximation, labelled) |
 | SPECT head angles | 0° / 180° (±X) | 90° / 270° | as written; documented |
 | SPECT Tc-99m sphere | `T99M_sphere.mac` missing | 200 µCi in 250 µL water sphere, r = 3.91 mm | paper-reconstructed source, labelled (partly resolves Q-FILES) |
-| CT cone half-angle | 6.8° active, 11.0123° commented | 11° | as written default; `configs/ct/paper.yaml` variant |
-| CT detector | sensitive area limited by mm/cm cluster size (F-CT1) | full 125 mm detector; full-field projection in Fig. 11 | strong evidence the published runs had a fully sensitive detector → recommend `full` as default (owner decision Q-CT1) |
+| CT cone half-angle | 6.8° active, 11.0123° commented | 11° | **default 11.0123°** (owner decision D-017, 2026-12-20; commented line `source_80v.mac:111`); 6.8° in `configs/ct/as_shipped.yaml` |
+| CT detector | sensitive area limited by mm/cm cluster size (F-CT1) | full 125 mm detector; full-field projection in Fig. 11 | **default `full`** (owner decision D-007, 2026-12-20; Q-CT1 closed); `as_written` in `configs/ct/as_shipped.yaml` |
 | CT phantom / time | polyethylene mouse voxel phantom, 1 s | voxelised NEMA IQ phantom, 16 s | as written |
 | CT dose | malformed DoseActor block | dose actor at phantom centre, ≈ 0.02 mGy/s | dosimetry not claimed (CT-7) |
 
