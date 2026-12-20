@@ -3,7 +3,8 @@
 A Python port of the **Siemens Inveon PET/SPECT/CT GATE v6 macro model**
 (`siemens_inveon_gate_model_v1.1`, University of Tennessee, 2013; published
 in Lee, Gregor, Osborne, *Mol Imaging* 2013;12(7):434-445) to **OpenGATE 10**
-(`opengate==10.1.2`, Geant4 11.4.3).
+(tested with opengate 10.1.2 / Geant4 11.4.3 and opengate 10.0.3 / Geant4
+11.3.2).
 
 > **Status: development version 0.1.0.dev0 — not validated.**
 > All three modalities run end-to-end and pass their own unit, Geant4 and
@@ -15,9 +16,10 @@ in Lee, Gregor, Osborne, *Mol Imaging* 2013;12(7):434-445) to **OpenGATE 10**
 > 108 vs 214 cps/MBq after the energy window) and the causes are not
 > established. Do not use results from this code for scientific conclusions.
 
-> **Terms of use: "free for use but must cite"** (model owner, 2026-12-20,
-> decision D-019) — see [Terms of use](#terms-of-use). A formal licence file
-> is **pending**; the legacy archive itself is not included.
+> **Licence: BSD 3-Clause** ([`LICENSE`](LICENSE)) with a citation request:
+> "free for use but must cite" (model owner, decision D-019) — see
+> [Terms of use](#terms-of-use). The original legacy archive is included,
+> unchanged, in [`legacy/`](legacy/README.md).
 
 ## Status per modality
 
@@ -30,14 +32,21 @@ in Lee, Gregor, Osborne, *Mol Imaging* 2013;12(7):434-445) to **OpenGATE 10**
 
 ## Install
 
-Linux x86-64, Python ≥ 3.10.
+Linux x86-64, Python ≥ 3.10 (Windows: CI job defined, not executed by the
+developers; see [docs/installation.md](docs/installation.md#windows)).
 
 ```bash
 python -m venv .venv
 . .venv/bin/activate
-pip install -e ".[dev]"     # installs opengate==10.1.2 and its Geant4 libraries
+pip install -e ".[dev]"     # installs opengate (10.1.2 or 10.0.3) and its Geant4 libraries
 inveon info                 # versions and data paths
 ```
+
+In an existing environment that already has opengate 10.0.3 or 10.1.2 and
+the other dependencies (e.g. a conda "GATE" environment), install without
+touching it: `pip install -e . --no-deps` (see
+[docs/installation.md](docs/installation.md#use-an-existing-conda-environment)),
+or run `python run_gui.py` without installing.
 
 The first `import opengate` downloads the Geant4 data files (≈ 1.9 GB); see
 [docs/installation.md](docs/installation.md).
@@ -50,17 +59,17 @@ database, CT spectrum table).
 
 ## The legacy archive
 
-The original model archive is not distributed here. Some protocols (voxel
-phantoms and emission images), the provenance checks and the `legacy` tests
-need **your own copy**:
+The original model archive `siemens_inveon_gate_model_v1.1.zip` is committed
+unchanged in [`legacy/`](legacy/README.md) (SHA-256 `51ccae99…685dfa`).
+Some protocols (voxel phantoms and emission images), the provenance checks
+and the `legacy` tests need it extracted once:
 
 ```bash
-python -I tools/fetch_legacy.py /path/to/siemens_inveon_gate_model_v1.1.zip
-export INVEON_LEGACY_DIR=/absolute/path/to/legacy/inveon
+python -I tools/fetch_legacy.py      # -> legacy/inveon (≈ 600 MB, git-ignored)
 ```
 
-`tools/fetch_legacy.py` verifies the archive checksum and extracts it into the
-git-ignored `legacy/` directory; it never downloads anything.
+`legacy/inveon` is then found automatically; `INVEON_LEGACY_DIR` overrides
+it.
 
 ## Quick start
 
@@ -131,7 +140,7 @@ INVEON_LEGACY_DIR=/path/to/legacy/inveon pytest      # everything, incl. legacy 
 * Modalities: [docs/pet.md](docs/pet.md), [docs/spect.md](docs/spect.md),
   [docs/ct.md](docs/ct.md), [docs/multimodality.md](docs/multimodality.md)
 * [docs/scientific_methodology.md](docs/scientific_methodology.md),
-  [docs/migration_notes.md](docs/migration_notes.md) (incl. opengate 10.1.2 issues),
+  [docs/migration_notes.md](docs/migration_notes.md) (incl. opengate 10.1.2 issues and 10.0.3 differences),
   [docs/validation.md](docs/validation.md), [docs/architecture.md](docs/architecture.md)
 * [project/SCIENTIFIC_SPECIFICATION.md](project/SCIENTIFIC_SPECIFICATION.md) — the binding contract
 * [project/DECISION_LOG.md](project/DECISION_LOG.md), [project/VALIDATION_RESULTS.md](project/VALIDATION_RESULTS.md),
@@ -139,17 +148,17 @@ INVEON_LEGACY_DIR=/path/to/legacy/inveon pytest      # everything, incl. legacy 
 
 ## Terms of use
 
-The model owner (a co-author of the published paper) states the terms of
-use as:
+Licence: **BSD 3-Clause** ([`LICENSE`](LICENSE)), copyright (c) 2013-2026
+Sanghyeb Lee, Jens Gregor, Dustin Osborne and contributors (owner decision
+D-019). The model owner's terms of use are:
 
 > **"free for use but must cite"**
 
-i.e. use is free, and any use must cite the paper below (citation metadata in
-[`CITATION.cff`](CITATION.cff)). This is recorded as decision D-019. **A
-formal licence text has not been chosen yet, so the repository still has no
-LICENSE file; the licence file is pending.** The statement concerns this
-model and port; the original legacy archive is not included here and is not
-redistributed (D-010).
+i.e. use is free, and any use (of the model, the port or results obtained
+with them) is asked to cite the paper below; citation metadata are in
+[`CITATION.cff`](CITATION.cff). The citation request is a request by the
+authors, made in addition to the BSD 3-Clause terms. The original legacy
+archive in `legacy/` is covered by the same terms (owner approval, D-019).
 
 ## Citation
 

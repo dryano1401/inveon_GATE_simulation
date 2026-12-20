@@ -1,5 +1,6 @@
 [build-system]
-requires = ["setuptools>=69", "wheel"]
+# PEP 639 licence expression (license = "BSD-3-Clause") needs setuptools >= 77
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,8 +9,10 @@ version = "0.1.0.dev0"
 description = "Port of the Siemens Inveon PET/SPECT/CT GATE v6 macro model to OpenGATE 10 (early development, not validated)"
 readme = "README.md"
 requires-python = ">=3.10"
-# No licence is declared yet: the model owner's terms of use are "free for use
-# but must cite" (D-019); the formal licence text is pending. See README.md.
+# BSD 3-Clause (owner decision D-019) with a citation request ("free for use
+# but must cite": see README.md "Terms of use" and CITATION.cff).
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
 authors = [{ name = "Inveon OpenGATE port contributors" }]
 keywords = ["GATE", "OpenGATE", "Geant4", "Monte Carlo", "PET", "SPECT", "CT", "Inveon"]
 classifiers = [
@@ -21,7 +24,9 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Medical Science Apps.",
 ]
 dependencies = [
-    "opengate==10.1.2",
+    # exactly the releases the full test suite was run on (10.0.3, 10.1.2;
+    # inveon/_versions.py). 10.1.0 and 10.1.1 were not tested: excluded.
+    "opengate>=10.0.3,<=10.1.2,!=10.1.0,!=10.1.1",
     "numpy>=1.24",
     "scipy>=1.10",
     "pyyaml>=6.0",

@@ -1,6 +1,7 @@
 # Runtime requirements, mirroring [project.dependencies] in pyproject.toml.
-# opengate is pinned exactly (decision D-001); keep both files in sync.
-opengate==10.1.2
+# opengate: only the releases the full test suite was run on (10.0.3 and
+# 10.1.2, inveon/_versions.py; D-001 amended); keep both files in sync.
+opengate>=10.0.3,<=10.1.2,!=10.1.0,!=10.1.1
 numpy>=1.24
 scipy>=1.10
 pyyaml>=6.0

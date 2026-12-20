@@ -10,10 +10,12 @@ abstract: >-
   defaults taken from the published model: CT detector extent, CT cone
   angle, PET multiples policy), records every legacy anomaly, and
   documents all deviations in a decision log. Terms of use stated by the
-  model owner: "free for use but must cite"; formal licence pending. Early development; not validated
+  model owner: "free for use but must cite" (BSD 3-Clause licence with a
+  citation request). Early development; not validated
   against the legacy model or experimental data.
 type: software
 version: 0.1.0.dev0
+license: BSD-3-Clause
 # TODO: replace this placeholder with the real author list once agreed.
 authors:
   - name: "Inveon OpenGATE port contributors"

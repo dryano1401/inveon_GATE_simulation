@@ -772,7 +772,7 @@ Rules:
 | Q-VER | **Closed** — GATE 6.1 per the paper (`PAPER_CROSSCHECK.md`). | — |
 | Q-REF | Can any legacy outputs (ROOT/ASCII singles, projections, sinograms, count rates, the Molecular Imaging 2013 numbers) be supplied? | all legacy-equivalence validation |
 | Q-FILES | Are `voxelized_calibration*.mac`, `T99M_sphere.mac`, `T99M_digitizer.mac` and the mouse voxel phantom available? | SP-8 |
-| Q-LIC | **Partly answered** — owner's terms of use: "free for use but must cite" (the paper; D-019). The formal licence text is still to be chosen; no LICENSE file until then. Redistribution of the original archive is not covered by this answer (D-010 unchanged). | LICENSE file |
+| Q-LIC | **Answered** (2026-12-20, D-019) — BSD 3-Clause (`LICENSE`) with the citation request "free for use but must cite"; the original archive is committed unchanged in `legacy/` (owner approval; D-010 superseded). | — |
 | Q-CT1 | **Closed** — default `full` (owner decision D-007, 2026-12-20); `as_written` in `configs/ct/as_shipped.yaml`. | — |
 | Q-CT2 | **Closed** — towards the detector (paper Fig. 5A, D-008); cone 11.0123° by default (owner decision D-017, 2026-12-20), 6.8° in `configs/ct/as_shipped.yaml`. | — |
 | Q-GEO | For the overlapping geometry (PET light guides/BACK, 5MWB10 carriers, analytic IQ phantoms): keep as-written as the default, or adopt clean variants? | D-006 |

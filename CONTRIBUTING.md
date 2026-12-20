@@ -13,8 +13,10 @@ matters more than speed; please read `project/SCIENTIFIC_SPECIFICATION.md`
    specification or from a legacy file, and configs cite it with a
    `provenance` entry `<file>:<line>` (relative to the legacy `inveon/`
    directory). GATE v7.0 defaults used as proxy are marked `gate_v7_proxy`.
-3. **Never commit the legacy archive** or anything copied from it except
-   small transcribed tables with citations (D-010). Do not commit large
+3. **The original archive is committed once, unchanged**
+   (`legacy/siemens_inveon_gate_model_v1.1.zip`, D-019): never modify it and
+   never commit extracted files (`legacy/inveon/`) or anything copied from
+   them except small transcribed tables with citations. Do not commit large
    binaries or simulation outputs (`.gitignore` covers the usual ones).
 4. **Shared core is frozen after M1.** Changes to `src/inveon/core/` need a
    reason in the pull request and must keep the public API documented in
