@@ -21,3 +21,52 @@
    legacy model; none is introduced.
 8. Linux only; Windows/WSL2 untested. No LICENSE (redistribution rights of the
    original model unresolved).
+
+## Added at M9/M10 integration (from the PET, SPECT and CT hand-offs and the diagnostics)
+
+9. **Published-value discrepancies (not resolved, nothing tuned).** PET
+   absolute sensitivity is 10.60 ± 0.03 % (250-750 keV) and 8.94 ± 0.03 %
+   (350-650 keV) per decay against the published 9.1 ± 0.2 % / 6.6 ± 0.3 %;
+   SPECT windowed sensitivity is 108.4 ± 1.5 (1MGP10) and 393.5 ± 2.8
+   (5MWB10) cps/MBq (both heads) against 214 and ≈ 540. See
+   `validation/reports/B1_pet_sensitivity.md`, `B2_spect_sensitivity.md`.
+10. **No GATE scatter flags** (`comptonPhantom`, `comptonCrystal`,
+    `Rayleigh*`), no phantom-SD bookkeeping, no `sourceID`/`sourcePos*`:
+    scatter fractions cannot be computed; PET "trues" for V-PET-GEOM are
+    approximated by `nCrystals == 1` (diagnostic branch). V-PET-GEOM is
+    **not met as originally written** for all same-event coincidences
+    (81.1 %).
+11. **Digitizers are offline numpy ports** of GATE v7.0 modules (D-002), not
+    the GATE 6.1 binaries and not opengate's native actors; the readout uses
+    the v7.0 running-sum winner rule (PET, CT; SPECT uses "highest energy",
+    equivalent at the as-written depth). No PET spatial blurring (the paper's
+    Fig. 1B lists one; the macro has none).
+12. **PET**: default `keepIfAllAreGoods` (archive) vs the paper's
+    `takeWinnerOfGoods` (option); no randoms scaling of the delayed window;
+    the IQ `Forbid` uses pre-sampled positions (solid semantics), not the
+    legacy navigator history; insertion slot of the combined `_F18` macros is
+    an open question; the paper protocols (Na-22, C-11 NEMA at 500 MBq) are
+    approximated by labelled paper configs (back-to-back source).
+13. **SPECT**: `setTotalNumberOfPrimaries` replaced by activity × time
+    (Poisson); `/gate/physics/` lines other than cuts not transcribed;
+    `I123_sphere` `setIntensity` ignored (F-SP10); the SP-1 ROR-25
+    translation slip (+1 mm) kept as written; `inveonSPECT.mac` produces no
+    output as written (no crystal SD); 5MWB10 has 22 overlapping pairs as
+    written; the default projection bins the head frame (legacy
+    `GetLocalPos()` binning available as `frame: pixel_local`); SPECTIQ emits
+    51.7 % of the main-cylinder activity outside the phantom, as written;
+    no `/gate/source/voxel`.
+14. **CT**: one position-binned sensitive volume instead of 6.3 M pixels
+    (D-007; protruding edge pixels of 6.6-19.8 µm not reproduced); GPS Arb
+    replaced by exact Lin-interpolated CDF sampling; DoseActor optional and
+    **not validated** (legacy block malformed); no comparison with the
+    paper's dose rate or 16 s projection (flux not in the archive); the
+    adder key ignores `run_id` (single run only).
+15. **opengate 10.1.2 workarounds**: dynamic-parametrisation
+    `repetition_index` bug (SPECT orbit), fatal init-time overlap check
+    (disabled for as-written geometries, overlaps asserted separately);
+    see `docs/migration_notes.md`.
+16. **Configurations are not in the wheel**: they ship in the repository and
+    in the sdist (`configs/`).
+17. **CI has never run** on GitHub; all results are local (4 cores, one
+    thread per Monte-Carlo run).
