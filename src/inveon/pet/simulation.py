@@ -2,7 +2,8 @@
 
 Native (Geant4/opengate) part:
 
-* geometry PET-1 (:mod:`inveon.pet.geometry`, as written, F-PET1..5) plus the
+* geometry PET-1 (:mod:`inveon.pet.geometry`, as written, F-PET1..5; or the
+  opt-in ``pet.geometry_variant: archive_2012_07``, without ``BED``) plus the
   configured phantom, inserted before or after ``BED`` (world daughter
   order matters for overlapping volumes, see ``docs/pet.md``);
 * sources PET-5 (:mod:`inveon.pet.sources`);
@@ -40,7 +41,7 @@ from inveon.core.simulation import BaseSimulation
 
 from . import constants as pc
 from .config import PETConfig, validate_pet_section
-from .geometry import build_bed, build_pet_detector
+from .geometry import build_bed, build_pet_detector, get_variant
 from .processing import HITS_ATTRIBUTES, process_hits_file, write_pet_root
 from .sources import SourcePlan, build_sources, expected_primaries_per_run, plan_sources
 
@@ -128,15 +129,19 @@ class PETSimulation(BaseSimulation):
         """PET-1 detector, then phantom and ``BED`` in the configured order."""
         from inveon.phantoms.pet_phantoms import build_pet_phantom
 
-        build_pet_detector(self.sim)
+        variant = self.pet.geometry_variant
+        build_pet_detector(self.sim, variant)
+        has_bed = get_variant(variant).has_bed  # archive_2012_07: no BED
         ph = self.pet.phantom
         kw = {"legacy_dir": self.legacy_dir, "cache_dir": self.cache_dir}
         if ph.insertion == "after_bed":
-            build_bed(self.sim)
+            if has_bed:
+                build_bed(self.sim)
             self._phantom_info = build_pet_phantom(self.sim, ph, **kw)
         else:
             self._phantom_info = build_pet_phantom(self.sim, ph, **kw)
-            build_bed(self.sim)
+            if has_bed:
+                build_bed(self.sim)
         self._inputs += self._phantom_info.get("input_files", [])
 
     def build_sources(self) -> None:

@@ -14,8 +14,12 @@ in Lee, Gregor, Osborne, *Mol Imaging* 2013;12(7):434-445) to **OpenGATE 10**
 > for SPECT sensitivity only: the port is 3-5 % above them
 > ([project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md](project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md)).
 > The port's **PET absolute sensitivity differs from the published GATE 6.1
-> value** (10.6 % vs 9.1 % at 250-750 keV; 8.9 % vs 6.6 % at 350-650 keV) and
-> the cause is not established. Do not use results from this code for scientific conclusions.
+> value** and the cause is not established: with the paper-reconstructed
+> source in an acrylic cube the port is above it (10.6 % vs 9.1 % at
+> 250-750 keV; 8.9 % vs 6.6 % at 350-650 keV); reproducing the archived
+> 2012 Na-22 sensitivity macro (early geometry, bare Na-22 in air) the port
+> is below it (4.6 % vs 6.6 % at 350-650 keV;
+> [validation/reports/B5_pet_archived_na22_sensitivity.md](validation/reports/B5_pet_archived_na22_sensitivity.md)). Do not use results from this code for scientific conclusions.
 
 > **Licence: BSD 3-Clause** ([`LICENSE`](LICENSE)) with a citation request:
 > "free for use but must cite" (model owner, decision D-019) — see
@@ -26,7 +30,7 @@ in Lee, Gregor, Osborne, *Mol Imaging* 2013;12(7):434-445) to **OpenGATE 10**
 
 | Modality | Implemented | Executed checks (local, one thread) | Main limitations |
 |---|---|---|---|
-| PET (M2-M3) | geometry, legacy IDs, sources (incl. voxel, IQ `Forbid`), offline singles chain and coincidence sorter, all legacy protocols as configs | smoke, V-PET-EN, V-PET-SENS, V-PET-DECAY, T-SRC-FORBID, T-IDS, T-OVERLAP pass; V-PET-GEOM **not met as written** (81.1 % of same-event coincidences; 95.5 % without inter-crystal scatter, at the 95 % threshold: fails on opengate 10.0.3 and at 10× statistics on both releases); V-PET-DT offline model check passes | no scatter flags; sensitivity above the published value (B1) |
+| PET (M2-M3) | geometry, legacy IDs, sources (incl. voxel, IQ `Forbid`), offline singles chain and coincidence sorter, all legacy protocols as configs | smoke, V-PET-EN, V-PET-SENS, V-PET-DECAY, T-SRC-FORBID, T-IDS, T-OVERLAP pass; V-PET-GEOM **not met as written** (81.1 % of same-event coincidences; 95.5 % without inter-crystal scatter, at the 95 % threshold: fails on opengate 10.0.3 and at 10× statistics on both releases); V-PET-DT offline model check passes | no scatter flags; sensitivity differs from the published value (above with the cube source, B1; below for the reproduced archived run, B5) |
 | SPECT (M4-M5) | macro interpreter over transcribed macros, five collimators, digitizers, ID-binned and Interfile projections, orbits, paper configs | smoke, V-SPECT-PIN, V-SPECT-EN, T-PROJ, T-MOTION, T-OVERLAP pass; V-SPECT-SENS not evaluated | sensitivity below the published value (B2); protocols needing missing legacy macros cannot run; no scatter flags |
 | CT (M6-M7) | geometry, 80 kVp spectrum, cone source (default 11.0123°, D-017), position-binned detector (default fully sensitive, D-007), offline digitizer, counts/energy images, `toRaw` adapter | T-SRC-SPEC/DIR, V-CT-FLAT, V-CT-ATT, V-CT-MAG, V-SMOKE-CT, T-OVERLAP pass (V-CT-FLAT default cone fails on opengate 10.0.3: under-powered per-bin test) | single static projection; dosimetry not ported (optional actor not validated) |
 | Multimodality (M8) | native frames, CT object-to-world transform | V-MM (CT side) passes | PET/SPECT sides of V-MM not done |

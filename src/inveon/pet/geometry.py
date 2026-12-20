@@ -19,6 +19,21 @@ The anomalies F-PET1..F-PET5 are reproduced, not corrected (D-005):
 * F-PET4 ``carter``/``carter2`` intersect the ends of ``cylindricalPET``.
 * F-PET5 ``BED`` is polyethylene and transported.
 
+Geometry variants (``pet.geometry_variant``):
+
+* ``v1_1`` (default): the shipped v1.1 ``inveonPET.mac`` as written, above.
+* ``archive_2012_07`` (opt-in, not a legacy v1.1 geometry): the early
+  geometry of the July 2012 Na-22 sensitivity cluster-split macros of the
+  older model package (``constants.A12_*``, ``kind="archive"``; see
+  ``project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md`` section 10): only
+  ``cylindricalPET`` > ``head`` (10 x 31.8 x 127.8 mm at 85.5 mm, ring x16) >
+  ``block`` (10 x 31.8 x 31.8 mm, cubicArray 1x1x4 at 31.8 mm) > ``crystal``
+  (10 x 1.59 x 1.59 mm, cubicArray 1x20x20 at 1.59 mm) > ``LSO``. No
+  ``carter``/``carter2``, no light guides, no ``BACK``, no ``BED``. Same
+  hierarchy and copy numbering, so :mod:`inveon.pet.ids` applies unchanged.
+  The heads protrude from ``cylindricalPET`` at their outer corners and in z
+  (as F-PET1); nothing else overlaps.
+
 Repeaters are explicit repeated placements (``translation``/``rotation``
 lists, :func:`inveon.core.geometry.set_placements`) computed with
 :mod:`inveon.core.transforms`, so the Geant4 copy number of each level equals
@@ -44,36 +59,43 @@ from inveon.core.transforms import (
 from . import constants as pc
 
 __all__ = [
+    "DEFAULT_GEOMETRY_VARIANT",
     "DETECTOR_TREE",
+    "GEOMETRY_VARIANTS",
+    "DetectorVariant",
     "VolumeRow",
     "block_transforms",
     "build_bed",
     "build_pet_detector",
     "crystal_transforms",
+    "get_variant",
     "head_transforms",
 ]
 
 
-def head_transforms() -> list[Transform]:
+def head_transforms(variant: str = "v1_1") -> list[Transform]:
     """16 ring copies of ``head`` in the ``cylindricalPET`` frame (SH-3)."""
-    return ring_transforms(pc.HEAD_RING_N, pc.HEAD_TRANSLATION_MM)
+    v = get_variant(variant)
+    return ring_transforms(v.head_ring_n, v.head_translation_mm)
 
 
-def block_transforms() -> list[Transform]:
+def block_transforms(variant: str = "v1_1") -> list[Transform]:
     """4 cubicArray copies of ``block`` in the ``head`` frame."""
+    v = get_variant(variant)
     return cubic_array_transforms(
-        pc.BLOCK_REPEAT_N,
-        pc.BLOCK_PITCH_MM,
-        Transform(translation=pc.BLOCK_TRANSLATION_MM),
+        v.block_repeat_n,
+        v.block_pitch_mm,
+        Transform(translation=v.block_translation_mm),
     )
 
 
-def crystal_transforms() -> list[Transform]:
+def crystal_transforms(variant: str = "v1_1") -> list[Transform]:
     """400 cubicArray copies of ``crystal`` in the ``block`` frame."""
+    v = get_variant(variant)
     return cubic_array_transforms(
-        pc.CRYSTAL_REPEAT_N,
-        pc.CRYSTAL_PITCH_MM,
-        Transform(translation=pc.CRYSTAL_TRANSLATION_MM),
+        v.crystal_repeat_n,
+        v.crystal_pitch_mm,
+        Transform(translation=v.crystal_translation_mm),
     )
 
 
@@ -174,6 +196,124 @@ BED_ROW = VolumeRow(
     "BED", "world", "box", pc.BED_SIZE_MM, pc.BED_TRANSLATION_MM, pc.BED_MATERIAL, 1
 )
 
+#: Archived early geometry (``archive_2012_07``), from the ``A12_*`` constants.
+ARCHIVE_2012_07_TREE: tuple[VolumeRow, ...] = (
+    VolumeRow(
+        "cylindricalPET",
+        "world",
+        "tube",
+        (pc.A12_CYL_RMIN_MM, pc.A12_CYL_RMAX_MM, pc.A12_CYL_HEIGHT_MM),
+        pc.A12_CYL_TRANSLATION_MM,
+        pc.A12_CYL_MATERIAL,
+        1,
+    ),
+    VolumeRow(
+        "head",
+        "cylindricalPET",
+        "box",
+        pc.A12_HEAD_SIZE_MM,
+        pc.A12_HEAD_TRANSLATION_MM,
+        pc.A12_HEAD_MATERIAL,
+        pc.A12_HEAD_RING_N,
+    ),
+    VolumeRow(
+        "block",
+        "head",
+        "box",
+        pc.A12_BLOCK_SIZE_MM,
+        (0.0, 0.0, 0.0),
+        pc.A12_BLOCK_MATERIAL,
+        pc.A12_BLOCK_REPEAT_N[2],
+    ),
+    VolumeRow(
+        "crystal",
+        "block",
+        "box",
+        pc.A12_CRYSTAL_SIZE_MM,
+        (0.0, 0.0, 0.0),
+        pc.A12_CRYSTAL_MATERIAL,
+        pc.A12_CRYSTAL_REPEAT_N[1] * pc.A12_CRYSTAL_REPEAT_N[2],
+    ),
+    VolumeRow(
+        "LSO",
+        "crystal",
+        "box",
+        pc.A12_LSO_SIZE_MM,
+        pc.A12_LSO_TRANSLATION_MM,
+        pc.A12_LSO_MATERIAL,
+        1,
+    ),
+)
+
+
+@dataclass(frozen=True)
+class DetectorVariant:
+    """One PET detector geometry: volume rows and repeater parameters."""
+
+    name: str
+    tree: tuple[VolumeRow, ...]
+    head_ring_n: int
+    head_translation_mm: tuple[float, float, float]
+    block_repeat_n: tuple[int, int, int]
+    block_pitch_mm: tuple[float, float, float]
+    block_translation_mm: tuple[float, float, float]
+    crystal_repeat_n: tuple[int, int, int]
+    crystal_pitch_mm: tuple[float, float, float]
+    crystal_translation_mm: tuple[float, float, float]
+    lso_translation_mm: tuple[float, float, float]
+    has_bed: bool
+    description: str
+
+
+DEFAULT_GEOMETRY_VARIANT = "v1_1"
+
+#: name -> variant. ``v1_1`` is the model default (shipped ``inveonPET.mac``).
+GEOMETRY_VARIANTS: dict[str, DetectorVariant] = {
+    "v1_1": DetectorVariant(
+        name="v1_1",
+        tree=DETECTOR_TREE,
+        head_ring_n=pc.HEAD_RING_N,
+        head_translation_mm=pc.HEAD_TRANSLATION_MM,
+        block_repeat_n=pc.BLOCK_REPEAT_N,
+        block_pitch_mm=pc.BLOCK_PITCH_MM,
+        block_translation_mm=pc.BLOCK_TRANSLATION_MM,
+        crystal_repeat_n=pc.CRYSTAL_REPEAT_N,
+        crystal_pitch_mm=pc.CRYSTAL_PITCH_MM,
+        crystal_translation_mm=pc.CRYSTAL_TRANSLATION_MM,
+        lso_translation_mm=pc.LSO_TRANSLATION_MM,
+        has_bed=True,
+        description="shipped v1.1 PET/mac/inveonPET.mac as written (default)",
+    ),
+    "archive_2012_07": DetectorVariant(
+        name="archive_2012_07",
+        tree=ARCHIVE_2012_07_TREE,
+        head_ring_n=pc.A12_HEAD_RING_N,
+        head_translation_mm=pc.A12_HEAD_TRANSLATION_MM,
+        block_repeat_n=pc.A12_BLOCK_REPEAT_N,
+        block_pitch_mm=pc.A12_BLOCK_PITCH_MM,
+        block_translation_mm=pc.A12_BLOCK_TRANSLATION_MM,
+        crystal_repeat_n=pc.A12_CRYSTAL_REPEAT_N,
+        crystal_pitch_mm=pc.A12_CRYSTAL_PITCH_MM,
+        crystal_translation_mm=pc.A12_CRYSTAL_TRANSLATION_MM,
+        lso_translation_mm=pc.A12_LSO_TRANSLATION_MM,
+        has_bed=False,
+        description=(
+            "early geometry of the archived July 2012 Na-22 sensitivity macros "
+            "(older model package; not the v1.1 model)"
+        ),
+    ),
+}
+
+
+def get_variant(name: str) -> DetectorVariant:
+    """The :class:`DetectorVariant` called ``name`` (``ValueError`` if unknown)."""
+    try:
+        return GEOMETRY_VARIANTS[name]
+    except KeyError:
+        raise ValueError(
+            f"unknown PET geometry variant {name!r}; known: {sorted(GEOMETRY_VARIANTS)}"
+        ) from None
+
 
 def _add_row(sim: Any, row: VolumeRow) -> Any:
     if row.solid == "tube":
@@ -198,14 +338,15 @@ def _add_row(sim: Any, row: VolumeRow) -> Any:
     )
 
 
-def build_pet_detector(sim: Any) -> dict[str, Any]:
+def build_pet_detector(sim: Any, variant: str = "v1_1") -> dict[str, Any]:
     """Add the PET-1 detector volumes (without BED); returns ``{name: volume}``."""
+    v = get_variant(variant)
     vols: dict[str, Any] = {}
-    for row in DETECTOR_TREE:
+    for row in v.tree:
         vols[row.name] = _add_row(sim, row)
-    set_placements(vols["head"], head_transforms())
-    set_placements(vols["block"], block_transforms())
-    set_placements(vols["crystal"], crystal_transforms())
+    set_placements(vols["head"], head_transforms(variant))
+    set_placements(vols["block"], block_transforms(variant))
+    set_placements(vols["crystal"], crystal_transforms(variant))
     return vols
 
 

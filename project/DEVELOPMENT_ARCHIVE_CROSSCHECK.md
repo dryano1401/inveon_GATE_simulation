@@ -102,6 +102,10 @@ The port's 10.5 % / 8.9 % therefore remains unexplained. What would settle
 it: the two `run_NA22_sensitivity*.mac` files with the digitizer they
 include, or one of their ROOT outputs.
 
+*Update (§10, B5):* the 350-650 keV split macros were found in an older
+package and reproduced: the port gives 4.64 % (archived geometry and
+digitizer), below the published 6.6 %; still not explained.
+
 ## 3. Other legacy numbers now available as references
 
 Not yet compared with the port unless stated.
@@ -423,9 +427,45 @@ model, was the main cause of B1.** The remaining 350-650 keV difference is
 not explained; the archived run used the early geometry (no lead backing,
 no shields, no light guides) and a 3 µs block dead time, none of which is
 in this probe. Next step: reproduce the archived macro itself (early
-geometry, dead time, both windows).
+geometry, dead time, both windows) — done, see "Reproduction of the
+archived macro (B5)" below: the result is lower, not closer.
 
 Note for users: a bare positron emitter in air is not a physical model of
 the NEMA Na-22 source in its acrylic cube. With the cube, the same port
 gives 10.6-10.8 % / 8.6-8.9 %. Which of the two the published 9.1 % / 6.6 %
 should be compared with is a question for the authors (Q-PETSRC).
+
+### Reproduction of the archived macro (B5)
+
+`validation/reports/B5_pet_archived_na22_sensitivity.md`. The port can now
+build the archived early geometry (opt-in `pet.geometry_variant:
+archive_2012_07`, every dimension cited to the macro line; default `v1_1`
+unchanged) and an `ion 11 22` source;
+`configs/pet/paper/archive_na22_sensitivity_350_650.yaml`
+(ARCHIVE-RECONSTRUCTED) reproduces the macro (source in air, 740 kBq, 5 s,
+3 µs paralysable block dead time, 350-650 keV, delay 10 ns at 500 ns,
+`finalCoinc`; multiples policy = GATE default `keepIfAllAreGoods`, as the
+macro sets none); `…_250_750.yaml` is an extrapolation (no 250-750 macro
+is archived). Run as ten independent 0.5 s splits (seeds 2012071700-09 and
+2012071710-19), 3.70e6 decays per geometry, opengate 10.1.2. Prompts per
+decay (Poisson error; ten-split SD in brackets):
+
+| Case | 350-650 keV (archived) | 250-750 keV (extrapolation) |
+|---|---|---|
+| (a) archive geometry, archived digitizer, 3 µs, keepIfAll | **4.639 ± 0.011 %** (0.022) | 7.244 ± 0.014 % (0.040) |
+| (a) same, takeWinnerOfGoods | 4.935 ± 0.012 % (0.020) | 8.290 ± 0.015 % (0.039) |
+| (b) archive geometry, no dead time, keepIfAll | 4.756 ± 0.011 % | 7.474 ± 0.014 % |
+| (c) v1.1 geometry, same source/digitizer, keepIfAll | 5.791 ± 0.013 % | 8.366 ± 0.015 % |
+| (c) same, takeWinnerOfGoods | 6.082 ± 0.013 % | 9.324 ± 0.016 % |
+| published GATE 6.1 | 6.6 ± 0.3 % | 9.1 ± 0.2 % |
+
+Per positron = ÷ 0.9. `finalCoinc` = prompts + delayed (delayed 1.0 % of
+the prompts). **Port vs published: the reproduced archived run is 2.0 %
+absolute (30 %) below the published 350-650 keV value; not explained.**
+The archived early geometry gives 20 % fewer coincidences than v1.1 with
+the same bare source; a one-split diagnostic shows that the v1.1 `BED`
+alone accounts for part of that (positrons of the bare source annihilate on
+nearby material). The spreadsheet's 20 799 counts are of the size of the
+prompts of one 0.5 s split (port: 17 033-17 239 archive geometry,
+21 207-21 759 v1.1), not of the 5 s total (171 647-345 123); read per split
+it would be 5.62 % per decay. Hypothesis, not confirmed.

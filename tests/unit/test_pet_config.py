@@ -50,7 +50,13 @@ def test_config_loads(path: Path) -> None:
     assert cfg.modality_validated
     assert cfg.modality_config.sources
     if "paper" in path.parts:
-        assert "reconstructed from paper text" in path.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8")
+        if "ARCHIVE-RECONSTRUCTED" in text:
+            # development-archive reconstructions (B5), not the paper text
+            assert "not a shipped legacy macro" in text
+            assert path.name.startswith("archive_")
+        else:
+            assert "reconstructed from paper text" in text
 
 
 def test_defaults_are_legacy_except_d018() -> None:
@@ -209,7 +215,9 @@ def test_multiples_policy_of_the_shipped_configs() -> None:
         cited = {e.key: e for e in cfg.provenance}
         e = cited["pet.coincidence.multiples_policy"]
         policy = cfg.modality_config.coincidence.multiples_policy
-        if path.name == "as_shipped.yaml":
+        if path.name == "as_shipped.yaml" or path.name.startswith("archive_"):
+            # as_shipped: the shipped macro; archive_*: the archived 2012 macro
+            # (B5) sets no policy either -> GATE class default
             assert policy == "keepIfAllAreGoods" == pc.GATE_MULTIPLES_POLICY
             assert e.kind == "gate_v7_proxy"
             assert e.source == pc.c("GATE_MULTIPLES_POLICY").source
@@ -225,3 +233,53 @@ def test_multiples_policy_of_the_shipped_configs() -> None:
         default.sources,
         default.digitizer,
     )
+
+
+def test_geometry_variant_and_ion_particle() -> None:
+    ion = {"name": "na", "kind": "point", "particle": "ion 11 22", "activity_Bq": 1}
+    pet = validate_pet_section(
+        {"sources": [ion], "geometry_variant": "archive_2012_07"}
+    )
+    assert pet.geometry_variant == "archive_2012_07"
+    assert pet.sources[0].particle == "ion 11 22"
+    with pytest.raises(ConfigError, match="geometry_variant"):
+        validate_pet_section({"geometry_variant": "early"})
+    for bad in ("ion 11", "ion Na 22", "Na22", "ion 0 22"):
+        with pytest.raises(ConfigError, match="particle"):
+            validate_pet_section({"sources": [{**ion, "particle": bad}]})
+
+
+def test_archive_configs_follow_the_archived_macro() -> None:
+    """B5 configs: the numbers of run_NA22_sensitivity1.mac (older package)."""
+    for name, window in (
+        ("archive_na22_sensitivity_350_650.yaml", (350.0, 650.0)),
+        ("archive_na22_sensitivity_250_750.yaml", (250.0, 750.0)),
+    ):
+        path = CONFIG_DIR / "paper" / name
+        cfg = load_config(path, strict_modality=True)
+        pet = cfg.modality_config
+        assert pet.geometry_variant == "archive_2012_07"
+        assert pet.phantom.type == "none"
+        (src,) = pet.sources
+        assert (src.kind, src.particle, src.centre_mm) == (
+            "point",
+            "ion 11 22",
+            (0.0, 0.0, 0.0),
+        )
+        assert src.activity_Bq == pytest.approx(0.000020 * 3.7e10)
+        assert src.half_life_s == 984680064.0
+        d, c = pet.digitizer, pet.coincidence
+        assert d.energy_window_keV == window
+        assert (d.blur_resolution, d.blur_reference_keV) == (0.146, 511.0)
+        assert (d.dead_time_ns, d.dead_time_mode) == (3000.0, "paralysable")
+        assert (c.prompt_window_ns, c.delay_window_ns, c.delay_offset_ns) == (
+            3.432,
+            10.0,
+            500.0,
+        )
+        assert c.write_final_coinc
+        assert cfg.timing.intervals_s == ((0.0, 5.0),)
+        text = path.read_text(encoding="utf-8")
+        assert "ARCHIVE-RECONSTRUCTED" in text
+        if window == (250.0, 750.0):
+            assert "EXTRAPOLATION" in text

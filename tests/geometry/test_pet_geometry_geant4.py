@@ -36,8 +36,16 @@ def _placements(state, name):
     return [(np.asarray(r["rotation"]), np.asarray(r["translation_mm"])) for r in rows]
 
 
-def test_crystal_centres_equal_geant4(tmp_path) -> None:
-    s = _pet(tmp_path)
+@pytest.mark.parametrize(
+    ("config", "variant"),
+    [
+        ("smoke.yaml", "v1_1"),
+        ("paper/archive_na22_sensitivity_350_650.yaml", "archive_2012_07"),
+    ],
+)
+def test_crystal_centres_equal_geant4(tmp_path, config, variant) -> None:
+    s = _pet(tmp_path, config)
+    assert s.pet.geometry_variant == variant
     s.sim.init_only = True
     s.sim.user_hook_after_init = record_state_hook
     s.sim.run(start_new_process=True)
@@ -61,9 +69,13 @@ def test_crystal_centres_equal_geant4(tmp_path) -> None:
                 x = Rh @ x + th
                 x = cyl[0] @ x + cyl[1]
                 g4[flat_index(h, b, c)] = x
-    np.testing.assert_allclose(crystal_centres(), g4, atol=1e-6, rtol=0)
+    np.testing.assert_allclose(crystal_centres(variant), g4, atol=1e-6, rtol=0)
     assert state["materials"]["LSO"]["material"] == "LSO"
-    assert state["materials"]["BACK"]["material"] == "Lead"
+    if variant == "v1_1":
+        assert state["materials"]["BACK"]["material"] == "Lead"
+    else:
+        assert "BACK" not in state["materials"]
+        assert "BED" not in state["placements"]
 
 
 def _report(tmp_path, name):
@@ -153,3 +165,10 @@ def test_overlap_findings_equal_expected_list(
     crys, rest = _split_detector(pairs)
     _check_crystals(crys)
     assert rest == DETECTOR_EXPECTED | phantom_expected
+
+
+def test_overlap_findings_archive_variant(tmp_path) -> None:
+    """``archive_2012_07``: only the heads protrude from ``cylindricalPET``
+    (outer corners and z, as F-PET1); no light guides, BACK, shields, BED."""
+    pairs = _report(tmp_path, "paper/archive_na22_sensitivity_350_650.yaml")
+    assert pairs == {(f"head_rep_{k}", "cylindricalPET", "mother") for k in range(16)}

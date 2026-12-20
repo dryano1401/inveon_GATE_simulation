@@ -16,6 +16,14 @@ Particles
   opengate 10.1.2 ``core/opengate_core/opengate_lib/GateSPSEneDistribution.cpp:51-67``,
   identical coefficients and bounds). No tabulated substitute is used.
 
+* ``"ion Z A"`` (opt-in, e.g. ``"ion 11 22"`` = Na-22 as in the archived
+  2012 sensitivity macros): opengate ion at rest, kinetic energy 0, decayed
+  by Geant4 radioactive decay (``physics_manager.enable_decay``; branching
+  ratios, beta+ spectrum and de-excitation gammas from the Geant4
+  RadioactiveDecay data), with the decay at the event time
+  (``user_particle_life_time = 0``, as GATE ``GateVSource.cc:254-255``).
+  Positron range and annihilation are transported.
+
 Decay (``setForcedUnstableFlag``/``setForcedHalfLife 6586 s``): opengate
 ``half_life``; the activity at time t is ``A0 exp(-ln2 t / T)``
 (``GateVSource.cpp:49-53``) and the expected number per run is
@@ -340,7 +348,17 @@ def build_sources(
         src.activity = p.activity_Bq * u.Bq
         if p.half_life_s is not None:
             src.half_life = p.half_life_s * u.s
-        if particle == "e+":
+        if particle.startswith("ion "):
+            # radioactive ion at rest; decayed by G4RadioactiveDecay. GATE v7.0
+            # GateVSource.cc:254-255 sets the PDG lifetime of the source
+            # particle to 0 ("time is managed by GATE not G4"): the decay
+            # happens at the event time; opengate user_particle_life_time = 0
+            # does the same (also implied by half_life, generic.py:477-482).
+            src.energy.type = "mono"
+            src.energy.mono = 0.0
+            src.user_particle_life_time = 0
+            sim.physics_manager.enable_decay = True
+        elif particle == "e+":
             src.energy.type = "F18_analytic"
         elif particle == "geantino":
             src.energy.type = "mono"

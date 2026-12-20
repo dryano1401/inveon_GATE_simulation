@@ -53,8 +53,19 @@
    `project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md`). The archive-reconstructed
    uniform cylinder (source in air by assumption) gives windowed totals
    1.226 ± 0.010 (1MGP10) and 1.081 ± 0.005 (5MWB10) times the legacy
-   totals, not explained (same document, §6). PET remains unexplained. See
-   `validation/reports/B1_pet_sensitivity.md`, `B2_spect_sensitivity.md`.
+   totals, not explained (same document, §6). **PET update 2026-12-20
+   (B5):** the archived July 2012 Na-22 sensitivity macro (older model
+   package, 350-650 keV) was reproduced with the opt-in early geometry
+   (`pet.geometry_variant: archive_2012_07`), a bare Na-22 ion in air at
+   740 kBq and the archived digitizer (3 µs block dead time): the port gives
+   4.64 ± 0.01 % per decay (`keepIfAllAreGoods`, the GATE default the macro
+   ran with; 4.94 % with `takeWinnerOfGoods`), i.e. **below** the published
+   6.6 ± 0.3 %; the v1.1 geometry with the same source gives 5.79 / 6.08 %.
+   The 10.6 / 8.9 % above are for the paper-reconstructed cube source. With
+   a bare source the result depends on nearby material (bed, shields) where
+   the positrons annihilate. PET remains unexplained. See
+   `validation/reports/B1_pet_sensitivity.md`, `B2_spect_sensitivity.md`,
+   `B5_pet_archived_na22_sensitivity.md`.
 10. **No GATE scatter flags** (`comptonPhantom`, `comptonCrystal`,
     `Rayleigh*`), no phantom-SD bookkeeping, no `sourceID`/`sourcePos*`:
     scatter fractions cannot be computed; PET "trues" for V-PET-GEOM are

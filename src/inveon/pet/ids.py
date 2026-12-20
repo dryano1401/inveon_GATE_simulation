@@ -30,7 +30,12 @@ from numpy.typing import ArrayLike, NDArray
 from inveon.core.transforms import chain_positions
 
 from . import constants as pc
-from .geometry import block_transforms, crystal_transforms, head_transforms
+from .geometry import (
+    block_transforms,
+    crystal_transforms,
+    get_variant,
+    head_transforms,
+)
 
 __all__ = [
     "LegacyID",
@@ -140,17 +145,21 @@ def flat_index_inverse(index: ArrayLike) -> LegacyID:
     return LegacyID(h, b, z, c, z)
 
 
-def crystal_centres() -> NDArray[np.float64]:
+def crystal_centres(variant: str = "v1_1") -> NDArray[np.float64]:
     """World centres (mm) of all 25 600 LSO elements, row = :func:`flat_index`.
 
     Analytic: ``cylindricalPET`` (identity) @ head ring copy @ block copy @
-    crystal copy @ LSO placement, all from PET-1 via
-    :mod:`inveon.core.transforms` (no Geant4).
+    crystal copy @ LSO placement, all from PET-1 (or the chosen
+    ``pet.geometry_variant``) via :mod:`inveon.core.transforms` (no Geant4).
     """
     rows = chain_positions(
-        [head_transforms(), block_transforms(), crystal_transforms()]
+        [
+            head_transforms(variant),
+            block_transforms(variant),
+            crystal_transforms(variant),
+        ]
     )
-    lso = np.asarray(pc.LSO_TRANSLATION_MM, dtype=float)
+    lso = np.asarray(get_variant(variant).lso_translation_mm, dtype=float)
     out = np.empty((len(rows), 3))
     for k, (_, t) in enumerate(rows):
         out[k] = t.apply(lso)

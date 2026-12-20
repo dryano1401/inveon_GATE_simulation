@@ -1,0 +1,145 @@
+# ARCHIVE-RECONSTRUCTED configuration: NOT a shipped legacy macro and NOT from the paper.
+# EXTRAPOLATION: NO 250-750 keV version of the archived run exists. This file is the archived
+# 350-650 keV macro with ONLY the thresholder/upholder changed to 250/750 keV (the window of the
+# published 9.1 % value). Every other digitizer setting (dead time 3 us on block, delay 10 ns at
+# 500 ns) is that of the 350-650 keV macro; what the 250-750 keV run of the paper used is not
+# known (the older package's inveonDigitizer250750_simple.mac has 7 us and a 435 ns delay
+# offset; the log of 6 Aug 2012 names a run_NA22_sensitivity250750 macro that is not archived).
+#
+# Reconstructed from the fully expanded GATE cluster-split macros of the July 2012 Na-22 PET
+# sensitivity run found in the older model package siemens_inveon_gate_model.zip (not committed,
+# owner decision pending): PET/mac/.Gate/run_NA22_sensitivity/run_NA22_sensitivity1.mac
+# (148 lines; the 30 split macros of the three sets differ only in seed, time window and output
+# name). See project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md section 10 and
+# validation/reports/B5_pet_archived_na22_sensitivity.md.
+#
+# As in the archived macro:
+# * geometry: the early PET geometry (pet.geometry_variant: archive_2012_07; macro lines 2-66):
+#   no tungsten shields, head/block 10 mm deep, no light guides, no lead BACK, crystal 1.59 mm
+#   at 1.59 mm pitch, block pitch 31.8 mm, no BED; world 50 cm of air;
+# * source: Na-22 ion ("ion 11 22", macro 117-126) at rest, point at the origin, 20 uCi =
+#   740 kBq, iso, in world air attached to nothing (NO acrylic cube);
+# * digitizer (macro 88-101): adder, readout depth 1, blurring 14.6 % at 511 keV, thresholder
+#   350 keV, upholder 650 keV (HERE 250/750 keV, see EXTRAPOLATION above), dead time 3 us
+#   paralysable on 'block';
+# * sorters (102-115): Coincidences 3.432 ns offset 0; delay 10 ns at 500 ns offset;
+#   finalCoinc chain (delay, Coincidences, usePriority true) written;
+# * time: 0-5 s (macro 141-143; the archive ran it as ten 0.5 s cluster jobs with ten seeds).
+#
+# Deviations (stated, nothing tuned):
+# * physics: the macro adds standard photoelectric/Compton, Penelope Rayleigh, standard e-/e+
+#   ionisation and bremsstrahlung, e+ annihilation, e+/e- multiple scattering and radioactive
+#   decay (68-85). OpenGATE 10 exposes reference constructors only; the port's PET mapping
+#   G4EmStandardPhysics_option4 (D-003) is used, with G4RadioactiveDecayPhysics enabled by the
+#   ion source. Atomic de-excitation legacy_off (D-004); 1 mm cut (GATE default, the macro sets
+#   none).
+# * multiples policy: the macro sets none, so the run used the GATE class default. The port
+#   models it as keepIfAllAreGoods (GATE v7.0 GateCoincidenceSorter.cc:49, proxy for 6.1,
+#   D-002; as configs/pet/as_shipped.yaml). This is NOT the model default takeWinnerOfGoods
+#   (D-018); the B5 report gives both.
+# * Na-22 decay: opengate "ion 11 22" with Geant4 radioactive decay (RadioactiveDecay6.1.2 data
+#   of opengate 10.1.2, beta+ branching 0.89959); decay at the event time
+#   (user_particle_life_time = 0, as GATE GateVSource.cc:254-255 sets the PDG lifetime to 0).
+#   The archived Geant4/GATE 6.1 decay data are not known.
+# * forced half-life: the macro forces 984680064 s (31.2 y; Na-22 is 2.60 y). Used as written;
+#   over 5 s the activity changes by 3.5e-9 relative, i.e. not at all.
+# * the digitizer is the port's offline emulation of GATE v7.0 (proxy for 6.1, D-002).
+# * output: ROOT trees of the port (Singles, Coincidences, delay, finalCoinc), not the GATE
+#   ROOT/ASCII files of the macro (130-137).
+name: pet_archive_na22_sensitivity_250_750
+modality: pet
+description: 'ARCHIVE-RECONSTRUCTED (development archive, not a shipped legacy macro): July 2012
+  Na-22 sensitivity run, early geometry, Na-22 ion 740 kBq in air, 250-750 keV, dead time 3 us
+  paralysable on block, delay 10 ns at 500 ns, 5 s; EXTRAPOLATED to 250-750 keV (no 250-750 macro
+  is archived).'
+seed: 20120718
+number_of_threads: 1
+output_dir: output/pet_archive_na22_sensitivity_250_750
+world:
+  size_mm: [500, 500, 500]
+  material: worldDefaultAir
+physics:
+  atomic_deexcitation: legacy_off
+  production_cut_mm: 1.0
+timing:
+  intervals_s: [[0.0, 5.0]]
+geometry:
+  mode: as_written
+pet:
+  geometry_variant: archive_2012_07
+  phantom:
+    type: none
+  sources:
+    - name: posiNa22
+      kind: point
+      particle: ion 11 22
+      activity_Bq: 740000
+      centre_mm: [0, 0, 0]
+      half_life_s: 984680064
+  digitizer:
+    energy_window_keV: [250, 750]
+    blur_resolution: 0.146
+    blur_reference_keV: 511
+    dead_time_ns: 3000
+    dead_time_mode: paralysable
+  coincidence:
+    multiples_policy: keepIfAllAreGoods
+    prompt_window_ns: 3.432
+    delay_window_ns: 10
+    delay_offset_ns: 500
+    write_final_coinc: true
+  output:
+    keep_hits: true
+provenance:
+  - key: world.size_mm
+    source: PET/mac/inveonPET.mac:29-31
+    text: "/gate/world/geometry/setXLength 50. cm"
+    note: identical to the archived macro, run_NA22_sensitivity1.mac:2-4
+  - key: pet.geometry_variant
+    source: "older model package, PET/mac/.Gate/run_NA22_sensitivity/run_NA22_sensitivity1.mac:6-66 (geometry, constants A12_* of inveon.pet.constants)"
+    kind: specification
+  - key: pet.sources.0.particle
+    source: "run_NA22_sensitivity1.mac:118-119: /gate/source/posiNa22/gps/particle ion; gps/ion 11 22 0 0"
+    kind: specification
+  - key: pet.sources.0.activity_Bq
+    source: "run_NA22_sensitivity1.mac:120: setActivity 0.000020 Ci"
+    kind: specification
+  - key: pet.sources.0.centre_mm
+    source: "run_NA22_sensitivity1.mac:121-122: gps/type Point; gps/centre 0.0 0.0 0.0 mm"
+    kind: specification
+  - key: pet.sources.0.half_life_s
+    source: "run_NA22_sensitivity1.mac:123-124: setForcedUnstableFlag true; setForcedHalfLife 984680064. s"
+    kind: specification
+  - key: pet.phantom.type
+    source: "run_NA22_sensitivity1.mac: no phantom and no attachTo for the source (source in world air)"
+    kind: specification
+  - key: pet.digitizer.blur_resolution
+    source: "run_NA22_sensitivity1.mac:92-93: setResolution 0.146; setEnergyOfReference 511. keV"
+    kind: specification
+  - key: pet.digitizer.energy_window_keV
+    source: "Lee et al. 2013, Mol Imaging 12(7):434-445 (sensitivity, 250-750 keV)"
+    kind: specification
+    note: "EXTRAPOLATION: the archived macro (run_NA22_sensitivity1.mac:95,97) has 350/650 keV"
+  - key: pet.digitizer.dead_time_ns
+    source: "run_NA22_sensitivity1.mac:99-101: setDeadTime 3000000. ps; setMode paralysable; chooseDTVolume block"
+    kind: specification
+  - key: pet.coincidence.prompt_window_ns
+    source: "run_NA22_sensitivity1.mac:102-103: setWindow 3.432 ns; setOffset 0. ns"
+    kind: specification
+  - key: pet.coincidence.delay_window_ns
+    source: "run_NA22_sensitivity1.mac:107-108: delay setWindow 10. ns; setOffset 500. ns"
+    kind: specification
+  - key: pet.coincidence.write_final_coinc
+    source: "run_NA22_sensitivity1.mac:110-114: finalCoinc coincidenceChain (delay, Coincidences, usePriority true)"
+    kind: specification
+  - key: pet.coincidence.multiples_policy
+    source: digits_hits/src/GateCoincidenceSorter.cc:49
+    kind: gate_v7_proxy
+    note: the archived macro sets no policy; GATE class default (as configs/pet/as_shipped.yaml)
+  - key: timing.intervals_s
+    source: "run_NA22_sensitivity1.mac:141-143,147: setTimeSlice 5 s; setTimeStart 0 s; setTimeStop 5 s; startDAQCluster 0 0.5 0 s (split 1 of 10)"
+    kind: specification
+  - key: physics.production_cut_mm
+    source: physics/src/GatePhysicsList.cc:62
+    kind: gate_v7_proxy
+    note: defaultCutValue = 1.0*mm; the archived macro sets no cut

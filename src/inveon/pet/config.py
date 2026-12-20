@@ -3,6 +3,7 @@
 Example (all keys optional; a simulation needs at least one source)::
 
     pet:
+      geometry_variant: v1_1      # default; or archive_2012_07 (opt-in, see geometry.py)
       legacy_dir: null            # default: $INVEON_LEGACY_DIR
       cache_dir: null             # default: <output_dir>/cache (converted images)
       phantom:
@@ -13,7 +14,7 @@ Example (all keys optional; a simulation needs at least one source)::
       sources:
         - name: eppenlo
           kind: voxel             # point | cylinder | box | voxel
-          particle: back_to_back  # back_to_back (511 keV, collinear) | e+ (F18)
+          particle: back_to_back  # back_to_back (511 keV, collinear) | e+ (F18) | "ion Z A"
           image: PET/data/eppen_8bit_412_412_468_emission.raw.gate
           scale_Bq_per_value: 5.7382
           half_life_s: 6586
@@ -41,6 +42,7 @@ from __future__ import annotations
 
 import dataclasses
 import math
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -50,6 +52,7 @@ from inveon.core.configuration import ConfigError, register_modality_schema
 from . import constants as pc
 
 __all__ = [
+    "GEOMETRY_VARIANTS",
     "MULTIPLES_POLICIES",
     "PHANTOM_TYPES",
     "SOURCE_KINDS",
@@ -76,6 +79,12 @@ PHANTOM_TYPES: tuple[str, ...] = (
 PHANTOM_INSERTIONS: tuple[str, ...] = ("before_bed", "after_bed")
 SOURCE_KINDS: tuple[str, ...] = ("point", "cylinder", "box", "voxel")
 PARTICLES: tuple[str, ...] = ("back_to_back", "e+")
+#: ``"ion Z A"`` (opengate syntax): a radioactive ion at rest, decayed by
+#: Geant4 radioactive decay (e.g. ``"ion 11 22"`` for Na-22). Opt-in; point,
+#: cylinder and box sources only.
+ION_PARTICLE_RE = re.compile(r"^ion (?P<Z>[1-9]\d?\d?) (?P<A>[1-9]\d?\d?)$")
+#: ``pet.geometry_variant`` values (:data:`inveon.pet.geometry.GEOMETRY_VARIANTS`).
+GEOMETRY_VARIANTS: tuple[str, ...] = ("v1_1", "archive_2012_07")
 #: PET-4 multiples policies ported from GateCoincidenceSorter.cc (v7.0).
 MULTIPLES_POLICIES: tuple[str, ...] = ("keepIfAllAreGoods", "takeWinnerOfGoods")
 
@@ -206,6 +215,7 @@ class PETConfig:
     output: OutputConfig = field(default_factory=OutputConfig)
     legacy_dir: str | None = None
     cache_dir: str | None = None
+    geometry_variant: str = "v1_1"
 
     def to_dict(self) -> dict[str, Any]:
         """JSON-compatible representation (manifest)."""
@@ -278,10 +288,17 @@ def _parse_source(d: Any, i: int) -> SourceConfig:
     forbid = s.get("forbid", []) or []
     if not isinstance(forbid, list) or not all(isinstance(x, str) for x in forbid):
         raise ConfigError(f"{ctx}.forbid: expected a list of volume names")
+    particle = _str(s["particle"], f"{ctx}.particle")
+    is_ion = ION_PARTICLE_RE.match(particle) is not None
+    if particle not in PARTICLES and not is_ion:
+        raise ConfigError(
+            f"{ctx}.particle: expected one of {list(PARTICLES)} or 'ion Z A', "
+            f"got {particle!r}"
+        )
     src = SourceConfig(
         name=_str(s["name"], f"{ctx}.name"),
         kind=kind,
-        particle=_str(s["particle"], f"{ctx}.particle", PARTICLES),
+        particle=particle,
         activity_Bq=None
         if s.get("activity_Bq") is None
         else _num(s["activity_Bq"], f"{ctx}.activity_Bq", positive=True),
@@ -331,6 +348,10 @@ def _parse_source(d: Any, i: int) -> SourceConfig:
         raise ConfigError(f"{ctx}: cylinder source needs radius_mm and half_z_mm")
     if kind == "box" and src.size_mm is None:
         raise ConfigError(f"{ctx}: box source needs size_mm")
+    if is_ion and (kind == "voxel" or src.forbid):
+        raise ConfigError(
+            f"{ctx}: ion sources are implemented for point/cylinder/box only"
+        )
     if src.forbid and kind != "cylinder":
         raise ConfigError(f"{ctx}: 'forbid' is only implemented for cylinder sources")
     return src
@@ -449,6 +470,7 @@ def validate_pet_section(section: dict[str, Any]) -> PETConfig:
             "digitizer",
             "coincidence",
             "output",
+            "geometry_variant",
         ),
     )
     raw_sources = s.get("sources", [])
@@ -466,6 +488,11 @@ def validate_pet_section(section: dict[str, Any]) -> PETConfig:
         output=_parse_output(s.get("output")),
         legacy_dir=_opt_str(s.get("legacy_dir"), "pet.legacy_dir"),
         cache_dir=_opt_str(s.get("cache_dir"), "pet.cache_dir"),
+        geometry_variant=_str(
+            s.get("geometry_variant", "v1_1"),
+            "pet.geometry_variant",
+            GEOMETRY_VARIANTS,
+        ),
     )
 
 

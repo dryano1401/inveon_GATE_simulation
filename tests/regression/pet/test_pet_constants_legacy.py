@@ -1,16 +1,24 @@
-"""T-CFG (constants): every legacy-cited PET constant matches its macro line."""
+"""T-CFG (constants): every legacy-cited PET constant matches its macro line.
+
+Also checks the ``kind="archive"`` citations (opt-in geometry variant
+``archive_2012_07``) against the older model package when
+``INVEON_ARCHIVE_2012_DIR`` points to its extracted ``inveon/`` directory
+(read only; the package is not part of the repository). The cited macro is
+pinned by its SHA-256.
+"""
 
 from __future__ import annotations
 
+import hashlib
+import os
 import re
 from pathlib import Path
 
 import pytest
 
 import inveon.phantoms.pet_phantoms  # noqa: F401  (registers phantom citations)
+from inveon.pet import constants as pc
 from inveon.pet.constants import CITATIONS
-
-pytestmark = pytest.mark.legacy
 
 _NUM = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
 _UNITS = {
@@ -21,6 +29,12 @@ _UNITS = {
     "S": {"s": 1.0},
 }
 LEGACY = sorted(k for k, c in CITATIONS.items() if c.kind == "legacy")
+ARCHIVE = sorted(k for k, c in CITATIONS.items() if c.kind == "archive")
+#: SHA-256 of PET/mac/.Gate/run_NA22_sensitivity/run_NA22_sensitivity1.mac of
+#: the older package (project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md section 10).
+ARCHIVE_NA22_MAC_SHA256 = (
+    "2594ff28f72bef42ef7ac4dedf56fac986006d2cc7f6544c41312e4427be9b6f"
+)
 
 
 def _lines(root: Path, source: str) -> str:
@@ -50,14 +64,43 @@ def _numbers(text: str, unit: str | None) -> list[float]:
     return out
 
 
+@pytest.mark.legacy
 def test_there_are_legacy_citations() -> None:
     assert len(LEGACY) > 150
 
 
+def test_there_are_archive_citations() -> None:
+    assert len(ARCHIVE) == 24
+    assert all(CITATIONS[k].source.startswith(pc.ARCHIVE_NA22_MAC) for k in ARCHIVE)
+
+
+@pytest.fixture(scope="module")
+def archive_2012_dir() -> Path:
+    value = os.environ.get("INVEON_ARCHIVE_2012_DIR")
+    if not value:
+        pytest.skip("INVEON_ARCHIVE_2012_DIR is not set (older model package)")
+    root = Path(value)
+    mac = root / pc.ARCHIVE_NA22_MAC
+    if not mac.is_file():
+        pytest.skip(f"{mac} not found")
+    assert hashlib.sha256(mac.read_bytes()).hexdigest() == ARCHIVE_NA22_MAC_SHA256
+    return root
+
+
+@pytest.mark.legacy
 @pytest.mark.parametrize("name", LEGACY)
 def test_cited_constant_matches_legacy(name: str, legacy_dir: Path) -> None:
+    _check(name, legacy_dir)
+
+
+@pytest.mark.parametrize("name", ARCHIVE)
+def test_cited_constant_matches_archive(name: str, archive_2012_dir: Path) -> None:
+    _check(name, archive_2012_dir)
+
+
+def _check(name: str, root: Path) -> None:
     c = CITATIONS[name]
-    cited = _lines(legacy_dir, c.source)
+    cited = _lines(root, c.source)
     if c.text is not None:
         assert " ".join(c.text.split()) in " ".join(cited.split()), (
             name,

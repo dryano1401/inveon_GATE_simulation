@@ -138,6 +138,19 @@ Geant4-marked tests. CI workflows were sanity-checked by reading only:
   dead-time module, nτ = 0.01–2.0: surviving fraction max deviation +0.27 %,
   loss −0.45 % from the paralysable model; **pass** (within 5 %). This is
   the module alone, not a Geant4 activity series.
+* **B5** (`B5_pet_archived_na22_sensitivity.md`, 2026-12-20; script
+  `pet_archived_na22_sensitivity.py`): the archived July 2012 Na-22
+  sensitivity macro (older model package, 350-650 keV) reproduced with the
+  opt-in `archive_2012_07` geometry and
+  `configs/pet/paper/archive_na22_sensitivity_350_650.yaml`; ten 0.5 s
+  splits, seeds 2012071700-09 (archive geometry) / 2012071710-19 (v1.1),
+  3.70e6 decays each, opengate 10.1.2. Prompts per decay, 3 µs dead time,
+  `keepIfAllAreGoods` (GATE default, the macro sets none): archive geometry
+  **4.639 ± 0.011 %** (350-650) / 7.244 ± 0.014 % (250-750, extrapolation);
+  without dead time 4.756 / 7.474 %; v1.1 geometry 5.791 / 8.366 %;
+  `takeWinnerOfGoods` 4.935 / 8.290 % (archive), 6.082 / 9.324 % (v1.1).
+  Port vs published: 2.0 % absolute below 6.6 ± 0.3 % for the archived
+  run. Not explained.
 
 ## L3p — published-value comparison
 
@@ -148,6 +161,8 @@ Reported, not gated (D-016). Published values from Lee et al., *Mol Imaging*
 |---|---|---|---|---|
 | P-PET-SENS | 250–750 keV | 9.1 ± 0.2 % / 9.32 % | 10.49–10.63 % (2e5, two seeds); 10.60 % (1e6, B1) | **discrepant**, port +1.4–1.5 % abs. |
 | P-PET-SENS | 350–650 keV | 6.6 ± 0.3 % / 6.72 % | 8.84–8.94 % | **discrepant**, port +2.2–2.3 % abs.; ratio 0.84 vs 0.725 |
+| P-PET-SENS-ARCH (added 2026-12-20, B5) | 350–650 keV, archived Na-22 macro reproduced (early geometry, Na-22 ion in air, 740 kBq, 3 µs block dead time, keepIfAllAreGoods), per decay | 6.6 ± 0.3 % | 4.639 ± 0.011 % (ten-split SD 0.022; per e+ ÷ 0.9: 5.155 %); takeWinnerOfGoods 4.935 % | **discrepant**, port −2.0 % abs.; not explained |
+| P-PET-SENS-ARCH (B5) | 250–750 keV, same set-up (**extrapolation**: no 250-750 macro archived) | 9.1 ± 0.2 % | 7.244 ± 0.014 % (per e+ 8.048 %); takeWinnerOfGoods 8.290 % (per e+ 9.212 %) | **discrepant** (per decay); ratio 0.59–0.64 vs 0.725 |
 | P-SPECT-SENS | 1MGP10, ROR 30, Tc-99m, both heads | 214 / 219 cps/MBq | 107.1 ± 4.6 (seed 20131031); 108.4 ± 1.5 (B2) | **discrepant**, factor ≈ 2 low |
 | P-SPECT-SENS | 5MWB10, ROR 30 | ≈ 540 (read from Fig. 8) | 386.4 ± 8.8; 393.5 ± 2.8 (B2) | **discrepant**, ≈ 28 % low |
 | L3-SPECT-SENS (added 2026-12-20) | 1MGP10 ROR 30/35, 5MWB10 ROR 30/35, pre-threshold and windowed singles vs legacy GATE 6.1 development spreadsheet | 160.6 / 121.6 / 537.4 / 467.8 (pre-threshold) | see `project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md` | port **+3 to +5 %**; supersedes the two P-SPECT-SENS rows above, which compared windowed counts with pre-threshold values (and 1MGP10 with a number the original data place at ROR 25) |

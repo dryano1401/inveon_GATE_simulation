@@ -19,5 +19,12 @@ digitizer macro, which sets no policy.
 
 `paper/` - protocols **reconstructed from the paper text** (Lee et al. 2013),
 not legacy macros.
+Exception: `paper/archive_na22_sensitivity_*.yaml` are **ARCHIVE-RECONSTRUCTED**
+from the archived July 2012 Na-22 sensitivity split macros of an older model
+package (not committed; `project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md` §10): early
+geometry (`pet.geometry_variant: archive_2012_07`), Na-22 ion in air, GATE
+default multiples policy `keepIfAllAreGoods`. The `_250_750` file is an
+extrapolation (no 250-750 macro is archived). Report:
+`validation/reports/B5_pet_archived_na22_sensitivity.md`.
 
 Validate with `inveon validate-config <file> --legacy-dir $INVEON_LEGACY_DIR`.

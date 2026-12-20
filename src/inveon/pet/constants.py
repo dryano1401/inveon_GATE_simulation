@@ -303,6 +303,94 @@ ANNIHILATION_ENERGY_KEV = _c(
     "monoenergy 511. keV",
 )
 
+# ---------------------------------------------------------------- archived early geometry
+# Opt-in geometry variant ``pet.geometry_variant: archive_2012_07`` (not the
+# model default). Numbers of the fully expanded GATE cluster-split macro of the
+# July 2012 Na-22 sensitivity run, found in the older model package
+# ``siemens_inveon_gate_model.zip`` (project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md
+# section 10). That package is NOT part of the v1.1 legacy archive and is not
+# committed (owner decision pending), so these citations have
+# ``kind="archive"``: their ``source`` is relative to the older package's
+# ``inveon/`` directory; ``tests/regression/pet/test_pet_archive_geometry.py``
+# checks them against the file when ``INVEON_ARCHIVE_2012_DIR`` points to it.
+# All 30 split macros of the three sets are identical apart from seed, time
+# window and output file name.
+ARCHIVE_NA22_MAC = "PET/mac/.Gate/run_NA22_sensitivity/run_NA22_sensitivity1.mac"
+
+
+def _a(name: str, value: Any, line: str, text: str) -> Any:
+    return _c(name, value, f"{ARCHIVE_NA22_MAC}:{line}", text, kind="archive")
+
+
+A12_WORLD_SIZE_MM = _a(
+    "A12_WORLD_SIZE_MM", (500.0, 500.0, 500.0), "2-4", "setXLength 50. cm"
+)
+A12_CYL_TRANSLATION_MM = _a(
+    "A12_CYL_TRANSLATION_MM", (0.0, 0.0, 0.0), "8", "setTranslation 0.0 0.0 0.0 cm"
+)
+A12_CYL_RMAX_MM = _a("A12_CYL_RMAX_MM", 90.5, "9", "setRmax 90.5 mm")
+A12_CYL_RMIN_MM = _a("A12_CYL_RMIN_MM", 80.5, "10", "setRmin 80.5 mm")
+A12_CYL_HEIGHT_MM = _a("A12_CYL_HEIGHT_MM", 127.2, "11", "setHeight 127.2 mm")
+A12_CYL_MATERIAL = _a("A12_CYL_MATERIAL", "Air", "12", "setMaterial Air")
+A12_HEAD_TRANSLATION_MM = _a(
+    "A12_HEAD_TRANSLATION_MM",
+    (85.5, 0.0, 0.0),
+    "17",
+    "setTranslation 85.5 0.0 0.0 mm",
+)
+A12_HEAD_SIZE_MM = _a(
+    "A12_HEAD_SIZE_MM", (10.0, 31.8, 127.8), "18-20", "setXLength 10 mm"
+)
+A12_HEAD_MATERIAL = _a("A12_HEAD_MATERIAL", "Air", "21", "setMaterial Air")
+A12_BLOCK_TRANSLATION_MM = _a(
+    "A12_BLOCK_TRANSLATION_MM",
+    (0.0, 0.0, 0.0),
+    "26",
+    "setTranslation 0.0 0.0 0.0 mm",
+)
+A12_BLOCK_SIZE_MM = _a(
+    "A12_BLOCK_SIZE_MM", (10.0, 31.8, 31.8), "27-29", "setYLength 31.8 mm"
+)
+A12_BLOCK_MATERIAL = _a("A12_BLOCK_MATERIAL", "Air", "30", "setMaterial Air")
+A12_CRYSTAL_TRANSLATION_MM = _a(
+    "A12_CRYSTAL_TRANSLATION_MM",
+    (0.0, 0.0, 0.0),
+    "34",
+    "setTranslation 0.0 0.0 0.0 mm",
+)
+A12_CRYSTAL_SIZE_MM = _a(
+    "A12_CRYSTAL_SIZE_MM", (10.0, 1.59, 1.59), "35-37", "setYLength 1.59 mm"
+)
+A12_CRYSTAL_MATERIAL = _a("A12_CRYSTAL_MATERIAL", "Air", "38", "setMaterial Air")
+A12_LSO_TRANSLATION_MM = _a(
+    "A12_LSO_TRANSLATION_MM",
+    (0.0, 0.0, 0.0),
+    "42",
+    "setTranslation 00 0.0 0.0 mm",
+)
+A12_LSO_SIZE_MM = _a("A12_LSO_SIZE_MM", (10.0, 1.59, 1.59), "43-45", "setXLength 10 mm")
+A12_LSO_MATERIAL = _a("A12_LSO_MATERIAL", "LSO", "46", "setMaterial LSO")
+A12_CRYSTAL_REPEAT_N = _a(
+    "A12_CRYSTAL_REPEAT_N", (1, 20, 20), "49-51", "setRepeatNumberY 20"
+)
+A12_CRYSTAL_PITCH_MM = _a(
+    "A12_CRYSTAL_PITCH_MM",
+    (0.0, 1.59, 1.59),
+    "52",
+    "setRepeatVector 0.0 1.59 1.59 mm",
+)
+A12_BLOCK_REPEAT_N = _a("A12_BLOCK_REPEAT_N", (1, 1, 4), "54-56", "setRepeatNumberZ 4")
+A12_BLOCK_PITCH_MM = _a(
+    "A12_BLOCK_PITCH_MM",
+    (0.0, 0.0, 31.8),
+    "57",
+    "setRepeatVector 0.0 0 31.8 mm",
+)
+A12_HEAD_RING_N = _a("A12_HEAD_RING_N", 16, "61", "setRepeatNumber 16")
+A12_SENSITIVE_VOLUME = _a(
+    "A12_SENSITIVE_VOLUME", "LSO", "66", "/gate/LSO/attachCrystalSD"
+)
+
 # ---------------------------------------------------------------- derived
 N_HEADS: int = HEAD_RING_N
 N_BLOCKS: int = BLOCK_REPEAT_N[2]

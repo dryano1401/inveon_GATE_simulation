@@ -56,6 +56,9 @@ def test_tags_and_legacy_flags(catalogue: gcfg.ProtocolCatalogue) -> None:
     uc = _by_rel(catalogue, "spect/paper/uniform_cylinder_1MGP10_ror30.yaml").tags
     assert "archive-reconstructed" in uc
     assert "paper-reconstructed" not in uc
+    na22 = _by_rel(catalogue, "pet/paper/archive_na22_sensitivity_350_650.yaml").tags
+    assert "archive-reconstructed" in na22
+    assert "paper-reconstructed" not in na22
     assert "as-shipped" in _by_rel(catalogue, "ct/as_shipped.yaml").tags
     assert "as-shipped" in _by_rel(catalogue, "pet/as_shipped.yaml").tags
     assert (

@@ -47,6 +47,7 @@ numbers `headCopyNo blockCopyNo crystalCopyNo`, and the diagnostic
 | `smoke.yaml` | test only: back-to-back point source, two 10 ms runs | |
 | `as_shipped.yaml` | `default.yaml` with the multiples policy the shipped macro ran with (`keepIfAllAreGoods`) | **not the model default** (D-018) |
 | `paper/*.yaml` | **reconstructed from paper text**, not legacy macros | see "Paper protocols" |
+| `paper/archive_na22_sensitivity_{350_650,250_750}.yaml` | **ARCHIVE-RECONSTRUCTED** from the archived July 2012 Na-22 sensitivity split macros (older model package, not committed); early geometry `archive_2012_07`, Na-22 ion in air, 740 kBq, 3 µs block dead time, `keepIfAllAreGoods` | `_250_750` is an extrapolation (no 250-750 macro archived); see "Archived Na-22 sensitivity run" |
 
 All defaults of the `pet:` section are the legacy values **except the
 coincidence multiples policy**: by owner decision D-018 (2026-12-20) the
@@ -77,6 +78,15 @@ config above except `as_shipped.yaml` writes the default explicitly with a
     of the IQ phantom; F-PH1: `lower` protrudes from `Body`, `upper_top`,
     `water_cylinder`, `air_cylinder` overlap `upper` (`upper` encapsulates
     `upper_top`). Overlap checks: `tests/geometry/test_pet_geometry_geant4.py`.
+* **Opt-in geometry variant** `pet.geometry_variant: archive_2012_07`
+  (default `v1_1` = the above, unchanged): the early geometry of the archived
+  July 2012 Na-22 sensitivity macros — `cylindricalPET` > 16 `head`
+  (10 × 31.8 × 127.8 mm at 85.5 mm) > 4 `block` (10 × 31.8 × 31.8 mm, pitch
+  31.8 mm) > 400 `crystal` (10 × 1.59 × 1.59 mm, pitch 1.59 mm) > `LSO`; no
+  shields, light guides, `BACK` or `BED`. Constants `A12_*` of
+  `inveon.pet.constants` cite the macro lines (`kind="archive"`, checked
+  against the older package when `INVEON_ARCHIVE_2012_DIR` is set). Overlap
+  check: only the 16 heads protrude from `cylindricalPET`. Same IDs.
 * **PET-2 IDs** (`inveon.pet.ids`): `rsectorID = head`, `moduleID = block`,
   `crystalID = iy + 20 iz`, `submoduleID = layerID = 0`; bijection and the
   analytic table of 25 600 crystal centres, equal to the Geant4 placements
@@ -87,6 +97,8 @@ config above except `as_shipped.yaml` writes the default explicitly with a
   same polynomial, bounds and rejection); forced half-life 6586 s via
   opengate `half_life` (expected decays per run integrated exactly);
   voxel sources (activity = scale × Σ value, centre = legacy corner + n·d/2).
+  Opt-in `particle: "ion Z A"` (e.g. `ion 11 22`, Na-22): ion at rest,
+  Geant4 radioactive decay, decay at the event time (lifetime 0, as GATE).
 * Phantoms (`inveon.phantoms.pet_phantoms`): eppen voxel phantom (label
   table `eppen.map`), NEMA NU-4 mouse/rat (and their `_F18` variants), NEMA
   IQ part 1, all with the legacy volume names, mothers, insertion order and
@@ -184,6 +196,25 @@ reported in `project/handoff/pet.md` and `project/VALIDATION_RESULTS.md` (a
 comparison, not pass/fail). With the default policy `takeWinnerOfGoods`:
 10.604 % (250–750 keV) and 8.936 % (350–650 keV), paper 9.1 ± 0.2 % and
 6.6 ± 0.3 %.
+
+### Archived Na-22 sensitivity run (B5)
+
+`configs/pet/paper/archive_na22_sensitivity_350_650.yaml` reproduces the
+archived GATE cluster-split macro of the published 350-650 keV sensitivity
+run (`PET/mac/.Gate/run_NA22_sensitivity/run_NA22_sensitivity1.mac` of the
+older package; provenance in the YAML and in
+`project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md` §10): early geometry, Na-22 ion
+point in world air (no cube), 740 kBq, 5 s, adder / readout depth 1 /
+14.6 % blurring / 350-650 keV / 3 µs paralysable dead time on `block`,
+3.432 ns prompts, delay 10 ns at 500 ns, `finalCoinc`. Deviations: physics
+`option4` (D-003) instead of the macro's process list; multiples policy
+`keepIfAllAreGoods` (the GATE default; the macro sets none); Geant4 11.4
+decay data. Result (ten 0.5 s splits, 3.70e6 decays,
+`validation/reports/B5_pet_archived_na22_sensitivity.md`): **4.64 %** per
+decay (`takeWinnerOfGoods` 4.94 %), published 6.6 ± 0.3 % — port vs
+published, not explained. A bare positron emitter in air is not a physical
+model of the NEMA source in its cube, and its result depends on the
+material near the source (bed, shields).
 
 ## Limitations
 
