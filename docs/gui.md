@@ -148,9 +148,13 @@ The GUI can start processes on your computer, so it is locked down:
 The code is written to be cross-platform: on Windows simulations are started
 in a new process group and stopped with Ctrl-Break, then `taskkill /T /F`,
 then `kill()`; paths use `pathlib`, files are written as UTF-8 and console
-messages are plain ASCII. It has been run on Linux only; **it has not yet been
-executed on Windows by us.** The Windows code paths are covered by unit tests
-that simulate that platform.
+messages are plain ASCII. It was developed on Linux. On Windows it has been
+run only in CI (GitHub `windows-latest`, Python 3.12, opengate 10.0.3 and
+10.1.2): `python run_gui.py --no-browser --port 0` starts without
+installation, and dry runs, PET/SPECT/CT smoke simulations and the
+cancellation of a running job work through its HTTP API. The browser page
+itself has not been exercised on Windows. See
+[installation.md](installation.md#windows).
 
 ## Limitations
 

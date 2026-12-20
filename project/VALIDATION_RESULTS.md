@@ -234,7 +234,7 @@ opengate/opengate-core **10.0.3** (Geant4 **11.3.2**,
 `geant4-11-03-patch-02`) on Python 3.12, package from the checkout
 (`PYTHONPATH=src`). Legacy archive: the committed zip extracted with
 `tools/fetch_legacy.py`, found automatically (`INVEON_LEGACY_DIR` unset).
-Nothing has been executed on Windows.
+Nothing had been executed on Windows at that point (see "Windows CI" below).
 
 ### Test suite (commit `3bc12e2`, all markers, `pytest -q -p no:cacheprovider -rfEs tests`)
 
@@ -366,3 +366,24 @@ All six runs finished with `status: completed`.
 `twine check`: sdist and wheel PASSED; metadata `License-Expression:
 BSD-3-Clause`, `Requires-Dist: opengate!=10.1.0,!=10.1.1,<=10.1.2,>=10.0.3`;
 the sdist does not contain the legacy zip.
+
+## Windows CI (2026-12-20)
+
+GitHub Actions `windows-latest`, Python 3.12.10, dependencies installed with
+pip, package with `pip install -e . --no-deps`, `PYTHONUTF8=0`. First run
+(commit `9dc161f`): one unit test failed (it expected a POSIX path string in
+a manifest) and the unit-test step hit its 30-minute timeout, because
+`np.fromstring(..., sep=" ")` needed about 14 minutes for each of the two
+large legacy ASCII voxel images (2-5 s on Linux). After replacing that
+parser (commit `3835fa0`, run 50595919743), for both opengate 10.0.3 and
+10.1.2:
+
+| Step | Result |
+|---|---|
+| unit tests (`-m "not geant4 and not slow"`) | 916 passed, 4 skipped (Playwright absent; POSIX process groups; 2 x symlink privileges), 34-42 s |
+| `run_gui.py --no-browser --port 0` + PET dry run via HTTP | passed |
+| `inveon simulate pet/spect/ct --config configs/<m>/smoke.yaml --seed 12345` | all three completed, manifests written |
+| Geant4 tests (`-m "geant4 and not slow"`) | 54 passed, 1 skipped (multi-thread test), V-PET-GEOM xfailed (10.0.3) / xpassed (10.1.2); 6-7 min |
+
+The browser front end, the conda installation route and the validation runs
+were not executed on Windows.

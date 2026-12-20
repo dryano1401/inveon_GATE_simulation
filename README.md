@@ -33,8 +33,9 @@ in Lee, Gregor, Osborne, *Mol Imaging* 2013;12(7):434-445) to **OpenGATE 10**
 
 ## Install
 
-Linux x86-64, Python ≥ 3.10 (Windows: CI job defined, not executed by the
-developers; see [docs/installation.md](docs/installation.md#windows)).
+Linux x86-64, Python ≥ 3.10 (Windows: test suite and smoke simulations pass
+in CI on GitHub's Windows runners, nothing else executed on Windows; see
+[docs/installation.md](docs/installation.md#windows)).
 
 ```bash
 python -m venv .venv

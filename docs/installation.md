@@ -3,8 +3,9 @@
 ## Requirements
 
 * Python ≥ 3.10. Linux x86-64 is the platform on which everything was
-  executed; Windows: see [Windows](#windows) (CI job defined, nothing
-  executed by the developers); macOS not tested.
+  developed and validated; Windows: the test suite and the smoke
+  simulations pass on the GitHub Actions Windows runners, see
+  [Windows](#windows); macOS not tested.
 * About 10 GB of disk for opengate, its bundled Geant4 libraries and the
   Geant4 data files.
 * Network access to PyPI and, once, to the Geant4 data server.
@@ -117,8 +118,10 @@ DIR`).
 
 ## Windows
 
-**What has been executed on Windows: nothing.** All runs reported in this
-repository were made on Linux. What has been done for Windows:
+**What has been executed on Windows: only the CI job described below**, on
+GitHub's `windows-latest` runners. The developers have not run anything on a
+Windows desktop, and all scientific results reported in this repository were
+obtained on Linux. What has been done for Windows:
 
 * a source audit for POSIX-only assumptions, with fixes (text files read and
   written with an explicit encoding instead of the Windows default cp1252;
@@ -131,9 +134,36 @@ repository were made on Linux. What has been done for Windows:
   10.1.2, installation with `pip install -e . --no-deps` after the
   dependencies, as in the conda setup above) that runs the unit tests, the
   GUI launcher with a dry run through its HTTP API, the three CLI smoke
-  simulations and the Geant4 tests. Its results are reported in
-  `project/VALIDATION_RESULTS.md` once it has run; until then treat Windows
-  as untested.
+  simulations and the Geant4 tests, with `PYTHONUTF8=0` (the Windows default
+  encoding).
+
+Result of that job (first passing run: GitHub Actions `tests` run
+50595919743, commit `3835fa0`; Python 3.12.10, dependencies installed with
+pip, not conda), identical for opengate 10.0.3 and 10.1.2:
+
+* unit tests (`-m "not geant4 and not slow"`): 916 passed, 4 skipped (the
+  browser test without Playwright, one POSIX-only process-group test, two
+  tests that need symbolic links, which need extra privileges on Windows);
+* `python run_gui.py --no-browser --port 0` started from a directory outside
+  the checkout without installation, and a PET dry run through its HTTP API
+  finished;
+* `inveon simulate pet|spect|ct --config configs/<m>/smoke.yaml` completed
+  and wrote their manifests;
+* Geant4 tests (`-m "geant4 and not slow"`): 54 passed, 1 skipped (the
+  multi-thread test: opengate is single-threaded on Windows), and the
+  non-strict V-PET-GEOM expected failure (xfailed on 10.0.3, xpassed on
+  10.1.2, as on Linux). They include real PET, SPECT and CT smoke runs
+  started through the GUI's HTTP API and the cancellation of a running job.
+
+Not covered on Windows: the browser front end itself (no Playwright on the
+runner), the conda installation route, anything longer than the smoke and
+test configurations, and the scientific validation runs.
+
+Two problems were found by that job and fixed: reading the large legacy
+GATE ASCII voxel images took about 14 minutes per image with numpy's text
+parser on Windows (now a few seconds, as on Linux), and the GUI server read
+the unread body of a refused request as the next request on the same
+connection and printed tracebacks for clients that disconnected.
 
 Known Windows constraints (from opengate itself): simulations are
 single-threaded (`number_of_threads` must be 1; all shipped configurations

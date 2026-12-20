@@ -27,8 +27,10 @@
    source; the default source has no positron range or acollinearity (as legacy).
 7. **Multimodality**: no physical inter-modality registration exists in the
    legacy model; none is introduced.
-8. Executed on Linux only. Windows: source audit and a CI job exist, but
-   nothing has been executed on Windows (docs/installation.md "Windows").
+8. Validated on Linux only. Windows: only the CI job on GitHub's Windows
+   runners has executed the code there (tests and smoke simulations pass
+   for opengate 10.0.3 and 10.1.2; browser front end, conda route and
+   validation runs not exercised; docs/installation.md "Windows").
    Licence: BSD 3-Clause with the citation request "free for use but must
    cite" (D-019); the original archive is committed unchanged in `legacy/`.
 

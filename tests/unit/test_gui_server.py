@@ -155,6 +155,83 @@ def test_body_limits(served: tuple[sv.GuiServer, Client]) -> None:
     assert st == 400
 
 
+def test_unread_body_is_not_parsed_as_next_request(
+    served: tuple[sv.GuiServer, Client],
+) -> None:
+    """An early error (wrong token, body too large) must not leave the body
+    on the keep-alive connection, where it would be read as a request."""
+    _, c = served
+    host = {"Host": f"127.0.0.1:{c.port}"}
+    conn = http.client.HTTPConnection(c.host, c.port, timeout=30)
+    try:
+        smuggled = f"GET /api/status HTTP/1.1\r\nHost: 127.0.0.1:{c.port}\r\n\r\n"
+        conn.request(
+            "POST",
+            "/api/validate",
+            body=smuggled.encode(),
+            headers={**host, "Content-Type": "application/json"},
+        )
+        r = conn.getresponse()
+        r.read()
+        assert r.status == 401
+        conn.request("GET", "/api/status", headers={**host, "X-Inveon-Token": c.token})
+        r = conn.getresponse()
+        assert r.status == 200 and "counts" in json.loads(r.read())
+        conn.request(
+            "POST",
+            "/api/validate",
+            body=b"x" * (2 * 1024 * 1024 + 1),
+            headers={
+                **host,
+                "X-Inveon-Token": c.token,
+                "Content-Type": "application/json",
+            },
+        )
+        r = conn.getresponse()
+        r.read()
+        assert r.status == 413
+        conn.request("GET", "/api/status", headers={**host, "X-Inveon-Token": c.token})
+        r = conn.getresponse()
+        assert r.status == 200 and "counts" in json.loads(r.read())
+    finally:
+        conn.close()
+    # a body too large to drain: answered, then the connection is closed
+    conn = http.client.HTTPConnection(c.host, c.port, timeout=30)
+    try:
+        conn.putrequest("POST", "/api/validate", skip_host=True)
+        for k, v in {
+            **host,
+            "X-Inveon-Token": c.token,
+            "Content-Type": "application/json",
+            "Content-Length": str(64 * 1024 * 1024),
+        }.items():
+            conn.putheader(k, v)
+        conn.endheaders()
+        r = conn.getresponse()
+        r.read()
+        assert r.status == 413
+        assert r.getheader("Connection", "").lower() == "close"
+    finally:
+        conn.close()
+
+
+def test_client_disconnect_is_not_printed_as_error(
+    served: tuple[sv.GuiServer, Client], capsys: pytest.CaptureFixture[str]
+) -> None:
+    srv, _ = served
+    for exc in (ConnectionResetError(10054, "reset"), BrokenPipeError()):
+        try:
+            raise exc
+        except OSError:
+            srv.handle_error(None, ("127.0.0.1", 1))
+    assert capsys.readouterr().err == ""
+    try:
+        raise RuntimeError("real bug")
+    except RuntimeError:
+        srv.handle_error(None, ("127.0.0.1", 1))
+    assert "RuntimeError: real bug" in capsys.readouterr().err
+
+
 def test_static_page_and_headers(served: tuple[sv.GuiServer, Client]) -> None:
     _, c = served
     st, h, body = c.request("GET", "/", token=None)

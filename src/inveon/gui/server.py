@@ -383,6 +383,12 @@ class GuiApp:
 # --------------------------------------------------------------------------
 
 
+#: An unread request body up to this size is read and dropped before an early
+#: error response, so that the keep-alive connection stays usable; larger
+#: ones close the connection.
+_DRAIN_LIMIT = 2 * sec.MAX_BODY_BYTES + 1
+
+
 def _handler_class(app: GuiApp) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         server_version = "inveon-gui"
@@ -394,6 +400,38 @@ def _handler_class(app: GuiApp) -> type[BaseHTTPRequestHandler]:
             msg = fmt % args
             log.debug("%s %s", self.address_string(), msg.split("?", 1)[0])
 
+        def parse_request(self) -> bool:
+            self._body_done = False
+            return super().parse_request()
+
+        def _discard_unread_body(self) -> None:
+            """Before an early response: read the request body nobody read.
+
+            On a keep-alive connection an unread body would otherwise be
+            parsed as the next request. Bodies up to ``_DRAIN_LIMIT`` bytes
+            are read and dropped; anything else closes the connection.
+            """
+            if getattr(self, "_body_done", True):
+                return
+            self._body_done = True
+            if self.headers.get("Transfer-Encoding"):
+                self.close_connection = True
+                return
+            length = (self.headers.get("Content-Length") or "0").strip()
+            if not length.isdigit():
+                self.close_connection = True
+                return
+            n = int(length)
+            if n > _DRAIN_LIMIT:
+                self.close_connection = True
+                return
+            while n > 0:
+                chunk = self.rfile.read(min(n, 1 << 16))
+                if not chunk:
+                    self.close_connection = True
+                    return
+                n -= len(chunk)
+
         # ---------------------------------------------------- responses
         def _headers(
             self,
@@ -402,6 +440,7 @@ def _handler_class(app: GuiApp) -> type[BaseHTTPRequestHandler]:
             length: int,
             extra: Mapping[str, str] | None = None,
         ) -> None:
+            self._discard_unread_body()
             self.send_response(status)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(length))
@@ -412,6 +451,8 @@ def _handler_class(app: GuiApp) -> type[BaseHTTPRequestHandler]:
             self.send_header("Content-Security-Policy", CSP)
             for k, v in (extra or {}).items():
                 self.send_header(k, v)
+            if self.close_connection:
+                self.send_header("Connection", "close")
             self.end_headers()
 
         def _json(self, status: int, payload: Any) -> None:
@@ -457,6 +498,7 @@ def _handler_class(app: GuiApp) -> type[BaseHTTPRequestHandler]:
                 self._error(415, "Content-Type must be application/json")
                 return None
             raw = self.rfile.read(n)
+            self._body_done = True
             try:
                 data = json.loads(raw.decode("utf-8") or "{}")
             except (UnicodeDecodeError, json.JSONDecodeError):
@@ -589,6 +631,16 @@ class GuiServer(ThreadingHTTPServer):
 
     daemon_threads = True
     allow_reuse_address = False
+
+    def handle_error(self, request: Any, client_address: Any) -> None:
+        # A client that goes away mid-response (browser tab closed, request
+        # aborted; on Windows typically WinError 10053/10054) is not an
+        # error of the server: log it instead of printing a traceback.
+        exc = sys.exc_info()[1]
+        if isinstance(exc, ConnectionError):
+            log.debug("client %s disconnected: %s", client_address, exc)
+            return
+        super().handle_error(request, client_address)
 
     def __init__(self, addr: tuple[str, int], app: GuiApp) -> None:
         self.app = app

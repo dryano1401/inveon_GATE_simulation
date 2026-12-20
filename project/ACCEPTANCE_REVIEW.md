@@ -48,7 +48,8 @@ redistributed, so CI does not run them.
    experimental comparison (no data).
 6. **Not implemented**: GATE scatter flags / scatter fraction, legacy text
    adapters for SPECT, V-SPECT-SENS, full-length protocol runs. Windows:
-   audited and a CI job defined (opengate 10.0.3 and 10.1.2), not executed.
+   audited; the CI job (opengate 10.0.3 and 10.1.2) passes the tests and
+   smoke simulations, nothing else executed on Windows.
 7. **opengate 10.0.3 support** (owner environment): full suite 982 passed,
    2 failed (V-PET-GEOM, V-CT-FLAT default; statistical, see
    VALIDATION_RESULTS "opengate 10.0.3 vs 10.1.2"); 10.1.2: 984 passed.
