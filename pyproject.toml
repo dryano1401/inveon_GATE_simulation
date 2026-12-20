@@ -44,7 +44,7 @@ inveon = "inveon.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-inveon = ["data/materials/*.db", "data/spectra/*"]
+inveon = ["data/materials/*.db", "data/spectra/*", "gui/static/*"]
 
 # ---------------------------------------------------------------- ruff
 [tool.ruff]
