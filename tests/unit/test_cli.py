@@ -1,0 +1,87 @@
+"""CLI: help, info, validate-config, simulate dispatch, convert voxel."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+import yaml
+
+from inveon.cli import EXIT_NOT_IMPLEMENTED, EXIT_OK, EXIT_USAGE, main
+from inveon.phantoms.voxel_io import write_gate_ascii_image
+
+
+def test_help_exits_zero(capsys) -> None:
+    with pytest.raises(SystemExit) as e:
+        main(["--help"])
+    assert e.value.code == 0
+    out = capsys.readouterr().out
+    for cmd in ("info", "validate-config", "simulate", "convert"):
+        assert cmd in out
+
+
+def test_console_script_help() -> None:
+    r = subprocess.run(
+        [sys.executable, "-m", "inveon.cli", "simulate", "--help"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert r.returncode == 0 and "--dry-run" in r.stdout
+
+
+def test_info(capsys) -> None:
+    assert main(["info"]) == EXIT_OK
+    out = capsys.readouterr().out
+    assert "opengate         10.1.2" in out and "InveonMaterials.db" in out
+    assert main(["info", "--json"]) == EXIT_OK
+    info = json.loads(capsys.readouterr().out)
+    assert info["opengate"] == "10.1.2"
+
+
+def test_validate_config(
+    tmp_path: Path, minimal_config_dict, capsys, monkeypatch
+) -> None:
+    monkeypatch.delenv("INVEON_LEGACY_DIR", raising=False)
+    good = tmp_path / "good.yaml"
+    good.write_text(yaml.safe_dump(minimal_config_dict))
+    assert main(["validate-config", str(good)]) == EXIT_OK
+    assert "OK: unit_test (pet), 10 run(s)" in capsys.readouterr().out
+    minimal_config_dict["geometry"]["mode"] = "clean"
+    bad = tmp_path / "bad.yaml"
+    bad.write_text(yaml.safe_dump(minimal_config_dict))
+    assert main(["validate-config", str(bad)]) == EXIT_USAGE
+    assert "D-006" in capsys.readouterr().err
+    assert main(["validate-config", str(tmp_path / "missing.yaml")]) == EXIT_USAGE
+
+
+@pytest.mark.parametrize("modality", ["pet", "spect", "ct"])
+def test_simulate_not_implemented(
+    tmp_path: Path, minimal_config_dict, capsys, modality
+) -> None:
+    p = tmp_path / "c.yaml"
+    p.write_text(yaml.safe_dump(minimal_config_dict))
+    assert (
+        main(["simulate", modality, "--config", str(p), "--dry-run"])
+        == EXIT_NOT_IMPLEMENTED
+    )
+    assert "not implemented yet" in capsys.readouterr().err
+
+
+def test_convert_voxel(tmp_path: Path, capsys) -> None:
+    data = np.arange(24, dtype=np.int32).reshape(2, 3, 4)
+    src = write_gate_ascii_image(tmp_path / "v.gate", data, (1, 1, 2))
+    out = tmp_path / "v.mhd"
+    assert (
+        main(["convert", "voxel", str(src), str(out), "--centre", "0", "0", "10"])
+        == EXIT_OK
+    )
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["shape_xyz"] == [4, 3, 2]
+    assert summary["origin_mm"] == [-1.5, -1.0, 9.0]
+    assert out.is_file()
+    assert main(["convert", "voxel", str(tmp_path / "nope.gate"), str(out)]) == 1
