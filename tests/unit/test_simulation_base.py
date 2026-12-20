@@ -147,7 +147,7 @@ def test_input_file_records_and_manifest_writer(tmp_path: Path) -> None:
     assert json.loads(p.read_text(encoding="utf-8")) == {
         "manifest_schema_version": 1,
         "a": [1, 2],
-        "b": "/x",
+        "b": str(Path("/x")),  # paths are recorded in native form ("\\x" on Windows)
     }
 
 

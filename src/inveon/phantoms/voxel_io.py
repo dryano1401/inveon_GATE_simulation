@@ -8,8 +8,10 @@ Legacy GATE ASCII image format (``*.raw.gate``, ``*_gate.raw``)::
 
 The reader returns a numpy array of shape ``(nz, ny, nx)`` (C order, so that
 ``array[k, j, i]`` is voxel ``(i, j, k)``), which is also the axis order of
-``itk.image_from_array``. Files of 412 x 412 x 468 voxels (159 MB of text)
-are parsed by numpy's C text parser in a few seconds.
+``itk.image_from_array``. The values are parsed by vectorised numpy code
+(``_parse_int_tokens``), the same on every platform: a 412 x 412 x 468 file
+(159 MB of text) takes a few seconds. (``np.fromstring(..., sep=" ")``, used
+before, took about 14 minutes for such a file on the Windows CI runners.)
 
 MetaImage output is written with ITK (``.mhd`` header + ``.raw`` data). The
 origin is the centre of the first voxel, chosen so that the *image centre*
@@ -22,7 +24,6 @@ images centred (``regularMatrix``/voxelised sources with corner
 from __future__ import annotations
 
 import logging
-import warnings
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -82,6 +83,87 @@ def _smallest_dtype(minimum: int, maximum: int) -> np.dtype:
     raise ValueError(f"voxel values [{minimum}, {maximum}] do not fit in int32")
 
 
+# ASCII whitespace as accepted by C ``isspace``: space, \t, \n, \v, \f, \r
+_WS = np.zeros(256, dtype=bool)
+_WS[[0x20, 0x09, 0x0A, 0x0B, 0x0C, 0x0D]] = True
+_DIGIT = np.zeros(256, dtype=bool)
+_DIGIT[ord("0") : ord("9") + 1] = True
+_SIGN = np.zeros(256, dtype=bool)
+_SIGN[[ord("+"), ord("-")]] = True
+_INT32 = np.iinfo(np.int32)
+_CHUNK_BYTES = 1 << 24
+
+
+def _parse_int_chunk(b: NDArray[np.uint8]) -> NDArray[np.int32]:
+    """Parse whitespace-separated decimal integers in ``b`` (no partial token
+    at either end). Raises ``ValueError`` on any other content."""
+    ws = _WS[b]
+    sign = _SIGN[b]
+    if not np.all(ws | sign | _DIGIT[b]):
+        bad = b[~(ws | sign | _DIGIT[b])][0]
+        raise ValueError(f"unexpected character {bytes([bad])!r}")
+    tok = ~ws
+    prev_ws = np.empty_like(ws)
+    prev_ws[0] = True
+    prev_ws[1:] = ws[:-1]
+    next_ws = np.empty_like(ws)
+    next_ws[-1] = True
+    next_ws[:-1] = ws[1:]
+    starts = np.flatnonzero(tok & prev_ws)
+    ends = np.flatnonzero(tok & next_ws) + 1  # exclusive
+    if starts.size == 0:
+        return np.empty(0, dtype=np.int32)
+    has_sign = sign[starts]
+    # a sign is only allowed as the first character of a token
+    if np.count_nonzero(sign) != np.count_nonzero(has_sign):
+        raise ValueError("misplaced sign")
+    first_digit = starts + has_sign
+    ndig = ends - first_digit
+    if ndig.min() < 1:
+        raise ValueError("sign without digits")
+    if ndig.max() > 10:
+        raise ValueError("value does not fit in int32")
+    values = np.zeros(starts.size, dtype=np.int64)
+    scale = 1
+    for k in range(int(ndig.max())):  # k-th digit from the right
+        idx = ends - 1 - k
+        valid = idx >= first_digit
+        digit = b[np.where(valid, idx, 0)].astype(np.int64) - ord("0")
+        values += np.where(valid, digit, 0) * scale
+        scale *= 10
+    neg = b[starts] == ord("-")
+    np.negative(values, out=values, where=neg)
+    if values.min() < _INT32.min or values.max() > _INT32.max:
+        raise ValueError("value does not fit in int32")
+    return values.astype(np.int32)
+
+
+def _parse_int_tokens(body: bytes) -> NDArray[np.int32]:
+    """All whitespace-separated decimal integers in ``body``.
+
+    Vectorised numpy, processed in chunks of about 16 MB split at whitespace,
+    so memory stays bounded and the speed does not depend on the C runtime.
+    """
+    arr = np.frombuffer(body, dtype=np.uint8)
+    n = arr.size
+    parts: list[NDArray[np.int32]] = []
+    pos = 0
+    while pos < n:
+        end = min(pos + _CHUNK_BYTES, n)
+        if end < n:
+            cut = end
+            while cut > pos and not _WS[arr[cut - 1]]:
+                cut -= 1
+            if cut == pos:  # a single token longer than a chunk
+                raise ValueError("value does not fit in int32")
+            end = cut
+        parts.append(_parse_int_chunk(arr[pos:end]))
+        pos = end
+    if not parts:
+        return np.empty(0, dtype=np.int32)
+    return np.concatenate(parts)
+
+
 def read_gate_ascii_image(path: str | Path) -> AsciiVoxelImage:
     """Read a GATE ASCII voxel image.
 
@@ -104,13 +186,10 @@ def read_gate_ascii_image(path: str | Path) -> AsciiVoxelImage:
     n = nx * ny * nz
     if b"." in body or b"e" in body or b"E" in body:
         raise ValueError(f"{p}: voxel values must be integers")
-    with warnings.catch_warnings():
-        # numpy signals unparsable trailing text with a DeprecationWarning
-        warnings.simplefilter("error")
-        try:
-            flat = np.fromstring(body, dtype=np.int64, sep=" ")  # C parser, fast
-        except (ValueError, DeprecationWarning) as exc:
-            raise ValueError(f"{p}: cannot parse voxel values: {exc}") from exc
+    try:
+        flat = _parse_int_tokens(body)
+    except ValueError as exc:
+        raise ValueError(f"{p}: cannot parse voxel values: {exc}") from exc
     if flat.size != n:
         raise ValueError(
             f"{p}: expected {n} values ({nx}x{ny}x{nz}), found {flat.size}"

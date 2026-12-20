@@ -155,18 +155,26 @@ jobs:
         run: inveon info
       - name: Extract the committed legacy archive
         run: python -I tools/fetch_legacy.py
+      # -rA/--durations: full outcome list and the slowest tests in the log;
+      # faulthandler_timeout: dump every thread's stack if one test hangs.
+      # The later test steps also run when an earlier one failed, so one
+      # CI run reports all of them (the job still fails).
       - name: pytest (no Geant4 run)
-        run: python -m pytest -m "not geant4 and not slow"
-        timeout-minutes: 30
+        run: python -m pytest -m "not geant4 and not slow" -p no:cacheprovider -rA --durations=25 -o faulthandler_timeout=600
+        timeout-minutes: 20
       - name: GUI launcher (run_gui.py --no-browser --port 0) + dry run via the HTTP API
-        run: python -m pytest tests/integration/test_gui_geant4.py -k starts_without_install
+        if: success() || failure()
+        run: python -m pytest tests/integration/test_gui_geant4.py -k starts_without_install -p no:cacheprovider -rA -o faulthandler_timeout=300
         timeout-minutes: 10
       - name: CLI smoke runs (pet, spect, ct smoke.yaml)
+        if: success() || failure()
         run: |
+          set -e
           for m in pet spect ct; do
             inveon simulate "$m" --config "configs/$m/smoke.yaml" --output-dir "smoke_out/$m" --seed 12345
           done
         timeout-minutes: 30
       - name: pytest (Geant4 tests, not slow)
-        run: python -m pytest -m "geant4 and not slow"
+        if: success() || failure()
+        run: python -m pytest -m "geant4 and not slow" -p no:cacheprovider -rA --durations=25 -o faulthandler_timeout=900
         timeout-minutes: 60
