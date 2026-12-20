@@ -30,6 +30,12 @@ Paper-reconstructed source (``paper_sources: [tc99m_sphere]``): the
 published description (Lee et al. 2013) is available as
 :data:`~inveon.phantoms.spect_phantoms.PAPER_TC99M_SPHERE`. It is clearly
 labelled and never substituted silently.
+
+Archive-reconstructed source (``paper_sources: [tc99m_uniform_cylinder]``):
+the GPS block quoted in the development archive
+(:data:`~inveon.phantoms.spect_phantoms.ARCHIVE_TC99M_UNIFORM_CYLINDER`),
+built with the same GPS ``Volume``/``Cylinder`` semantics as the legacy
+sources (:func:`_set_position`).
 """
 
 from __future__ import annotations
@@ -42,7 +48,11 @@ from typing import Any
 import numpy as np
 
 from inveon.core import units
-from inveon.phantoms.spect_phantoms import PAPER_TC99M_SPHERE, forbid_partition
+from inveon.phantoms.spect_phantoms import (
+    ARCHIVE_TC99M_UNIFORM_CYLINDER,
+    PAPER_TC99M_SPHERE,
+    forbid_partition,
+)
 
 from .legacy import MacroError, MacroModel, SourceSpec
 
@@ -289,24 +299,34 @@ def add_sources(
                 rec.sub_sources += _add_one(sim, name, spec, float(act), comps, None)
             records.append(rec)
     for p in paper_sources:
-        if p != "tc99m_sphere":
-            raise ValueError(f"unknown paper source {p}")
-        d = PAPER_TC99M_SPHERE
-        spec = SourceSpec("paper_tc99m_sphere", "paper")
         from .legacy import Cited
 
-        spec.params = {
-            "type": Cited("Volume", "paper"),
-            "shape": Cited("Sphere", "paper"),
-            "radius_mm": Cited(d["radius_mm"], "paper"),
-            "centre_mm": Cited(d["centre_mm"], "paper"),
-        }
+        if p == "tc99m_sphere":
+            d = PAPER_TC99M_SPHERE
+            spec = SourceSpec("paper_tc99m_sphere", "paper")
+            spec.params = {
+                "type": Cited("Volume", "paper"),
+                "shape": Cited("Sphere", "paper"),
+                "radius_mm": Cited(d["radius_mm"], "paper"),
+                "centre_mm": Cited(d["centre_mm"], "paper"),
+            }
+            origin = "paper (Lee et al. 2013), not a legacy macro"
+        elif p == "tc99m_uniform_cylinder":
+            d = ARCHIVE_TC99M_UNIFORM_CYLINDER
+            where = "archive T99M_UNIFORM_CYLINDER_SPECIFICATION.DOC"
+            spec = SourceSpec("archive_tc99m_uniform_cylinder", where)
+            spec.params = {
+                "type": Cited("Volume", where),
+                "shape": Cited("Cylinder", where),
+                "radius_mm": Cited(d["radius_mm"], where),
+                "halfz_mm": Cited(d["halfz_mm"], where),
+                "centre_mm": Cited(d["centre_mm"], where),
+            }
+            origin = str(d["label"])
+        else:
+            raise ValueError(f"unknown paper source {p}")
         e = float(d["energy_kev"])  # type: ignore[arg-type]
-        rec = SourceRecord(
-            spec.name,
-            "paper (Lee et al. 2013), not a legacy macro",
-            float(d["activity_bq"]),
-        )  # type: ignore[arg-type]
+        rec = SourceRecord(spec.name, origin, float(d["activity_bq"]))  # type: ignore[arg-type]
         rec.sub_sources = _add_one(
             sim, spec.name, spec, rec.activity_bq, [EnergyComponent(e, e, 1.0)], None
         )

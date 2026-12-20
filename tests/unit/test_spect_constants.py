@@ -72,7 +72,10 @@ def test_config_loads_and_interprets(path: Path) -> None:
     m = interpret(*sc.macros, user_files=sc.user_files)
     assert m.volumes  # every config builds a model
     if "paper" in path.parts:
-        assert "PAPER-RECONSTRUCTED" in path.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8")
+        assert "PAPER-RECONSTRUCTED" in text or "ARCHIVE-RECONSTRUCTED" in text
+        if "ARCHIVE-RECONSTRUCTED" in text:
+            assert "not a shipped legacy macro" in text
 
 
 @pytest.mark.legacy

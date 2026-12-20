@@ -151,6 +151,7 @@ Reported, not gated (D-016). Published values from Lee et al., *Mol Imaging*
 | P-SPECT-SENS | 1MGP10, ROR 30, Tc-99m, both heads | 214 / 219 cps/MBq | 107.1 ± 4.6 (seed 20131031); 108.4 ± 1.5 (B2) | **discrepant**, factor ≈ 2 low |
 | P-SPECT-SENS | 5MWB10, ROR 30 | ≈ 540 (read from Fig. 8) | 386.4 ± 8.8; 393.5 ± 2.8 (B2) | **discrepant**, ≈ 28 % low |
 | L3-SPECT-SENS (added 2026-12-20) | 1MGP10 ROR 30/35, 5MWB10 ROR 30/35, pre-threshold and windowed singles vs legacy GATE 6.1 development spreadsheet | 160.6 / 121.6 / 537.4 / 467.8 (pre-threshold) | see `project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md` | port **+3 to +5 %**; supersedes the two P-SPECT-SENS rows above, which compared windowed counts with pre-threshold values (and 1MGP10 with a number the original data place at ROR 25) |
+| L3-SPECT-UCYL (added 2026-12-20) | Uniform cylinder (archive source block, in air by assumption), 60 views, ROR 30, final 126-154 keV singles per head vs legacy GATE 6.1 `.proj.stat` totals | 1MGP10 30.54 / 30.60, 5MWB10 115.76 / 115.66 cps/MBq per head | 1MGP10 37.78 / 37.14, 5MWB10 124.79 / 125.28 (2e8 primaries each) | port / legacy **1.226 ± 0.010** (1MGP10), **1.081 ± 0.005** (5MWB10), both heads; summary counts only, not explained (§ "Uniform cylinder" below, `DEVELOPMENT_ARCHIVE_CROSSCHECK.md` §6) |
 | P-SPECT-ERES | FWHM at 140 keV, 1MGP10 / 5MWB10 | 14.53 % / 14.44 % | 14.39 ± 0.78 % / 14.61 ± 0.55 % | consistent |
 | V-PET-EN (vs paper 14.6 %) | PET FWHM at 511 keV | 14.6 % | 14.83 % | consistent |
 
@@ -387,3 +388,64 @@ parser (commit `3835fa0`, run 50595919743), for both opengate 10.0.3 and
 
 The browser front end, the conda installation route and the validation runs
 were not executed on Windows.
+
+## D-020 effect and uniform cylinder (2026-12-20)
+
+Measurements, not gates (D-016); nothing tuned. Driver
+`validation/reports/spect_count_summary.py` (per-stage, per-head singles
+counts; JSON written next to the outputs). opengate 10.1.2 (Geant4 11.4.3),
+1 thread, code at `bab8bbe` plus the uncommitted changes of this commit
+(manifest `dirty: true`). Errors are Poisson.
+
+### D-020 effect: atomic de-excitation `on` vs `legacy_off`
+
+Same configuration, seed and run time for both settings, changed only by
+`--deexcitation`. Because the seed is shared the two runs are positively
+correlated (identical random sequence until the first de-excitation
+product), so the independent-Poisson error quoted on the ratio is an upper
+bound on its uncertainty. "Before window" = `Singles_spblurring` (after
+energy and spatial blurring, before thresholder/upholder); "after window" =
+final `Singles` (25-45 keV).
+
+| Config | Seed | Primaries (on / off) | Stage | `on` (both heads) | `legacy_off` | on / off |
+|---|---|---|---|---|---|---|
+| `combos/1MGP10_i125sphere_i125dig.yaml` (I-125, 27 keV, 740 kBq, 135.2 s) | 20261220 | 100 038 704 / 100 041 121 | before window | 13 564 ± 116 (135.6 ± 1.2 cps/MBq) | 13 570 ± 116 (135.6 ± 1.2) | 0.9996 ± 0.0121 |
+| same | same | same | after 25-45 keV | 8 482 ± 92 (84.8 ± 0.9 cps/MBq) | 8 473 ± 92 (84.7 ± 0.9) | 1.0011 ± 0.0154 |
+| `combos/1MGP10_i123hist_i123lo.yaml` (I-123 spectrum, 111 kBq, 180.2 s; extra, not requested) | 20261223 | 20 001 634 / 20 001 902 | before window | 5 978 ± 77 (298.9 ± 3.9 cps/MBq) | 5 867 ± 77 (293.3 ± 3.8) | 1.019 ± 0.019 |
+| same | same | same | after 25-45 keV | 612 ± 25 (30.6 ± 1.2 cps/MBq) | 494 ± 22 (24.7 ± 1.1) | 1.24 ± 0.07 |
+
+Per head (I-125, after window): on 4312 / 4170, off 4276 / 4197.
+Reading: for the 27 keV mono I-125 source (below the I, W and Pb K edges)
+switching de-excitation on changes neither count by more than the 1-2 %
+statistical resolution of this run. For I-123 with the low window the
+windowed count rises by about 24 % (3σ with the conservative error),
+consistent with W/Pb K X-rays and I K-escape feeding the 25-45 keV window.
+
+### Uniform cylinder vs legacy GATE 6.1 (development archive)
+
+`configs/spect/paper/uniform_cylinder_{1MGP10,5MWB10}_ror30.yaml`
+(archive-reconstructed, source in air by assumption), full 60-view geometry
+(60 runs, heads at 0°, 6°, …, 354°) with 0.45 s per view instead of 45 s
+(`--slice-s 0.45`, orbit speed rescaled to keep 6° per view): 27 s ×
+7.4 MBq, `atomic_deexcitation: legacy_off`. Final (126-154 keV) singles per
+head, scaled to cps/MBq (counts / total time / activity); legacy = archive
+`.proj.stat` totals over 60 × 45 s with 7.4 MBq. Head 0 is compared with
+legacy "Detector 1" (assumed correspondence). Summary-count comparison
+only; see `project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md` §6.
+
+| Collimator | Seed | Primaries | Head | Port counts | Port cps/MBq | Legacy counts | Legacy cps/MBq | Port / legacy |
+|---|---|---|---|---|---|---|---|---|
+| 1MGP10 | 20261221 | 199 797 298 | 0 | 7 549 | 37.78 ± 0.43 | 610 255 | 30.54 ± 0.04 | 1.237 ± 0.014 |
+| 1MGP10 | | | 1 | 7 421 | 37.14 ± 0.43 | 611 300 | 30.60 ± 0.04 | 1.214 ± 0.014 |
+| 1MGP10 | | | both | 14 970 | 74.92 ± 0.61 | 1 221 555 | 61.14 ± 0.06 | 1.226 ± 0.010 |
+| 5MWB10 | 20261222 | 199 833 436 | 0 | 24 934 | 124.79 ± 0.79 | 2 312 942 | 115.76 ± 0.08 | 1.078 ± 0.007 |
+| 5MWB10 | | | 1 | 25 030 | 125.28 ± 0.79 | 2 310 911 | 115.66 ± 0.08 | 1.083 ± 0.007 |
+| 5MWB10 | | | both | 49 964 | 250.07 ± 1.12 | 4 623 853 | 231.42 ± 0.11 | 1.081 ± 0.005 |
+
+### Tests for this change (opengate 10.1.2, Linux)
+
+| Command | Result |
+|---|---|
+| `python -m pytest -q -m "not geant4 and not slow" -p no:cacheprovider` (legacy directory found) | 1024 passed, 66 deselected |
+| `python -m pytest -q -m "geant4 and not slow" -p no:cacheprovider` | 55 passed, 1 xpassed (V-PET-GEOM, known), 5 min 31 s |
+| `ruff check .`; `ruff format --check .` | passed; 183 files already formatted |

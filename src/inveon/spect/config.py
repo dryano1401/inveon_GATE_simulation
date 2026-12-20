@@ -9,7 +9,7 @@ Example::
       heads: null                   # ring repeat number override; null = macro
       head_orbit_speed_deg_per_s: null   # override; null = macro (0 if unset)
       user_files: {}                # replacement files for missing macros (Q-FILES)
-      paper_sources: []             # ["tc99m_sphere"]: reconstructed from the paper
+      paper_sources: []             # ["tc99m_sphere"] (paper) or ["tc99m_uniform_cylinder"] (archive)
       paper_phantoms: []            # ["water_sphere_r10mm"]: reconstructed from the paper
       histogram_semantics: discrete # GPS User histograms (F-SP7): discrete | geant4_9.4
       force_crystal_sd: false       # attach the pixel SD even if the macro does not
@@ -53,7 +53,9 @@ __all__ = [
 ]
 
 HISTOGRAM_SEMANTICS = ("discrete", "geant4_9.4")
-PAPER_SOURCES = ("tc99m_sphere",)
+#: Reconstructed (non-legacy) sources: ``tc99m_sphere`` from the paper,
+#: ``tc99m_uniform_cylinder`` from the development archive.
+PAPER_SOURCES = ("tc99m_sphere", "tc99m_uniform_cylinder")
 PAPER_PHANTOMS = ("water_sphere_r10mm",)
 _PLANES = ("YZ",)
 _FRAMES = ("head", "pixel_local")

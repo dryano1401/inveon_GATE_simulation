@@ -110,7 +110,7 @@ Not yet compared with the port unless stated.
 |---|---|---|---|
 | 99mTc energy resolution, ROR 30 | 14.53 % (1MGP10), 14.44 % (5MWB10); FWHM from 129.47-149.82 keV | validation xlsx | matches (within 1 %, earlier check) |
 | Flood, no collimator, ROR 360, 99mTc 20 µCi, 10 h | 331 676 779 "hits" of 2.664e10 emissions (1.245 %); integral uniformity 5.78 % / 5.77 % unfiltered, 2.11 % published | validation xlsx; `SPECT/T99M_flood_10h/*.proj` (68×68) | config exists, not run |
-| Uniform cylinder (r 12.8 mm, half-z 25.4 mm, 200 µCi, 60 × 45 s, ROR 30) | final counts per head 610 255 / 611 300 (1MGP10), 2 312 942 / 2 310 911 (5MWB10), per-projection lists | `SPECT/T99M_*_uniform*/**.proj(.stat)` | no config yet |
+| Uniform cylinder (r 12.8 mm, half-z 25.4 mm, 200 µCi, 60 × 45 s, ROR 30) | final counts per head 610 255 / 611 300 (1MGP10), 2 312 942 / 2 310 911 (5MWB10), per-projection lists | `SPECT/T99M_*_uniform*/**.proj(.stat)` | compared (summary counts), §6: port / legacy 1.226 (1MGP10), 1.081 (5MWB10) |
 | Co-57 calibration, ROR 30, 30 × 45 s | 676 831 / 675 611 counts per head (5MWB10) + per-projection images | `SPECT/calibration/**` | blocked: voxelised source macro still missing |
 | Co-57 scatter fraction, 5MWB10, ROR 30 | 2.84 % (phantom only), 10.0 % (phantom + detector) in water; 1.9 % / 17.9 % in air | validation xlsx | not implemented (scatter flags) |
 | 99mTc scatter fraction, NEMA mouse, ROR 30 | 6.55 % (1MGP10), 6.39 % (5MWB10) | validation xlsx | not implemented |
@@ -143,9 +143,90 @@ the comparison.
    ROR 25; 160.6 simulated at ROR 30). Notes pointing here were added to
    `PAPER_CROSSCHECK.md`, `B2_spect_sensitivity.md`, `VALIDATION_RESULTS.md`,
    `KNOWN_LIMITATIONS.md` and the README.
-2. Add a uniform-cylinder protocol (source block quoted in the archive) and
-   compare per-head final counts and projections with the legacy `.proj`.
+2. ~~Add a uniform-cylinder protocol and compare per-head final counts~~
+   done for the totals (§6); the per-projection comparison with the legacy
+   `.proj` is not done (uneven legacy projections, see §6).
 3. Run the flood configuration and compare count fraction and uniformity.
 4. Compare simulated spectra with the legacy histograms and, separately and
    labelled as such, with the measured scanner spectra.
 5. PET: obtain `run_NA22_sensitivity*.mac` and its digitizer.
+
+## 6. Uniform cylinder
+
+**Source.** `SPECT/T99M_UNIFORM_CYLINDER_SPECIFICATION.DOC` quotes the GPS
+block ("Actual Macro"): `addSource T99M`, `setActivity 0.00020 Ci`
+(200 µCi = 7.4 MBq), `gps/particle gamma`, `energytype Mono`,
+`monoenergy 140 keV`, `type Volume`, `shape Cylinder`, `radius 1.28 cm`,
+`centre 0. 0. 0. cm`, `halfz 2.54 cm`, `angtype iso`. The document's inline
+comments say "5.08cm height and radius 2.56cm"; 2.56 cm is the diameter of
+the commanded radius, and the commands are used. The block attaches the
+source to no phantom, and no phantom macro of that run is archived:
+**assumption — the source is in air.**
+
+**Configurations.** `configs/spect/paper/uniform_cylinder_1MGP10_ror30.yaml`
+and `..._5MWB10_ror30.yaml`, labelled ARCHIVE-RECONSTRUCTED (development
+archive, not a shipped legacy macro and not the paper). Source
+`paper_sources: [tc99m_uniform_cylinder]`
+(`inveon.phantoms.spect_phantoms.ARCHIVE_TC99M_UNIFORM_CYLINDER`), built by
+the legacy GPS code path (`Volume`/`Cylinder`, axis z, `halfz` = half-length;
+a unit test checks it against the interpreted block). Acquisition: 60 views
+× 45 s over 360° (heads orbit 6°/45 s, as the GateLab protocol), ROR 30,
+template head lines, `T99M_digitizersp20.mac` (126-154 keV),
+`atomic_deexcitation: legacy_off`.
+
+**Legacy reference.** `SPECT/T99M_1MGP10_30_uniformcylinder_200_smaller/1MGP10.proj.stat`
+and `SPECT/T99M_5MWB10_30_uniform_cylinder_200_smaller/5MWB10.proj.stat`:
+"Total events seen by Detector" 610 255 / 611 300 (1MGP10) and
+2 312 942 / 2 310 911 (5MWB10), 60 projections per detector; the `.proj`
+files (68 × 68 × 120, `<u4`) sum to the same totals. The per-projection
+counts are uneven: three to four plateaus per detector (1MGP10 about 8 700-9 300,
+10 500-11 400 and 13 700-14 100 counts per view; 5MWB10 about 30 500-31 500,
+35 700-36 500, 37 300-38 900 and 60 500-61 500), which a rotationally
+symmetric source on the rotation axis should not produce. The cause is not
+known (restarted runs with different settings are one possibility), so
+**only the totals are compared**.
+
+**Port run.** Full 60-view geometry, but 0.45 s per view instead of 45 s
+(27 s × 7.4 MBq ≈ 2.0e8 primaries per collimator; orbit speed rescaled so
+that each view keeps its 6° angle), one thread each, opengate 10.1.2,
+`validation/reports/spect_count_summary.py --slice-s 0.45`, seeds 20261221
+(1MGP10) and 20261222 (5MWB10), 1.998e8 expected primaries each
+(199 797 298 and 199 833 436 generated). Port head 0 is compared with legacy
+"Detector 1" (assumed correspondence; the totals of the two heads agree to
+1-2 % in both codes, so the assignment hardly matters).
+
+| Collimator | Head | Port final counts (primaries) | Port cps/MBq | Legacy cps/MBq (60 × 45 s, 7.4 MBq) | Port / legacy |
+|---|---|---|---|---|---|
+| 1MGP10 | 0 | 7 549 (1.998e8) | 37.78 ± 0.43 | 30.543 ± 0.039 | 1.237 ± 0.014 |
+| 1MGP10 | 1 | 7 421 | 37.14 ± 0.43 | 30.596 ± 0.039 | 1.214 ± 0.014 |
+| 1MGP10 | both | 14 970 | 74.92 ± 0.61 | 61.139 ± 0.055 | **1.226 ± 0.010** |
+| 5MWB10 | 0 | 24 934 (1.998e8) | 124.79 ± 0.79 | 115.763 ± 0.076 | 1.078 ± 0.007 |
+| 5MWB10 | 1 | 25 030 | 125.28 ± 0.79 | 115.661 ± 0.076 | 1.083 ± 0.007 |
+| 5MWB10 | both | 49 964 | 250.07 ± 1.12 | 231.424 ± 0.108 | **1.081 ± 0.005** |
+
+Errors are Poisson on both counts. Port pre-window singles
+(`Singles_spblurring`, both heads): 112.65 ± 0.75 (1MGP10) and
+347.5 ± 1.3 (5MWB10) cps/MBq; window acceptance 0.665 / 0.720.
+
+**Reading.** The port is **23 % (1MGP10) and 8 % (5MWB10) above** the
+legacy totals, many σ, larger than the 3-5 % found for the point-like
+sensitivity source (§1). This is a summary-count comparison of a
+reconstructed protocol: not an event-level equivalence test, not an
+experimental comparison, and nothing was tuned. Candidate causes, none
+tested: the unexplained legacy plateaus (the port's per-head rate lies
+inside the range spanned by the legacy plateaus for 1MGP10, about 26-42 cps/MBq
+per view-equivalent); an attenuating phantom or a different source in the
+legacy run (the in-air assumption); the Geant4 9.4 → 11 physics changes
+named in §1. Shortening the views from 45 s to 0.45 s changes only the
+statistics of the port (no dead time or pile-up is modelled and the source
+does not decay); the legacy run may have had count-rate effects.
+
+**Other content found.** The sibling directories without the `_smaller`
+suffix (`T99M_1MGP10_30_uniformcylinder_200/T99M_1MGP10_30_uniform_200.proj`,
+`T99M_5MWB10_30_uniform_cylinder_200/run_T99m_5MWB10_30_uniform_200.proj`)
+have no `.stat` and a different encoding: read as `<u4` every value is a
+multiple of 256; divided by 256 they total 658 640 / 658 862 and
+2 212 735 / 2 210 669 per head. Their source block is not documented (the
+suffix suggests the quoted r = 1.28 cm block is the "smaller" cylinder and
+these runs used another one). This decoding is a guess and these runs are
+not compared.

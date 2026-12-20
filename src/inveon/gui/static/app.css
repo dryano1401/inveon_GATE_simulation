@@ -114,6 +114,7 @@ main { padding: 1rem 1.25rem 2rem; max-width: 1500px; margin: 0 auto; }
 .tags { display: flex; gap: .3rem; flex-wrap: wrap; }
 .tag { font-size: .75rem; padding: .05rem .45rem; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .tag.paper-reconstructed { border-color: #7d5bd6; color: #7d5bd6; }
+.tag.archive-reconstructed { border-color: #7d5bd6; color: #7d5bd6; }
 .tag.smoke { border-color: var(--ok); color: var(--ok); }
 .tag.legacy { border-color: var(--warn-line); color: var(--warn-fg); background: var(--warn-bg); }
 .tag.blocked { border-color: var(--err); color: var(--err); }

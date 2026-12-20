@@ -37,7 +37,7 @@ specification is corrected (e.g. the readout running-sum rule, PET-3 / CT-5).
 | Item | Choice | Decision |
 |---|---|---|
 | Physics | one reference EM constructor per modality (PET `G4EmStandardPhysics_option4`; SPECT, CT `G4EmPenelopePhysics`), 1 mm cuts; no per-process model mixing as in GATE 6.1 | D-003 |
-| Atomic de-excitation | off by default (`legacy_off`), switchable to `on` | D-004 (provisional) |
+| Atomic de-excitation | off by default (`legacy_off`, GATE 6.1 behaviour), switchable to `on`; **`on` in the shipped low-energy SPECT configs** (I-125; I-123 with the 25-45 keV window), a documented deviation from the legacy physics for those protocols only | D-004, D-020 |
 | Geometry | as written, overlaps included; opengate's fatal overlap check disabled, overlaps asserted by tests | D-005 |
 | Clean geometry variants | not implemented | D-006 |
 | CT detector | one position-binned Silicon volume; `full` extent default (owner decision), `as_written` cluster extent in `as_shipped.yaml` | D-007 |

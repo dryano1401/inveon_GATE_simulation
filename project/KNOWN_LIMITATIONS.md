@@ -3,7 +3,13 @@
 1. **No legacy-equivalence or experimental validation.** The archive contains no
    usable legacy outputs and no measured data; legacy GATE cannot be run here.
 2. **Physics is not identical to legacy**: Geant4 11.4 reference EM lists replace
-   the per-process Geant4 9.4 model selection (specification SH-5).
+   the per-process Geant4 9.4 model selection (specification SH-5). In
+   addition, the shipped low-energy SPECT configurations (every I-125 combo,
+   and the I-123 combos with the 25-45 keV window `I123_digitizer_LO.mac`)
+   run with atomic de-excitation **on** (owner decision D-020), whereas GATE
+   6.1 ran without fluorescence; their results are therefore not legacy
+   physics. Set `physics.atomic_deexcitation: legacy_off` to reproduce it.
+   All other configurations keep `legacy_off` (D-004).
 3. **Legacy geometry anomalies are reproduced, not fixed** (findings F-*): PET
    lead backing outside its mother, light-guide overlaps, SPECT 5MWB10 vacuum
    carriers, overlapping analytic IQ phantoms, CT phantom vacuum boxes. The CT
@@ -44,7 +50,10 @@
    the original development spreadsheet shows that the published values are
    singles *before* the energy threshold and places 214 cps/MBq at ROR 25; on
    that basis the port is 3-5 % above the legacy GATE runs (see
-   `project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md`). PET remains unexplained. See
+   `project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md`). The archive-reconstructed
+   uniform cylinder (source in air by assumption) gives windowed totals
+   1.226 ± 0.010 (1MGP10) and 1.081 ± 0.005 (5MWB10) times the legacy
+   totals, not explained (same document, §6). PET remains unexplained. See
    `validation/reports/B1_pet_sensitivity.md`, `B2_spect_sensitivity.md`.
 10. **No GATE scatter flags** (`comptonPhantom`, `comptonCrystal`,
     `Rayleigh*`), no phantom-SD bookkeeping, no `sourceID`/`sourcePos*`:

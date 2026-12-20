@@ -52,6 +52,7 @@ from numpy.typing import NDArray
 from inveon.spect.legacy import MacroModel, SourceSpec, VolumeSpec
 
 __all__ = [
+    "ARCHIVE_TC99M_UNIFORM_CYLINDER",
     "PAPER_PHANTOMS",
     "PAPER_TC99M_SPHERE",
     "ForbidRegion",
@@ -77,6 +78,30 @@ PAPER_TC99M_SPHERE: dict[str, object] = {
     "energy_kev": 140.0,  # NEMA_NU_4_MOUSE.mac:59 (99mTc line used in the archive)
     "centre_mm": (0.0, 0.0, 0.0),
     "water_sphere_macro": "SPECT/mac/I125_sphere.mac:15-23",
+}
+
+
+#: Source reconstructed from the development archive (NOT a shipped legacy
+#: macro): the GPS block quoted in ``Result.zip``
+#: ``SPECT/T99M_UNIFORM_CYLINDER_SPECIFICATION.DOC`` ("Actual Macro"):
+#: ``setActivity 0.00020 Ci``, ``gps/particle gamma``, ``energytype Mono``,
+#: ``monoenergy 140 keV``, ``type Volume``, ``shape Cylinder``,
+#: ``radius 1.28 cm``, ``centre 0. 0. 0. cm``, ``halfz 2.54 cm``,
+#: ``angtype iso``. GPS semantics: cylinder axis along world z, ``halfz`` is
+#: the half-length, uniform in volume. The archive's inline comments read
+#: "radius 2.56cm" / "5.08cm height"; the *commands* (r 12.8 mm, half-z
+#: 25.4 mm) are used. The block attaches the source to no phantom, so it is
+#: in air (assumption: the run had no phantom either).
+ARCHIVE_TC99M_UNIFORM_CYLINDER: dict[str, object] = {
+    "label": "reconstructed from the development archive "
+    "(T99M_UNIFORM_CYLINDER_SPECIFICATION.DOC), not a shipped legacy macro; "
+    "in air (assumption)",
+    "activity_bq": 200e-6 * 3.7e10,  # setActivity 0.00020 Ci
+    "energy_kev": 140.0,  # monoenergy 140 keV
+    "shape": "Cylinder",
+    "radius_mm": 12.8,  # gps/radius 1.28 cm
+    "halfz_mm": 25.4,  # gps/halfz 2.54 cm
+    "centre_mm": (0.0, 0.0, 0.0),  # gps/centre 0. 0. 0. cm
 }
 
 

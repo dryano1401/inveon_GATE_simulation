@@ -6,7 +6,12 @@ import numpy as np
 import pytest
 from scipy import stats
 
-from inveon.phantoms.spect_phantoms import PAPER_TC99M_SPHERE, forbid_partition, locate
+from inveon.phantoms.spect_phantoms import (
+    ARCHIVE_TC99M_UNIFORM_CYLINDER,
+    PAPER_TC99M_SPHERE,
+    forbid_partition,
+    locate,
+)
 from inveon.spect.legacy import interpret
 from inveon.spect.sources import (
     add_sources,
@@ -180,3 +185,72 @@ def test_paper_tc99m_sphere_constants() -> None:
     assert d["radius_mm"] == 3.91
     # 250 uL sphere
     assert 4 / 3 * np.pi * d["radius_mm"] ** 3 == pytest.approx(250.0, rel=0.01)
+
+
+#: The GPS block quoted in the development archive
+#: (T99M_UNIFORM_CYLINDER_SPECIFICATION.DOC, "Actual Macro"), comments dropped.
+ARCHIVE_UNIFORM_CYLINDER_BLOCK = """\
+/gate/source/addSource T99M
+/gate/source/T99M/setActivity 0.00020 Ci
+/gate/source/T99M/gps/particle gamma
+/gate/source/T99M/gps/energytype Mono
+/gate/source/T99M/gps/monoenergy 140 keV
+/gate/source/T99M/gps/type Volume
+/gate/source/T99M/gps/shape Cylinder
+/gate/source/T99M/gps/radius 1.28 cm
+/gate/source/T99M/gps/centre 0. 0. 0. cm
+/gate/source/T99M/gps/halfz 2.54 cm
+/gate/source/T99M/gps/angtype iso
+"""
+
+
+def test_archive_uniform_cylinder_constants() -> None:
+    d = ARCHIVE_TC99M_UNIFORM_CYLINDER
+    assert "not a shipped legacy macro" in str(d["label"])
+    assert d["activity_bq"] == pytest.approx(7.4e6)
+    assert d["energy_kev"] == 140.0
+    assert (d["radius_mm"], d["halfz_mm"]) == (12.8, 25.4)
+    assert d["centre_mm"] == (0.0, 0.0, 0.0)
+
+
+def _gps_cylinder_source(sim, name):
+    src = sim.source_manager.get_source(name)
+    p = src.position
+    return (
+        p.type,
+        p.radius,
+        p.dz,
+        tuple(p.translation),
+        src.energy.type,
+        src.energy.mono,
+        src.direction.type,
+        src.activity,
+        src.particle,
+    )
+
+
+def test_archive_uniform_cylinder_matches_the_legacy_gps_block(tmp_path) -> None:
+    """The reconstructed source equals what the interpreter builds from the
+    quoted GPS block (same legacy GPS Volume/Cylinder semantics)."""
+    import opengate
+
+    mac = tmp_path / "T99M_uniform_cylinder.mac"
+    mac.write_text(ARCHIVE_UNIFORM_CYLINDER_BLOCK, encoding="latin-1")
+    key = "SPECT/mac/T99M_uniform_cylinder_archive.mac"
+    m = interpret(HEAD, key, user_files={key: mac})
+    sim_legacy = _sim()
+    (rec_legacy,) = add_sources(sim_legacy, m)
+    sim_archive = _sim()
+    (rec,) = add_sources(
+        sim_archive, interpret(HEAD), paper_sources=["tc99m_uniform_cylinder"]
+    )
+    assert "development archive" in rec.origin
+    assert rec.activity_bq == pytest.approx(rec_legacy.activity_bq)
+    (sub,) = rec.sub_sources
+    (sub_legacy,) = rec_legacy.sub_sources
+    got = _gps_cylinder_source(sim_archive, sub["name"])
+    want = _gps_cylinder_source(sim_legacy, sub_legacy["name"])
+    assert got == want
+    mm, keV = opengate.g4_units.mm, opengate.g4_units.keV
+    assert got[:3] == ("cylinder", 12.8 * mm, 25.4 * mm)
+    assert got[4:7] == ("mono", 140 * keV, "iso")

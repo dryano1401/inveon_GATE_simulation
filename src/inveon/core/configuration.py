@@ -396,7 +396,10 @@ def _parse_physics(d: Any, modality: str) -> PhysicsConfig:
                 cfg.physics_list,
             )
         except ValueError as exc:
-            raise ConfigError(f"physics: {exc}") from exc
+            hint = ""
+            if isinstance(cfg.atomic_deexcitation, bool):
+                hint = ' (YAML reads unquoted on/off as a boolean: write "on")'
+            raise ConfigError(f"physics: {exc}{hint}") from exc
     return cfg
 
 

@@ -157,10 +157,26 @@ PYTHONPATH=src python examples/spect/run_smoke.py out/smoke
 | `inveonSPECT_ror360.yaml` | **blocked**: `T99M_sphere.mac`, `T99M_digitizer.mac` missing (Q-FILES); also no `attachCrystalSD` (`inveonSPECT.mac:155` commented) |
 | `calibration_{1MGP10,5MWB10}_ror30_co57.yaml` | **blocked**: voxelised calibration macro missing (Q-FILES); the phantom orbits, heads fixed |
 | `combos/*.yaml` | 5 collimators × 14 source/phantom + digitizer combinations |
-| `paper/*.yaml` | **reconstructed from the paper, not legacy macros** |
+| `paper/paper_*.yaml` | **reconstructed from the paper, not legacy macros** |
+| `paper/uniform_cylinder_{1MGP10,5MWB10}_ror30.yaml` | **reconstructed from the development archive, not a shipped legacy macro** (§7a) |
 
 Blocked protocols load and validate. When run, they fail with
 `missing legacy input (Q-FILES): …`.
+
+**Atomic de-excitation (D-004, D-020).** The general default is
+`physics.atomic_deexcitation: legacy_off` (fluorescence, Auger and PIXE off,
+the GATE 6.1 / Geant4 9.4 behaviour). By owner decision D-020 the shipped
+low-energy SPECT configurations use `"on"` (quoted: unquoted `on` is a YAML
+boolean): every I-125 combination (`*_i125hist_i125dig`,
+`*_i125sphere_i125dig`) and every I-123 combination with the 25-45 keV window
+(`*_i123hist_i123lo`), 15 files in `combos/`. At 27-35 keV, I K-escape in
+NaI (K edge 33.2 keV) and W/Pb X-rays from the collimator and shielding
+change what the window records, so `on` is the physically complete choice
+there. This is a documented deviation from the as-written legacy physics for
+those protocols only; set `legacy_off` to reproduce the legacy run. Tc-99m,
+Co-57 and I-123 high-window configurations, and all `paper/` configs, stay
+`legacy_off`. `tests/unit/test_spect_deexcitation_configs.py` asserts the
+split; the measured effect is in `project/VALIDATION_RESULTS.md`.
 
 ## 7. Paper (Lee, Gregor, Osborne, Mol Imaging 2013;12(7):434-445)
 
@@ -178,6 +194,22 @@ Blocked protocols load and validate. When run, they fail with
 * The scatter-fraction config reads "~2 cm water sphere" as a diameter of 20 mm
   (assumption). The scatter fraction needs the GATE Compton flags, which are not
   produced (§9).
+
+## 7a. Development archive: uniform cylinder
+
+* `paper_sources: [tc99m_uniform_cylinder]` is the GPS source block quoted in
+  the development archive (`Result.zip`,
+  `SPECT/T99M_UNIFORM_CYLINDER_SPECIFICATION.DOC`): 99mTc 200 µCi = 7.4 MBq,
+  140 keV mono, isotropic, `Volume`/`Cylinder` r = 12.8 mm, half-z = 25.4 mm,
+  centred at the origin (axis along z, as GPS). It is built by the same GPS
+  code path as the legacy sources (`sources._set_position`; a unit test
+  compares it with the interpreted block). The block's inline comments say
+  "radius 2.56cm"; the command value is used.
+* The block attaches the source to no phantom, so the configs put it in air
+  (assumption). Acquisition: 60 views × 45 s over 360° (heads orbit 6°/45 s),
+  ROR 30, `T99M_digitizersp20.mac`.
+* Comparison with the legacy per-head totals:
+  `project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md` "Uniform cylinder".
 
 ## 8. Findings (legacy model, recorded and not changed)
 

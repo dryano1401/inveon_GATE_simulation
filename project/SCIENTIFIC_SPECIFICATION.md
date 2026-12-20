@@ -134,8 +134,10 @@ results: with fluorescence on, photo-absorption in W/Pb emits K X-rays
 photoelectric model emitted no fluorescence. The port exposes
 `physics.atomic_deexcitation` with values `legacy_off` (fluo, Auger, PIXE all
 off) and `on`. **Default `legacy_off`** to match the published model; this
-trades physical completeness for legacy consistency and is decision D-004
-awaiting owner confirmation.
+trades physical completeness for legacy consistency (decision D-004). By
+owner decision D-020 the shipped low-energy SPECT configurations (I-125, and
+I-123 with the 25-45 keV window) use `on`, a documented deviation from the
+legacy physics for those protocols only.
 
 SH-5 is classified *semantic change*. Its quantitative effect must be bounded
 by the sensitivity runs in `VALIDATION_PLAN.md` (V-PHY-*).
@@ -776,4 +778,4 @@ Rules:
 | Q-CT1 | **Closed** — default `full` (owner decision D-007, 2026-12-20); `as_written` in `configs/ct/as_shipped.yaml`. | — |
 | Q-CT2 | **Closed** — towards the detector (paper Fig. 5A, D-008); cone 11.0123° by default (owner decision D-017, 2026-12-20), 6.8° in `configs/ct/as_shipped.yaml`. | — |
 | Q-GEO | For the overlapping geometry (PET light guides/BACK, 5MWB10 carriers, analytic IQ phantoms): keep as-written as the default, or adopt clean variants? | D-006 |
-| Q-DEX | Atomic de-excitation: legacy-off (default) or on? | D-004 |
+| Q-DEX | **Answered** (2026-12-20, D-020) — `legacy_off` stays the general default; the shipped I-125 and I-123 low-window (25-45 keV) SPECT configurations use `on`. | D-004, D-020 |

@@ -37,8 +37,7 @@
     "Q-VER",
     "Q-REF",
     "Q-FILES",
-    "Q-GEO",
-    "Q-DEX"
+    "Q-GEO"
   ],
   "validation": {
     "L0": "pass",

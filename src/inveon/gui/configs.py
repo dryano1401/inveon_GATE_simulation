@@ -162,13 +162,21 @@ def classify(relpath: str, name: str, header: str, description: str) -> list[str
     parts = relpath.lower().replace("\\", "/").split("/")
     text = f"{header}\n{description}".lower()
     tags: list[str] = []
-    if "paper" in parts or parts[-1].startswith("paper") or "paper" in text[:200]:
+    if "archive-reconstructed" in text:
+        # reconstructed from the development archive (under paper/, not the paper)
+        tags.append("archive-reconstructed")
+    elif "paper" in parts or parts[-1].startswith("paper") or "paper" in text[:200]:
         tags.append("paper-reconstructed")
     if "smoke" in parts[-1] or "smoke test" in text:
         tags.append("smoke")
     if "combos" in parts:
         tags.append("combination")
-    derived = {"paper-reconstructed", "smoke", "combination"} & set(tags)
+    derived = {
+        "paper-reconstructed",
+        "archive-reconstructed",
+        "smoke",
+        "combination",
+    } & set(tags)
     if parts[-1].startswith("as_shipped") or (
         not derived
         and "not a legacy protocol" not in text
@@ -531,7 +539,9 @@ def form_schema(
             "select",
             phys["atomic_deexcitation"],
             options=list(ATOMIC_DEEXCITATION_MODES),
-            help="legacy_off: fluorescence, Auger and PIXE off (D-004 default); on: all on.",
+            help="legacy_off: fluorescence, Auger and PIXE off, as GATE 6.1 (D-004, general "
+            "default); on: all on. The shipped I-125 and I-123 25-45 keV window SPECT "
+            "configs use on (D-020); set legacy_off to reproduce the legacy physics.",
         )
     )
     if mod == "pet":
