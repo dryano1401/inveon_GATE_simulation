@@ -1,5 +1,6 @@
 # Lint and test on every push and pull request.
-# Note: these definitions have not been executed on GitHub yet.
+# Note: these definitions have not been executed on GitHub yet; the same
+# pytest/ruff commands were run locally (project/VALIDATION_RESULTS.md).
 name: tests
 
 on:
@@ -17,6 +18,7 @@ jobs:
   lint-and-unit:
     name: lint + unit tests (py${{ matrix.python-version }})
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -35,12 +37,31 @@ jobs:
         run: ruff check .
       - name: ruff format --check
         run: ruff format --check .
+      # Importing opengate_core downloads the Geant4 data (~1.9 GB) when the
+      # folder is missing, so the folder is located WITHOUT importing it
+      # (find_spec does not execute the package __init__); the cache is then
+      # restored before anything imports opengate.
+      - name: Locate Geant4 data folder
+        id: g4data
+        run: echo "dir=$(python -c 'import importlib.util, pathlib, sys; sys.stdout.write(str(pathlib.Path(importlib.util.find_spec("opengate_core").origin).parent / "geant4_data"))')" >> "$GITHUB_OUTPUT"
+      - name: Cache Geant4 data
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.g4data.outputs.dir }}
+          key: geant4-data-opengate-10.1.2
+      # Several unit tests import opengate (no Geant4 run), which needs the
+      # data folder to exist.
+      - name: Download Geant4 data (if not cached)
+        run: opengate_download_data
+        timeout-minutes: 30
       - name: pytest (no Geant4 run, no legacy archive)
         run: pytest -m "not geant4 and not legacy and not slow"
+        timeout-minutes: 20
 
   geant4-smoke:
     name: Geant4 smoke tests
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     needs: lint-and-unit
     steps:
       - uses: actions/checkout@v4
@@ -52,9 +73,13 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
+      # Importing opengate_core downloads the Geant4 data (~1.9 GB) when the
+      # folder is missing, so the folder is located WITHOUT importing it
+      # (find_spec does not execute the package __init__); the cache is then
+      # restored before anything imports opengate.
       - name: Locate Geant4 data folder
         id: g4data
-        run: echo "dir=$(python -c 'import opengate_core, sys; sys.stdout.write(str(opengate_core.get_g4_data_folder()))')" >> "$GITHUB_OUTPUT"
+        run: echo "dir=$(python -c 'import importlib.util, pathlib, sys; sys.stdout.write(str(pathlib.Path(importlib.util.find_spec("opengate_core").origin).parent / "geant4_data"))')" >> "$GITHUB_OUTPUT"
       - name: Cache Geant4 data
         uses: actions/cache@v4
         with:
@@ -62,5 +87,9 @@ jobs:
           key: geant4-data-opengate-10.1.2
       - name: Download Geant4 data (if not cached)
         run: opengate_download_data
-      - name: pytest (Geant4 smoke tests)
+        timeout-minutes: 30
+      # 49 tests at the time of writing; locally (4 cores, 1 thread per run)
+      # the slowest takes ~40 s. Legacy-marked tests skip (no archive on CI).
+      - name: pytest (Geant4 tests, not slow)
         run: pytest -m "geant4 and not slow"
+        timeout-minutes: 45

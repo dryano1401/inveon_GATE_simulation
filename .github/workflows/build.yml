@@ -24,6 +24,10 @@ jobs:
         run: twine check dist/*
       - name: Wheel ships the materials database
         run: python -m zipfile -l dist/*.whl | grep -q "inveon/data/materials/InveonMaterials.db"
+      - name: Wheel ships the CT spectrum table
+        run: python -m zipfile -l dist/*.whl | grep -q "inveon/data/spectra/inveon_ct_80kVp.csv"
+      - name: sdist ships the configurations
+        run: tar tzf dist/*.tar.gz | grep -q "/configs/ct/air_scan.yaml"
       - uses: actions/upload-artifact@v4
         with:
           name: dist
