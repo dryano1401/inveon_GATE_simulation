@@ -11,8 +11,9 @@ B1 found the port above the published GATE 6.1 sensitivity (Lee, Gregor,
 Osborne, *Mol Imaging* 2013;12(7):434-445: 9.1 ± 0.2 % at 250-750 keV,
 6.6 ± 0.3 % at 350-650 keV) with a back-to-back or Na-22 source in a 10 mm
 Plastic cube (10.6-10.8 % / 8.6-8.9 %), and a probe with a bare Na-22 ion in
-air in the v1.1 geometry gave 8.84 / 5.82 %
-(`project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md` §10). The owner then supplied an
+air in the v1.1 geometry gave 8.84 / 5.82 % with the v1.1 digitizer's 7 µs
+dead time (`project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md` §10; see
+"Reconciliation with the probe" below). The owner then supplied an
 older model package (`siemens_inveon_gate_model.zip`, not committed, owner
 decision pending) holding the fully expanded GATE cluster-split macros of the
 published Na-22 sensitivity run, 350-650 keV (`PET/mac/.Gate/run_NA22_sensitivity{,1,2}/`,
@@ -198,6 +199,48 @@ The remaining v1.1 vs archive difference (without bed 5.45 vs 4.64 %) is
 from the shields, light guides and the other v1.1 differences, not
 separated here. With `takeWinnerOfGoods` the archive + BED split gives
 20 837 prompts at 350-650 keV (5.629 %).
+
+## Reconciliation with the §10 probe
+
+The probe of `DEVELOPMENT_ARCHIVE_CROSSCHECK.md` §10 (v1.1 geometry, Na-22
+ion in air, 740 kBq, seed 20261240, 998 732 decays; 8.84 / 5.82 %
+takeWinnerOfGoods, 7.96 / 5.55 % keepIfAllAreGoods) was quoted as "no dead
+time" when compared with case (c) here (no dead time: 9.692 / 6.274 % and
+8.673 / 5.967 %). **Cause: the probe had the v1.1 dead time, 7 µs
+paralysable on `block`.** Its config (`run_manifest.json`) is
+`configs/pet/paper/sensitivity_250_750.yaml` with the phantom removed and
+the activity raised; that file sets no `dead_time_ns`, so the schema default
+7000 ns (`inveonDigitizer250750_simple.mac:20`) applied, and
+`pet_sensitivity_diagnostics.py analyse` re-processes with the same config.
+At 2e4 Bq (B1) this dead time is negligible; at 740 kBq it is not.
+
+Evidence (scratch script, the port's offline chain on the probe's own
+`hits.root`, blurring seed 20261240):
+
+| Probe hits, per decay % | 250-750 takeWinner | 250-750 keepIfAll | 350-650 takeWinner | 350-650 keepIfAll |
+|---|---|---|---|---|
+| dead time 7 µs (= probe as reported) | 8.837 (88 262 prompts, identical) | 7.959 | 5.822 | 5.552 |
+| dead time 3 µs | 9.306 | 8.353 | 6.060 | 5.770 |
+| no dead time | 9.669 ± 0.031 | 8.653 | 6.252 ± 0.025 | 5.947 |
+| B5 case (c), ten splits, no dead time | 9.692 ± 0.016 | 8.673 | 6.274 ± 0.013 | 5.967 |
+| B5 case (c), ten splits, 3 µs | 9.324 | 8.366 | 6.082 | 5.791 |
+
+The probe's prompt count is reproduced exactly with 7 µs; without dead time
+(and with 3 µs) the probe's hits agree with case (c) within ≈ 1σ in every
+cell. Ruled out as causes, with evidence: the Geant4 part (hits, adder and
+readout pulses per decay: 12.545 / 1.636 / 1.075 probe vs 12.464 / 1.631 /
+1.071 for v1.1 split 0); the diagnostic script's own readout
+(`_readout_at("head")` gives the same prompts as the port's `readout`, on
+both hit sets); the delay sorter (37 ns at 535 ns vs 10 ns at 500 ns: an
+independent sorter, prompts unchanged); bed, phantom, world, physics list,
+cuts and ion set-up (both: v1.1 geometry with `BED`, phantom `none`, 50 cm
+air world, option4, de-excitation off, 1 mm cuts, `ion 11 22` at 0 keV with
+lifetime 0 and decay enabled; positrons tracked 0.9025 vs 0.9027 per
+decay); the forced half-life (only in B5, 3.5e-9 effect); denominators
+(Geant4 events in both). **The B5 numbers stand; for "v1.1 geometry,
+archived source and digitizer (3 µs)" the value is 6.082 % (350-650,
+takeWinner) / 5.791 % (keepIfAll), case (c).** The §10 probe table has
+been relabelled as including the 7 µs dead time.
 
 ## Reading
 

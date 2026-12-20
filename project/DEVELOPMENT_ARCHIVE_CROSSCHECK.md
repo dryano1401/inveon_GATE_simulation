@@ -404,11 +404,15 @@ run.
 ### Probe (port, v1.1 geometry, source as archived)
 
 One run, not a reproduction of the archived macro: v1.1 geometry and v1.1
-digitizer, but the source as archived (opengate `ion 11 22` point source in
+digitizer **including its 7 µs paralysable block dead time**
+(`inveonDigitizer250750_simple.mac:19-22`, the schema default inherited
+from `configs/pet/paper/sensitivity_250_750.yaml`; delay 37 ns at 535 ns),
+but the source as archived (opengate `ion 11 22` point source in
 air, **no cube**, 740 kBq), 1.35 s = 998 732 decays, seed 20261240,
 opengate 10.1.2, code `3a82fcf`
 (`validation/reports/pet_sensitivity_diagnostics.py` machinery).
-Coincidences per decay, `takeWinnerOfGoods`:
+Coincidences per decay, `takeWinnerOfGoods`, 7 µs dead time (at 740 kBq it
+removes ≈ 9 % of the prompts at 250-750 keV, see the B5 reconciliation):
 
 | Readout level | 250-750 keV | 350-650 keV | ratio |
 |---|---|---|---|
@@ -425,8 +429,11 @@ value within the published error, and the 350-650 keV value moves from
 +2.3 % absolute to −0.8 % absolute. **The source model, not the detector
 model, was the main cause of B1.** The remaining 350-650 keV difference is
 not explained; the archived run used the early geometry (no lead backing,
-no shields, no light guides) and a 3 µs block dead time, none of which is
-in this probe. Next step: reproduce the archived macro itself (early
+no shields, no light guides) and a 3 µs block dead time instead of the
+probe's 7 µs; none of the early-geometry features is in this probe. *Correction
+(B5 reconciliation):* the probe numbers include the 7 µs dead time; without
+dead time the same hits give 9.67 % / 6.25 % (takeWinnerOfGoods), with 3 µs
+9.31 % / 6.06 %, in agreement with B5 case (c). Next step: reproduce the archived macro itself (early
 geometry, dead time, both windows) — done, see "Reproduction of the
 archived macro (B5)" below: the result is lower, not closer.
 
