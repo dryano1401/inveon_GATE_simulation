@@ -279,3 +279,84 @@ Consequences:
   explain both windows, and nothing in the archives shows that the
   published runs used `crystalblurring`. Recorded as an untested
   hypothesis; the published-run macros are still what is needed.
+
+## 8. `dual isotope.zip` — I-123 / I-125 dual-isotope study
+
+Supplied 2026-12-20, SHA-256
+`5c521dc92175156c34afd98fd65b747148571b13685eba720ee12839c2e962c2`.
+124 files, 280 MB. Not committed (manuscript drafts, reviewer
+correspondence, reconstructed images, a CT scan; section 4 applies).
+Content: drafts of the dual-isotope manuscript ("GATE Validation of
+Standard Dual Energy Corrections in Small Animal SPECT-CT", which cites the
+model paper), 51 legacy projection files (`.raw`, 68×68×(60 views × 2
+heads), 32-bit unsigned) for I-123, I-125 and mixed I-125/I-123 runs with
+1MGP10 and 5MWB10, in several energy windows (15-25, 25-45, 45-55,
+127-143, 143-175, 175-191 keV), four `.stat` count files, one
+`simulation_configuration.txt`, isotope line tables, two reconstructed
+volumes. **No GATE macros.**
+
+Documented legacy runs (1MGP10, ROR 30, 60 × 45 s, "200 micro-curie
+eppendorph I123", no phantom) and their totals:
+
+| Run | Window | Counts head 1 / head 2 | cps/MBq, both heads (7.4 MBq, 2700 s) |
+|---|---|---|---|
+| `output_1` | LO | 136 164 / 136 151 | 13.63 |
+| `output_2` | HI | 722 940 / 720 190 | 72.23 |
+| `output_4` (windows + plastic + carbon bed) | HI | 732 249 / 732 648 | 73.32 |
+| `I125_NOATTEN` (activity not documented) | 25-45 keV | 851 974 / 850 520 | 85.21 if 7.4 MBq |
+
+Legacy low/high ratio for I-123 without medium: 0.189.
+
+Port, shipped macros only (`validation/reports/spect_count_summary.py`,
+`configs/spect/combos/1MGP10_i123hist_i123{lo,hi}.yaml` and
+`1MGP10_i125hist_i125dig.yaml`, static heads, ≈ 2.0e8 primaries each,
+seeds 20261231-20261234, opengate 10.1.2, code `232e7eb`):
+
+| Configuration | De-excitation | Before window | Final | 
+|---|---|---|---|
+| I-123 hist, HI digitizer (147.87-170.13 keV, 7.9 %) | legacy_off | 289.6 ± 1.2 | 105.6 ± 0.7 |
+| I-123 hist, LO digitizer (25-45 keV, 14 % at 159 keV) | legacy_off | 286.4 ± 1.2 | 25.5 ± 0.4 |
+| I-123 hist, LO digitizer | on | 294.5 ± 1.2 | 31.2 ± 0.4 |
+| I-125 hist, I-125 digitizer (25-45 keV, 44 % at 27 keV) | on | 139.5 ± 0.8 | 97.4 ± 0.7 |
+
+cps/MBq, both heads. Port low/high ratio for I-123: 0.241 ± 0.004
+(`legacy_off`), 0.296 ± 0.004 (`on`).
+
+**This is not a like-for-like comparison and no conclusion is drawn from
+it.** The port is 46 % (HI) and 87 % (LO, `legacy_off`) above the legacy
+totals, far more than in sections 1 and 6, and the evidence is that the
+archived runs did not use the shipped source and digitizer macros:
+
+* the manuscript describes other settings than the shipped macros: I-123
+  lines 528 keV (1.1 %), 159 keV (48.4 %), 31 keV (9.3 %), 27.5 keV
+  (41.1 %) against the shipped `I123_hist.mac` (159 keV weight 0.83 of
+  ≈ 0.98); high window 148-170 keV with 11 % blurring (shipped 7.9 %); low
+  window 25-45 keV with 28 % blurring (shipped LO digitizer 14 % at
+  159 keV; `I125_digitizer.mac` carries the comment "changed from 28 to
+  44");
+* the manuscript uses ROR 25 for the MGP collimator, the configuration
+  file ROR 30;
+* "eppendorph" source: the shipped `I123_hist.mac` is a 3.91 mm water
+  sphere; an Eppendorf-tube source is not in the v1.1 archive.
+
+Relevant to decision D-020: the I-123 low-window count depends on the
+de-excitation setting by 23 % (31.2 vs 25.5), confirming the earlier
+low-statistics measurement. The legacy ratio (0.189) is below both port
+values, so this archive does not tell which setting is closer to legacy.
+
+What would make these data usable as a reference: the source and digitizer
+macros of the dual-isotope runs (in particular `output_1`/`output_2`).
+
+## 9. `v1.1.zip` — second copy of the release
+
+Supplied 2026-12-20, SHA-256
+`ccf44b48cd1d2326e98cf010ea2448c33b21c71639bba11f839c1d7b51437f71`.
+Contains `inveon_v1.1.zip` — byte-identical to the archive this migration
+was built from and that is committed under `legacy/` (SHA-256
+`51ccae99…5dfa`) — plus `inveon_v1.1b.zip`, its two members unpacked
+(`gate.zip`, `gate_no_executable.zip`) and the same `README.docx` three
+times. `gate.zip` unpacks to the same 143 files as the working tree, all
+hashes equal. `gate_no_executable.zip` (the "b" release) is the same tree
+without the 8 compiled utilities and 5 macOS resource-fork files, plus 8
+`.DS_Store` files; the 130 files in common are identical. **No macro
+differs; there is no additional digitizer information.**
