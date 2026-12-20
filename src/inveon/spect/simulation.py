@@ -102,6 +102,10 @@ class SPECTSimulation(BaseSimulation):
     """Inveon SPECT simulation (as-written legacy model)."""
 
     modality = "spect"
+    #: SH-7: the as-written geometry overlaps (F-SP1..3, 5MWB10); opengate's
+    #: init-time overlap check is fatal on overlaps, so it is off for runs.
+    #: The overlaps are asserted by run_overlap_check (T-OVERLAP).
+    OPENGATE_OVERLAP_CHECK = False
 
     def __init__(self, config: Any, **kw: Any) -> None:
         super().__init__(config, **kw)
@@ -151,10 +155,6 @@ class SPECTSimulation(BaseSimulation):
                     f"ROR rule T = {self.overrides.head_translation_mm} mm "
                     f"(ror_mm = {self.spect.ror_mm})"
                 )
-        # SH-7: the as-written geometry overlaps (F-SP1..3, 5MWB10); opengate's
-        # init-time overlap check is fatal on overlaps, so it is off for runs.
-        # The overlaps are checked once by run_overlap_check (T-OVERLAP).
-        self.sim.check_volumes_overlap = False
         self.volumes = build_volumes(
             self.sim, self.model, self.overrides, self.run_angles
         )

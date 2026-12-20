@@ -202,9 +202,20 @@ class TimingConfig:
 
 @dataclass(frozen=True)
 class GeometryConfig:
-    """Geometry variant; only ``as_written`` exists (D-005, D-006)."""
+    """Geometry variant; only ``as_written`` exists (D-005, D-006).
+
+    ``opengate_overlap_check`` switches opengate's own init-time overlap
+    check (``Simulation.check_volumes_overlap``). opengate treats any overlap
+    as fatal, so for the as-written legacy geometries (which overlap, D-005)
+    the modality simulations turn it off by default and assert the overlaps
+    with :func:`inveon.core.geometry.run_overlap_check` instead. ``None``
+    (default) means "modality default"
+    (:attr:`inveon.core.simulation.BaseSimulation.OPENGATE_OVERLAP_CHECK`);
+    ``true``/``false`` override it.
+    """
 
     mode: str = "as_written"
+    opengate_overlap_check: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -255,7 +266,10 @@ class SimulationConfig:
                 "physics_list": self.physics.physics_list,
             },
             "timing": {"intervals_s": [list(iv) for iv in self.timing.intervals_s]},
-            "geometry": {"mode": self.geometry.mode},
+            "geometry": {
+                "mode": self.geometry.mode,
+                "opengate_overlap_check": self.geometry.opengate_overlap_check,
+            },
             "provenance": [dataclasses.asdict(p) for p in self.provenance],
             self.modality: mc_dict,
             "_modality_section_validated": self.modality_validated,
@@ -436,7 +450,12 @@ def _parse_timing(d: Any) -> TimingConfig:
 
 
 def _parse_geometry(d: Any) -> GeometryConfig:
-    g = _check_keys(d or {}, "geometry", ("mode",))
+    g = _check_keys(d or {}, "geometry", ("mode", "opengate_overlap_check"))
+    check = g.get("opengate_overlap_check")
+    if check is not None and not isinstance(check, bool):
+        raise ConfigError(
+            f"geometry.opengate_overlap_check: expected true, false or null, got {check!r}"
+        )
     mode = g.get("mode", "as_written")
     if mode not in GEOMETRY_MODES:
         raise ConfigError(
@@ -447,7 +466,7 @@ def _parse_geometry(d: Any) -> GeometryConfig:
             "geometry.mode 'clean' is not implemented: clean geometry variants "
             "await owner approval (decision D-006, question Q-GEO). Use 'as_written'."
         )
-    return GeometryConfig(mode=mode)
+    return GeometryConfig(mode=mode, opengate_overlap_check=check)
 
 
 def _parse_provenance(d: Any, raw: Mapping[str, Any]) -> tuple[ProvenanceEntry, ...]:

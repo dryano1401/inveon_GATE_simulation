@@ -144,3 +144,76 @@ def test_input_file_records_and_manifest_writer(tmp_path: Path) -> None:
         "a": [1, 2],
         "b": "/x",
     }
+
+
+def test_opengate_overlap_check_default_and_override(
+    minimal_config_dict, tmp_path
+) -> None:
+    minimal_config_dict["output_dir"] = str(tmp_path / "o")
+    s = _NoGeometry(config_from_dict(minimal_config_dict))
+    assert s.opengate_overlap_check is True
+    assert s.build().check_volumes_overlap is True
+
+    class _AsWritten(_NoGeometry):
+        OPENGATE_OVERLAP_CHECK = False
+
+    assert (
+        _AsWritten(config_from_dict(minimal_config_dict)).build().check_volumes_overlap
+        is False
+    )
+    minimal_config_dict["geometry"]["opengate_overlap_check"] = True
+    cfg = config_from_dict(minimal_config_dict)
+    assert cfg.to_dict()["geometry"]["opengate_overlap_check"] is True
+    assert _AsWritten(cfg).build().check_volumes_overlap is True
+    minimal_config_dict["geometry"]["opengate_overlap_check"] = "no"
+    from inveon.core.configuration import ConfigError
+
+    with pytest.raises(ConfigError, match="opengate_overlap_check"):
+        config_from_dict(minimal_config_dict)
+
+
+def test_modalities_disable_fatal_overlap_check_by_default() -> None:
+    for m in ("pet", "spect", "ct"):
+        assert simulation_class_for(m).OPENGATE_OVERLAP_CHECK is False
+
+
+class _FakeSim:
+    """Stand-in for opengate.Simulation.run (no Geant4)."""
+
+    current_random_seed = None
+
+    def __init__(self, fail: bool = False) -> None:
+        self.fail = fail
+
+    def run(self, start_new_process: bool = False) -> None:
+        if self.fail:
+            raise RuntimeError("engine failed")
+
+
+def test_post_run_hook_merged_into_manifest(cfg, tmp_path) -> None:
+    class _Post(_NoGeometry):
+        def post_run(self):
+            return {"extra_block": {"n": 3}}
+
+    s = _Post(cfg, output_dir=tmp_path / "p")
+    s.build()
+    real = s.sim
+    real.run = _FakeSim().run  # type: ignore[method-assign]
+    res = s.run()
+    m = json.loads(res.manifest_path.read_text())
+    assert m["status"] == "completed" and m["extra_block"] == {"n": 3}
+    assert res.manifest["extra_block"] == {"n": 3}
+
+
+def test_post_run_failure_marks_manifest(cfg, tmp_path) -> None:
+    class _Broken(_NoGeometry):
+        def post_run(self):
+            raise ValueError("offline step failed")
+
+    s = _Broken(cfg, output_dir=tmp_path / "b")
+    s.build()
+    s.sim.run = _FakeSim().run  # type: ignore[method-assign]
+    with pytest.raises(ValueError, match="offline"):
+        s.run()
+    m = json.loads((tmp_path / "b" / "run_manifest.json").read_text())
+    assert m["status"] == "failed_postprocessing"

@@ -36,8 +36,7 @@ from typing import Any
 import numpy as np
 
 from inveon.core import units
-from inveon.core.manifest import MANIFEST_FILENAME, write_manifest
-from inveon.core.simulation import BaseSimulation, RunResult
+from inveon.core.simulation import BaseSimulation
 from inveon.phantoms.voxel_io import write_metaimage
 
 from .acquisition import expected_primaries, validate_acquisition
@@ -129,6 +128,10 @@ class CTSimulation(BaseSimulation):
     """Inveon CT (``CT/mac/inveonCT.mac``)."""
 
     modality = "ct"
+    #: The as-written tree contains the expected overlap F-CT3 (the image
+    #: protrudes from `Phantom`), which opengate's built-in check treats as
+    #: fatal; it is asserted by run_overlap_check (T-OVERLAP) instead.
+    OPENGATE_OVERLAP_CHECK = False
 
     def __init__(self, config, **kwargs: Any) -> None:  # type: ignore[no-untyped-def]
         if not isinstance(config.modality_config, CTConfig):
@@ -152,11 +155,6 @@ class CTSimulation(BaseSimulation):
                 ph.voxel, cache_dir=cache, protrusion_box_mm=ph.box_size_mm
             )
         self.volumes = build_ct_geometry(self.sim, self.ct, self.image)
-        # The as-written tree contains the expected overlap F-CT3 (the image
-        # protrudes from `Phantom`), which opengate's built-in check treats as
-        # fatal. The overlap check is run explicitly instead
-        # (inveon.core.geometry.run_overlap_check, T-OVERLAP).
-        self.sim.check_volumes_overlap = False
 
     def build_sources(self) -> None:
         self.source = add_xray_source(self.sim, self.ct.source)
@@ -199,28 +197,22 @@ class CTSimulation(BaseSimulation):
         return files
 
     # ------------------------------------------------------------ run
-    def run(
-        self, *, start_new_process: bool = False, dry_run: bool = False
-    ) -> RunResult:
-        result = super().run(start_new_process=start_new_process, dry_run=dry_run)
-        if dry_run:
-            return result
+    def post_run(self) -> dict[str, Any]:
+        """Offline digitizer and images; adds the CT blocks to the manifest."""
         self.postprocess()
-        content = dict(result.manifest)
-        content["outputs"] = self.outputs
-        content["digitizer"] = self.digitizer_stats
-        content["image_conversion"] = self.image.summary if self.image else None
-        content["model_notes"] = {
-            "detector_extent": self.ct.detector.extent,
-            "source_axis_sign": self.ct.source.axis_sign,
-            "dose_actor": "enabled, NOT validated (CT-7)"
-            if self.ct.dose.enabled
-            else "not ported (CT-7)",
-            "tomography": "not modelled (CT-6)",
+        return {
+            "outputs": self.outputs,
+            "digitizer": self.digitizer_stats,
+            "image_conversion": self.image.summary if self.image else None,
+            "model_notes": {
+                "detector_extent": self.ct.detector.extent,
+                "source_axis_sign": self.ct.source.axis_sign,
+                "dose_actor": "enabled, NOT validated (CT-7)"
+                if self.ct.dose.enabled
+                else "not ported (CT-7)",
+                "tomography": "not modelled (CT-6)",
+            },
         }
-        write_manifest(self.output_dir / MANIFEST_FILENAME, content)
-        result.manifest = content
-        return result
 
     def postprocess(self) -> dict[str, Any]:
         """Offline digitizer, singles ROOT, projections, toRaw adapter."""

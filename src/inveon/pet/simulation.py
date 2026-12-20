@@ -32,8 +32,7 @@ from pathlib import Path
 from typing import Any
 
 from inveon.core.configuration import ConfigError
-from inveon.core.manifest import MANIFEST_FILENAME, write_manifest
-from inveon.core.simulation import BaseSimulation, RunResult
+from inveon.core.simulation import BaseSimulation
 
 from . import constants as pc
 from .config import PETConfig, validate_pet_section
@@ -78,6 +77,9 @@ class PETSimulation(BaseSimulation):
     """
 
     modality = "pet"
+    #: Overlaps are expected as written (F-PET*) and asserted by
+    #: run_overlap_check; opengate's init-time check would be fatal.
+    OPENGATE_OVERLAP_CHECK = False
 
     def __init__(
         self, config, *, particle_override: str | None = None, **kw: Any
@@ -122,8 +124,6 @@ class PETSimulation(BaseSimulation):
         """PET-1 detector, then phantom and ``BED`` in the configured order."""
         from inveon.phantoms.pet_phantoms import build_pet_phantom
 
-        # overlaps are expected (as written) and checked by run_overlap_check
-        self.sim.check_volumes_overlap = False
         build_pet_detector(self.sim)
         ph = self.pet.phantom
         kw = {"legacy_dir": self.legacy_dir, "cache_dir": self.cache_dir}
@@ -214,26 +214,10 @@ class PETSimulation(BaseSimulation):
             hits.unlink()
         return res
 
-    def run(
-        self, *, start_new_process: bool = False, dry_run: bool = False
-    ) -> RunResult:
-        """Geant4 run (base class), then the offline chain; updates the manifest."""
-        result = super().run(start_new_process=start_new_process, dry_run=dry_run)
-        if dry_run:
-            return result
-        manifest_path = self.output_dir / MANIFEST_FILENAME
-        content = dict(result.manifest)
-        try:
-            self.pet_results = self.postprocess()
-        except BaseException:
-            content["status"] = "failed_postprocessing"
-            write_manifest(manifest_path, content)
-            raise
-        content["pet"] = self.pet_results
-        write_manifest(manifest_path, content)
-        return RunResult(
-            result.output_dir, manifest_path, content, result.seed, result.wall_time_s
-        )
+    def post_run(self) -> dict[str, Any]:
+        """Offline chain after the Geant4 run; adds the ``pet`` manifest block."""
+        self.pet_results = self.postprocess()
+        return {"pet": self.pet_results}
 
 
 SIMULATION_CLASS = PETSimulation

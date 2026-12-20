@@ -15,8 +15,18 @@ common part of a :class:`~inveon.core.configuration.SimulationConfig`:
 Subclasses implement the modality hooks :meth:`build_geometry`,
 :meth:`build_sources` and :meth:`build_digitizer`; they may override
 :meth:`expected_primaries` and :meth:`input_files` to complete the manifest.
-:meth:`run` is a template method (build → run → manifest); override it only
-to add post-processing and call ``super().run()``.
+:meth:`run` is a template method (build → Geant4 run → :meth:`post_run` →
+manifest). Offline post-processing goes into :meth:`post_run`, whose
+returned mapping is merged into the manifest, so the manifest is written
+once; a failing post-processing step writes ``status:
+"failed_postprocessing"`` and re-raises.
+
+opengate's init-time overlap check (``Simulation.check_volumes_overlap``)
+is fatal on any overlap. The as-written legacy geometries overlap (D-005),
+so a subclass sets :attr:`BaseSimulation.OPENGATE_OVERLAP_CHECK` to
+``False`` and asserts its overlaps with
+:func:`inveon.core.geometry.run_overlap_check`; the configuration key
+``geometry.opengate_overlap_check`` overrides the class default.
 
 Geant4 can be initialised only once per process. Pass
 ``start_new_process=True`` to :meth:`run` (opengate runs the engine in a
@@ -97,6 +107,9 @@ class BaseSimulation(abc.ABC):
 
     #: Modality handled by the subclass (``"pet"``, ``"spect"``, ``"ct"``).
     modality: ClassVar[str] = ""
+    #: Default of opengate's fatal init-time overlap check; overridden by
+    #: ``geometry.opengate_overlap_check`` in the configuration.
+    OPENGATE_OVERLAP_CHECK: ClassVar[bool] = True
 
     def __init__(
         self,
@@ -148,6 +161,21 @@ class BaseSimulation(abc.ABC):
         """
         return None
 
+    def post_run(self) -> dict[str, Any] | None:
+        """Offline post-processing after a successful Geant4 run.
+
+        Called by :meth:`run` (not in dry runs). The returned mapping is merged
+        into the manifest (top-level keys). The base implementation does
+        nothing.
+        """
+        return None
+
+    @property
+    def opengate_overlap_check(self) -> bool:
+        """Effective value of opengate's init-time overlap check."""
+        value = self.config.geometry.opengate_overlap_check
+        return self.OPENGATE_OVERLAP_CHECK if value is None else bool(value)
+
     def input_files(self) -> list[Path]:
         """Input data files whose SHA-256 goes into the manifest.
 
@@ -175,6 +203,7 @@ class BaseSimulation(abc.ABC):
             [a * units.s, b * units.s] for a, b in cfg.timing.intervals_s
         ]
         sim.output_dir = self.output_dir
+        sim.check_volumes_overlap = self.opengate_overlap_check
         log.info(
             "%s: world %s mm (%s), seed %d (%s), %d run(s), output %s",
             cfg.name,
@@ -285,6 +314,14 @@ class BaseSimulation(abc.ABC):
         used = content["seed"]["opengate_current_random_seed"]
         if used is not None and int(used) != self.seed:  # pragma: no cover - defensive
             raise RuntimeError(f"opengate used seed {used}, expected {self.seed}")
+        try:
+            extra = self.post_run()
+        except BaseException:
+            content["status"] = "failed_postprocessing"
+            write_manifest(manifest_path, content)
+            raise
+        if extra:
+            content.update(extra)
         write_manifest(manifest_path, content)
         return RunResult(self.output_dir, manifest_path, content, self.seed, wall)
 
