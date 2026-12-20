@@ -230,3 +230,52 @@ multiple of 256; divided by 256 they total 658 640 / 658 862 and
 suffix suggests the quoted r = 1.28 cm block is the "smaller" cylinder and
 these runs used another one). This decoding is a guess and these runs are
 not compared.
+
+## 7. `Roque.zip` — a later experiment built on the legacy model
+
+Supplied 2026-12-20, SHA-256
+`8cdb2b32c5e749ec70b70c34c1972313f679d501fb975c35b829528ba86d87b9`.
+16 files (41 kB): one self-contained GATE macro set `GATETEST/` (also as
+`GATETEST.tar.gz`), **no output data**. Not committed (same reasoning as
+section 4). Read only; nothing was executed.
+
+What it is: a PET run of 300 s in 0.1 s slices with a 22Na point source
+(310.69 kBq) inside a 15 mm Plastic box in a half-cylinder Plastic phantom
+(r 31.5 mm, 137 mm long), prepared for moving sources (the header calls it
+"MPTwoApproachingSources"; the motion macros reference volumes
+`plasticShaft` and `Na22_2` that are not defined in this set, and
+`volumePlacement2.mac` / `volumeVelocities2.mac` are not executed by
+`Sources2.mac`). Output: ASCII coincidences only.
+
+Compared with the shipped v1.1 model:
+
+| Item | `GATETEST` | Shipped v1.1 | Port |
+|---|---|---|---|
+| Scanner geometry (`Geometry.mac`) | identical to `PET/mac/inveonPET.mac` lines 18-204 apart from the material-database path and world visibility; no bed, no phantom include | — | implemented |
+| `GateMaterials.db` | byte-identical to `PET/data/GateMaterials.db` (after line endings) | — | implemented |
+| Physics | shipped `physics.mac` **plus** `/gate/physics/addPhysicsList QGSP_BERT_EMV` | process-by-process list only | not supported (reference list not mapped) |
+| Energy blurring | `crystalblurring`: resolution drawn uniformly in 0.15-0.35 per pulse, reference 511 keV, **QE 0.85** (GATE sets the pulse energy to 0 with probability 0.15) | `blurring` 0.146 at 511 keV | `crystalblurring` not implemented |
+| Energy window | 425-625 keV | 250-750 / 350-650 keV | configurable |
+| Coincidence window | 3.438 ns | 3.432 ns | configurable |
+| Multiples policy | `killAll` | not set (GATE default) | `killAll` not implemented |
+| Source | `e+` with `UserSpectrum` energy file (22Na β+ spectrum, 0-0.2155 MeV), `setType backtoback` on the same source, forced half-life 8.227e7 s, theta fixed at 90° | back-to-back or ion sources | `UserSpectrum` e+ source not implemented |
+| Engine / seed | MersenneTwister, `auto` | JamesRandom | n/a |
+
+Consequences:
+
+* It is independent confirmation that the shipped v1.1 PET geometry and
+  material file were the ones in use after publication.
+* It cannot be reproduced by the port today: `crystalblurring` with QE,
+  the `killAll` policy and the `UserSpectrum` positron source are GATE
+  features that the shipped v1.1 macros never use and that were therefore
+  not ported. Porting them is an extension of scope (decision for the
+  owner), not a missing piece of the v1.1 migration.
+* PET sensitivity (section 2): a crystal quantum-efficiency factor is the
+  kind of digitizer element that lowers coincidence sensitivity without
+  touching geometry. Arithmetic check against B1 only, no simulation: a QE
+  of 0.85 scales coincidences by 0.7225, giving 10.60 → 7.66 % (published
+  9.1 %) and 8.94 → 6.46 % (published 6.6 %). Matching each published
+  value separately needs QE ≈ 0.93 and ≈ 0.86, so one QE alone does not
+  explain both windows, and nothing in the archives shows that the
+  published runs used `crystalblurring`. Recorded as an untested
+  hypothesis; the published-run macros are still what is needed.
