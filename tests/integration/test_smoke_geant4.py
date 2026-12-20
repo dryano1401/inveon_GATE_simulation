@@ -7,11 +7,13 @@ be initialised only once per process.
 from __future__ import annotations
 
 import json
+from importlib import metadata
 
 import numpy as np
 import pytest
 
 from inveon.core import units
+from inveon.core.compat import hook_log_get, set_number_of_primaries
 from inveon.core.configuration import config_from_dict
 from inveon.core.g4inspect import STATE_KEY, record_state_hook
 from inveon.core.geometry import add_box, set_placements
@@ -51,7 +53,7 @@ class SmokeSimulation(BaseSimulation):
         src.energy.mono = 140 * units.keV
         src.position.type = "point"
         src.direction.type = "iso"
-        src.number_of_primaries = N_PRIMARIES
+        set_number_of_primaries(src, N_PRIMARIES)
 
     def build_digitizer(self) -> None:
         self.stats = self.sim.add_actor("SimulationStatisticsActor", "stats")
@@ -83,13 +85,19 @@ def test_smoke_run_writes_manifest(tmp_path) -> None:
     m = json.loads(res.manifest_path.read_text())
     assert m["status"] == "completed"
     assert m["seed"]["used"] == 987654 == m["seed"]["opengate_current_random_seed"]
-    assert m["opengate_expected_number_of_events"] == N_PRIMARIES
+    if metadata.version("opengate").startswith("10.0."):
+        # opengate 10.0.x: GateSourceManager.GetExpectedNumberOfEvents() returns
+        # 0 for every source (checked with n- and activity-based sources); the
+        # manifest records opengate's value as reported. 10.1.x computes it.
+        assert m["opengate_expected_number_of_events"] == 0
+    else:
+        assert m["opengate_expected_number_of_events"] == N_PRIMARIES
     assert m["expected_primaries_total"] == N_PRIMARIES
     assert m["wall_time_s"] > 0
     assert s.stats.counts.events == N_PRIMARIES
     assert s.stats.counts.runs == 1
 
-    state = s.sim.user_hook_log[STATE_KEY]
+    state = hook_log_get(s.sim, STATE_KEY)
     # materials built by Geant4 from InveonMaterials.db
     assert state["materials"]["world"]["material"] == "worldDefaultAir"
     assert state["materials"]["world"]["density_g_cm3"] == pytest.approx(
@@ -133,7 +141,7 @@ def test_penelope_deexcitation_on_and_region_cuts(tmp_path) -> None:
 
     s = _Spect(cfg, verbose_level="WARNING")
     s.run(start_new_process=True)
-    state = s.sim.user_hook_log[STATE_KEY]
+    state = hook_log_get(s.sim, STATE_KEY)
     assert s.sim.physics_manager.physics_list_name == "G4EmPenelopePhysics"
     assert state["em_parameters"] == {"fluo": True, "auger": True, "pixe": True}
     assert state["regions"]["waterbox_region"] == pytest.approx(

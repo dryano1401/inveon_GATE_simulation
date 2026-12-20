@@ -112,6 +112,10 @@ _XRAY_CLASS: type | None = None
 def _make_class() -> type:
     from opengate.sources.generic import GenericSource
 
+    from inveon.core.compat import source_has_separate_g4_source
+
+    separate_g4_source = source_has_separate_g4_source(GenericSource)
+
     class XRaySourceImpl(GenericSource):
         """GenericSource whose energy is drawn from an exact spectrum CDF."""
 
@@ -120,15 +124,26 @@ def _make_class() -> type:
             "cdf_probabilities": ([], {"doc": "CDF knots: cumulative probability"}),
         }
 
-        def initialize_g4_source(
-            self, g4_source: Any, run_timing_intervals: Any
-        ) -> None:
+        def _set_cdf(self, g4_source: Any) -> None:
             if len(self.cdf_energies_MeV) < 2:
                 raise ValueError("XRaySource: CDF knots not set")
             self.energy.is_cdf = True
             g4_source.SetEnergyCDF(list(map(float, self.cdf_energies_MeV)))
             g4_source.SetProbabilityCDF(list(map(float, self.cdf_probabilities)))
+
+        # opengate 10.1.x: a separate C++ source per thread is configured here
+        def initialize_g4_source(
+            self, g4_source: Any, run_timing_intervals: Any
+        ) -> None:
+            self._set_cdf(g4_source)
             super().initialize_g4_source(g4_source, run_timing_intervals)
+
+        # opengate 10.0.x: the Python source *is* the C++ GateGenericSource and
+        # initialize() forwards user_info to it (no initialize_g4_source)
+        def initialize(self, run_timing_intervals: Any) -> None:
+            if not separate_g4_source:
+                self._set_cdf(self)
+            super().initialize(run_timing_intervals)
 
     XRaySourceImpl.__name__ = "XRaySource"
     XRaySourceImpl.__qualname__ = "XRaySource"

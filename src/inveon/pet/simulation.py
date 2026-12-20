@@ -8,7 +8,9 @@ Native (Geant4/opengate) part:
 * sources PET-5 (:mod:`inveon.pet.sources`);
 * SH-5 physics, SH-6 random engine/seed and timing (core);
 * a ``DigitizerHitsCollectionActor`` on ``LSO`` (``hits.root``, tree
-  ``Hits``) and a ``SimulationStatisticsActor`` (``stats.txt``).
+  ``Hits``), a ``SimulationStatisticsActor`` (``stats.txt``) and the
+  per-run event counter of :mod:`inveon.core.run_events`
+  (``events_per_run.json``, manifest ``pet.events_per_run``).
 
 Offline part (after the Geant4 run, same process, deterministic given the
 seed): the PET-3 singles chain and the PET-4 sorters
@@ -32,6 +34,7 @@ from pathlib import Path
 from typing import Any
 
 from inveon.core.configuration import ConfigError
+from inveon.core.run_events import add_run_event_counter, read_run_events
 from inveon.core.simulation import BaseSimulation
 
 from . import constants as pc
@@ -156,6 +159,8 @@ class PETSimulation(BaseSimulation):
         hc.output_filename = HITS_FILE
         st = self.sim.add_actor("SimulationStatisticsActor", "Stats")
         st.output_filename = STATS_FILE
+        # per-run event counts on every opengate release (events_per_run.json)
+        add_run_event_counter(self.sim)
 
     def expected_primaries(self) -> list[float] | None:
         if not self.plans:
@@ -200,6 +205,7 @@ class PETSimulation(BaseSimulation):
             + (["finalCoinc"] if self.pet.coincidence.write_final_coinc else []),
             "hits_file": str(hits) if self.pet.output.keep_hits else None,
             "events_simulated": events,
+            "events_per_run": read_run_events(self.output_dir),
             "counts": out.stats,
             "conversions": self._conversions,
             "phantom": {

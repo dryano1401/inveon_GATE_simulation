@@ -22,7 +22,8 @@ Outputs in the output directory:
 |---|---|
 | `pet.root` | trees `Singles`, `Coincidences`, `delay` (+ `finalCoinc` with `coincidence.write_final_coinc: true`), string `metadata` (units, seed, window, policy) |
 | `hits.root` | raw LSO hits (opengate, tree `Hits`); removed with `output.keep_hits: false` |
-| `stats.txt`, `stats-run<i>.txt` | opengate statistics (events per run) |
+| `stats.txt`, `stats-run<i>.txt` | opengate statistics (merged; the per-run files are written by opengate 10.1.x only) |
+| `events_per_run.json` | Geant4 events of each run (all opengate releases, single-threaded runs; manifest `pet.events_per_run`) |
 | `run_manifest.json` | OUT-2 manifest + `pet` block (counts per stage, sorter counts, events, source plans, image conversions) |
 | `cache/` | converted voxel images / phase-space files (never committed) |
 

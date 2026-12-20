@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from inveon.core.compat import hook_log_get
 from inveon.core.configuration import load_config
 from inveon.core.geometry import run_overlap_check
 from inveon.core.transforms import Transform
@@ -46,7 +47,7 @@ def built(request, tmp_path_factory):
     s.sim.init_only = True
     s.sim.user_hook_after_init = spect_state_hook
     s.sim.run(start_new_process=True)
-    return col, s, s.sim.user_hook_log[SPECT_STATE_KEY]
+    return col, s, hook_log_get(s.sim, SPECT_STATE_KEY)
 
 
 def _strip(pv_name: str) -> str:

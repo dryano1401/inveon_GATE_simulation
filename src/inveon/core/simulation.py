@@ -48,6 +48,7 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 from . import units
+from .compat import check_opengate_version, normalise_source_intensity_per_thread
 from .configuration import SimulationConfig
 from .manifest import (
     MANIFEST_FILENAME,
@@ -129,6 +130,7 @@ class BaseSimulation(abc.ABC):
         )
         import opengate
 
+        check_opengate_version()
         self.sim = opengate.Simulation(name=self.config.name)
         self.sim.verbose_level = verbose_level
         self.output_dir: Path = Path(self.config.output_dir).resolve()
@@ -139,6 +141,7 @@ class BaseSimulation(abc.ABC):
         self.materials_db: Path | None = None
         self.physics: PhysicsSettings | None = None
         self._built = False
+        self._intensity_normalised = False
 
     # ------------------------------------------------------------- hooks
     @abc.abstractmethod
@@ -295,6 +298,10 @@ class BaseSimulation(abc.ABC):
             )
             write_manifest(manifest_path, content)
             return RunResult(self.output_dir, manifest_path, content, self.seed, 0.0)
+        if not self._intensity_normalised:
+            # opengate 10.0.x gives each thread the full activity
+            normalise_source_intensity_per_thread(self.sim)
+            self._intensity_normalised = True
         t0 = time.perf_counter()
         try:
             self.sim.run(start_new_process=start_new_process)

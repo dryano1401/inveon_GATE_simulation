@@ -38,6 +38,7 @@ import numpy as np
 from numpy.typing import ArrayLike
 
 from . import units
+from .compat import hook_log_get, hook_log_set, release_unstarted_image_solids
 from .materials import DEFAULT_MATERIAL
 from .transforms import Transform, legacy_rotation
 
@@ -506,11 +507,12 @@ def _overlap_check_hook(simulation_engine: Any, arg: dict[str, Any]) -> None:
                 skipped.append(f"{vol.name} (no placement)")
     finally:
         logger.remove(handler)
-    simulation_engine.user_hook_log["inveon_overlap_check"] = {
-        "checked": checked,
-        "skipped": skipped,
-        "messages": raw,
-    }
+    release_unstarted_image_solids(simulation_engine)
+    hook_log_set(
+        simulation_engine,
+        "inveon_overlap_check",
+        {"checked": checked, "skipped": skipped, "messages": raw},
+    )
 
 
 def run_overlap_check(
@@ -562,7 +564,7 @@ def run_overlap_check(
             sim.user_hook_after_init,
             sim.user_hook_after_init_arg,
         ) = saved
-    data = sim.user_hook_log["inveon_overlap_check"]
+    data = hook_log_get(sim, "inveon_overlap_check")
     report = OverlapReport(
         checked=dict(data["checked"]),
         overlaps=[parse_overlap_message(m) for m in data["messages"]],

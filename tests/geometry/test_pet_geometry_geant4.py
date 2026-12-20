@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from inveon.core.compat import hook_log_get
 from inveon.core.configuration import load_config
 from inveon.core.g4inspect import STATE_KEY, record_state_hook
 from inveon.core.geometry import run_overlap_check
@@ -40,7 +41,7 @@ def test_crystal_centres_equal_geant4(tmp_path) -> None:
     s.sim.init_only = True
     s.sim.user_hook_after_init = record_state_hook
     s.sim.run(start_new_process=True)
-    state = s.sim.user_hook_log[STATE_KEY]
+    state = hook_log_get(s.sim, STATE_KEY)
     (cyl,) = _placements(state, "cylindricalPET")
     heads = _placements(state, "head")
     blocks = _placements(state, "block")

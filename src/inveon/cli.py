@@ -64,7 +64,9 @@ def _cmd_info(args: argparse.Namespace) -> int:
         print(
             f"git commit       {git['commit']}{' (dirty)' if git.get('dirty') else ''}"
         )
-    print(f"opengate         {info['opengate']}")
+    tested = "" if info["opengate_is_tested_version"] else " (NOT a tested release)"
+    print(f"opengate         {info['opengate']}{tested}")
+    print(f"tested opengate  {', '.join(info['opengate_tested_versions'])}")
     print(f"opengate-core    {info['opengate_core']}")
     print(f"Geant4           {info['geant4']}")
     print(f"Python           {info['python']}")

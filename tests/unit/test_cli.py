@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from importlib import metadata
 from pathlib import Path
 
 import numpy as np
@@ -12,6 +13,9 @@ import pytest
 import yaml
 
 from inveon.cli import EXIT_NOT_IMPLEMENTED, EXIT_OK, EXIT_USAGE, main
+from inveon.core.compat import TESTED_OPENGATE_VERSIONS
+
+# EXIT_NOT_IMPLEMENTED, EXIT_OK, EXIT_USAGE, main
 from inveon.phantoms.voxel_io import write_gate_ascii_image
 
 
@@ -37,10 +41,15 @@ def test_console_script_help() -> None:
 def test_info(capsys) -> None:
     assert main(["info"]) == EXIT_OK
     out = capsys.readouterr().out
-    assert "opengate         10.1.2" in out and "InveonMaterials.db" in out
+    installed = metadata.version("opengate")
+    assert installed in TESTED_OPENGATE_VERSIONS
+    assert f"opengate         {installed}\n" in out and "InveonMaterials.db" in out
+    assert "tested opengate  " + ", ".join(TESTED_OPENGATE_VERSIONS) in out
     assert main(["info", "--json"]) == EXIT_OK
     info = json.loads(capsys.readouterr().out)
-    assert info["opengate"] == "10.1.2"
+    assert info["opengate"] == installed
+    assert info["opengate_core"] == metadata.version("opengate-core")
+    assert info["opengate_is_tested_version"] is True
 
 
 def test_validate_config(

@@ -2,7 +2,8 @@
 
 Every run writes ``run_manifest.json`` in its output directory with: package
 version, git commit (if the package runs from a git checkout), opengate,
-opengate-core and Geant4 versions, the full resolved configuration, the seed
+opengate-core and Geant4 versions (and whether this opengate release is one
+of :data:`inveon.core.compat.TESTED_OPENGATE_VERSIONS`), the full resolved configuration, the seed
 (requested and used), expected primaries, wall time, command line and the
 SHA-256 of every input data file.
 """
@@ -20,6 +21,8 @@ from collections.abc import Iterable, Mapping
 from importlib import metadata
 from pathlib import Path
 from typing import Any
+
+from .compat import TESTED_OPENGATE_VERSIONS
 
 __all__ = [
     "MANIFEST_FILENAME",
@@ -133,6 +136,9 @@ def environment_info() -> dict[str, Any]:
         "git": git_info(),
         "opengate": _dist_version("opengate"),
         "opengate_core": _dist_version("opengate-core"),
+        "opengate_tested_versions": list(TESTED_OPENGATE_VERSIONS),
+        "opengate_is_tested_version": _dist_version("opengate")
+        in TESTED_OPENGATE_VERSIONS,
         "geant4": geant4_version(),
         "numpy": _dist_version("numpy"),
         "itk": _dist_version("itk"),

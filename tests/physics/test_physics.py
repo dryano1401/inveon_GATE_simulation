@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from inveon.core import units
+from inveon.core.compat import find_region
 from inveon.core.physics import configure_physics, physics_settings
 
 
@@ -63,7 +64,7 @@ def test_configure_physics_sets_opengate_attributes() -> None:
     )
     for p in ("gamma", "electron", "positron"):
         assert pm.global_production_cuts[p] == pytest.approx(1.0 * units.mm)
-    region = pm.find_region("SPECThead")
+    region = find_region(pm, "SPECThead")
     assert region is not None
     assert region.production_cuts["gamma"] == pytest.approx(1.0 * units.mm)
     assert region.production_cuts["electron"] == pytest.approx(10.0 * units.mm)

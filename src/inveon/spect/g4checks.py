@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from inveon.core.compat import hook_log_get, hook_log_set
 from inveon.core.g4inspect import STATE_KEY, record_state_hook
 
 __all__ = ["SPECT_STATE_KEY", "spect_state_hook"]
@@ -21,7 +22,7 @@ SPECT_STATE_KEY = "inveon_spect_state"
 
 def spect_state_hook(simulation_engine: Any, arg: Any = None) -> None:
     record_state_hook(simulation_engine, arg)
-    state = dict(simulation_engine.user_hook_log[STATE_KEY])
+    state = dict(hook_log_get(simulation_engine, STATE_KEY))
     daughters: dict[str, list[str]] = {}
     solids: dict[str, str] = {}
     for vol in simulation_engine.simulation.volume_manager.volumes.values():
@@ -36,4 +37,4 @@ def spect_state_hook(simulation_engine: Any, arg: Any = None) -> None:
         solids[name] = str(solid.GetEntityType()) if solid is not None else "?"
     state["daughters"] = daughters
     state["solids"] = solids
-    simulation_engine.user_hook_log[SPECT_STATE_KEY] = state
+    hook_log_set(simulation_engine, SPECT_STATE_KEY, state)

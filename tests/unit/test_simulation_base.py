@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+from importlib import metadata
 from pathlib import Path
 
 import pytest
 
 from inveon.core import units
+from inveon.core.compat import BUNDLED_GEANT4, TESTED_OPENGATE_VERSIONS
 from inveon.core.configuration import config_from_dict
 from inveon.core.manifest import file_sha256, input_file_records, write_manifest
 from inveon.core.simulation import BaseSimulation, draw_seed, simulation_class_for
@@ -78,8 +80,11 @@ def test_dry_run_manifest_content(cfg, tmp_path) -> None:
     assert res.manifest_path == (tmp_path / "o2" / "run_manifest.json").resolve()
     assert m["status"] == "built"
     assert m["manifest_schema_version"] == 1
-    assert m["environment"]["opengate"] == "10.1.2"
-    assert m["environment"]["geant4"].startswith("geant4-11-04")
+    og = metadata.version("opengate")
+    assert m["environment"]["opengate"] == og
+    assert og in TESTED_OPENGATE_VERSIONS
+    assert m["environment"]["opengate_is_tested_version"] is True
+    assert m["environment"]["geant4"].startswith(BUNDLED_GEANT4[og])
     assert m["environment"]["package"]["name"] == "inveon-opengate"
     assert m["config"]["name"] == "unit_test"
     assert m["run_timing_intervals_s"][0] == [0.0, 1.0]

@@ -204,7 +204,12 @@ def test_v_pet_decay(tmp_path) -> None:
     _, res = _run(cfg, 77, particle_override="geantino")
     from inveon.pet.simulation import read_stats_events
 
-    got = [read_stats_events(out / f"stats-run{i}.txt") for i in range(3)]
+    got = res.manifest["pet"]["events_per_run"]
+    assert got is not None and len(got) == 3
+    # opengate 10.1.x also writes per-run statistics files: same numbers
+    per_run_files = [out / f"stats-run{i}.txt" for i in range(3)]
+    if all(p.is_file() for p in per_run_files):
+        assert [read_stats_events(p) for p in per_run_files] == got
     exp = res.manifest["expected_primaries_per_run"]
     lam = math.log(2) / 6586.0
     for (a, b), e in zip(iv, exp, strict=True):

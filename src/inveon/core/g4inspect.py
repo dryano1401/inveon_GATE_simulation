@@ -1,7 +1,9 @@
 """Read back what Geant4 actually built, for tests and diagnostics.
 
 :func:`record_state_hook` is an opengate ``user_hook_after_init`` that stores
-in ``simulation_engine.user_hook_log["inveon_g4_state"]``:
+in ``simulation_engine.user_hook_log`` under ``"inveon_g4_state"`` (through
+:func:`inveon.core.compat.hook_log_set`, which handles the list-type log of
+opengate 10.0.x):
 
 * ``em_parameters``: ``G4EmParameters`` ``Fluo``, ``Auger``, ``Pixe`` after
   initialisation (i.e. after the physics constructors ran),
@@ -19,12 +21,14 @@ subprocess (``start_new_process=True``). Usage::
 
     sim.user_hook_after_init = record_state_hook
     sim.run(start_new_process=True)
-    state = sim.user_hook_log["inveon_g4_state"]
+    state = hook_log_get(sim, "inveon_g4_state")  # inveon.core.compat
 """
 
 from __future__ import annotations
 
 from typing import Any
+
+from .compat import hook_log_set
 
 __all__ = ["STATE_KEY", "record_state_hook"]
 
@@ -95,4 +99,4 @@ def record_state_hook(simulation_engine: Any, arg: Any = None) -> None:
             )
         if rows:
             state["placements"][vol.name] = rows
-    simulation_engine.user_hook_log[STATE_KEY] = state
+    hook_log_set(simulation_engine, STATE_KEY, state)
