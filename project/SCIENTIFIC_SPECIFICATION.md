@@ -739,11 +739,11 @@ Rules:
 
 | ID | Question | Blocks |
 |---|---|---|
-| Q-VER | Which GATE and Geant4 releases produced the published results (6.1/9.4 or 6.2/9.5)? | provenance; de-excitation default |
+| Q-VER | **Closed** — GATE 6.1 per the paper (`PAPER_CROSSCHECK.md`). | — |
 | Q-REF | Can any legacy outputs (ROOT/ASCII singles, projections, sinograms, count rates, the Molecular Imaging 2013 numbers) be supplied? | all legacy-equivalence validation |
 | Q-FILES | Are `voxelized_calibration*.mac`, `T99M_sphere.mac`, `T99M_digitizer.mac` and the mouse voxel phantom available? | SP-8 |
 | Q-LIC | Under what licence may the original macros/data and this port be redistributed? | LICENSE, publishing |
 | Q-CT1 | Is the mm/cm cluster size in the CT detector intentional? | CT-1 default |
-| Q-CT2 | Which way did the CT cone point in the validated runs? | CT-2 default |
+| Q-CT2 | **Closed** — towards the detector (paper Fig. 5A). Still open: 6.8° (macro) or 11° (paper) cone. | CT-2 default angle |
 | Q-GEO | For the overlapping geometry (PET light guides/BACK, 5MWB10 carriers, analytic IQ phantoms): keep as-written as the default, or adopt clean variants? | D-006 |
 | Q-DEX | Atomic de-excitation: legacy-off (default) or on? | D-004 |

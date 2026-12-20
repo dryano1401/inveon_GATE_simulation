@@ -55,6 +55,18 @@ to make a test pass.
 | V-PHY-* | Sensitivity of key observables to physics list and de-excitation switch | reported, not pass/fail |
 | V-MM | Common-object position consistency across modalities | 1 mm |
 
+## L3p — comparison with published values
+
+Added after the owner supplied the paper. Paper-protocol configs are run at
+feasible statistics and the result is reported beside the published GATE 6.1
+and empirical values (`PAPER_CROSSCHECK.md`). Reported, not gated (D-016).
+
+| ID | Quantity |
+|---|---|
+| P-PET-SENS | PET centre-point sensitivity, 250–750 and 350–650 keV |
+| P-SPECT-SENS | SPECT Tc-99m sphere sensitivity, 1MGP10 and 5MWB10 at ROR 30 |
+| P-SPECT-ERES | SPECT energy resolution |
+
 ## L3/L4
 Not executable. The comparison harness (`inveon.analysis.compare`) is written
 so that legacy ROOT/ASCII outputs can be dropped in later; until then every
