@@ -169,7 +169,7 @@ def classify(relpath: str, name: str, header: str, description: str) -> list[str
     if "combos" in parts:
         tags.append("combination")
     derived = {"paper-reconstructed", "smoke", "combination"} & set(tags)
-    if (
+    if parts[-1].startswith("as_shipped") or (
         not derived
         and "not a legacy protocol" not in text
         and ("as written" in text or "as-written" in text or "legacy protocol" in text)
@@ -590,7 +590,7 @@ def _pet_fields(res: Mapping[str, Any]) -> list[dict[str, Any]]:
             "select",
             pet["coincidence"]["multiples_policy"],
             options=["keepIfAllAreGoods", "takeWinnerOfGoods"],
-            help="Legacy macros use keepIfAllAreGoods; the paper used takeWinnerOfGoods.",
+            help="Default takeWinnerOfGoods (paper, D-018); the shipped macro used keepIfAllAreGoods.",
         ),
     ]
     for i, s in enumerate(pet["sources"]):
@@ -762,7 +762,7 @@ def _ct_fields(res: Mapping[str, Any]) -> list[dict[str, Any]]:
             ct["source"]["theta_deg"][1],
             unit="deg",
             minimum=0,
-            help="Shipped macro 6.8 deg; the paper states 11 deg.",
+            help="Default 11.0123 deg (paper, D-017); the shipped macro used 6.8 deg.",
         ),
         _field(
             "ct.source.axis_sign",

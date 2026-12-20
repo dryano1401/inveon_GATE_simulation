@@ -53,8 +53,8 @@ def test_tags_and_legacy_flags(catalogue: gcfg.ProtocolCatalogue) -> None:
         "paper-reconstructed"
         in _by_rel(catalogue, "pet/paper/sensitivity_350_650.yaml").tags
     )
-    assert "paper-reconstructed" in _by_rel(catalogue, "ct/paper.yaml").tags
-    assert "as-shipped" in _by_rel(catalogue, "ct/default.yaml").tags
+    assert "as-shipped" in _by_rel(catalogue, "ct/as_shipped.yaml").tags
+    assert "as-shipped" in _by_rel(catalogue, "pet/as_shipped.yaml").tags
     assert (
         "combination"
         in _by_rel(catalogue, "spect/combos/1MGP10_co57point_co57dig.yaml").tags
@@ -95,7 +95,7 @@ def test_ct_schema_fields(catalogue: gcfg.ProtocolCatalogue) -> None:
     d = gcfg.protocol_detail(_by_rel(catalogue, "ct/air_scan.yaml"))
     f = {x["id"]: x for x in d["fields"]}
     assert f["ct.detector.extent"]["options"] == ["as_written", "full"]
-    assert f["ct.source.theta_deg.1"]["default"] == pytest.approx(6.8)
+    assert f["ct.source.theta_deg.1"]["default"] == pytest.approx(11.0123)
     assert f["ct.source.axis_sign"]["options"] == [1, -1]
     assert f["ct.detector.variant"]["readonly"]
     assert {"timing.start_s", "timing.stop_s", "timing.slice_s"} <= set(f)
@@ -112,7 +112,7 @@ def test_override_round_trip_pet(
         info,
         overrides={
             "pet.digitizer.energy_window_keV.0": "350",
-            "pet.coincidence.multiples_policy": "takeWinnerOfGoods",
+            "pet.coincidence.multiples_policy": "keepIfAllAreGoods",
             "seed": "auto",
             "number_of_threads": "1",  # equal to the default: not a change
         },
@@ -122,7 +122,7 @@ def test_override_round_trip_pet(
     assert r.ok, r.errors
     cfg = load_config(out)
     assert cfg.modality_config.digitizer.energy_window_keV == (350.0, 750.0)
-    assert cfg.modality_config.coincidence.multiples_policy == "takeWinnerOfGoods"
+    assert cfg.modality_config.coincidence.multiples_policy == "keepIfAllAreGoods"
     assert cfg.seed == "auto"
     assert cfg.output_dir == str(tmp_path / "out")
     paths = {m["path"] for m in r.modified}
