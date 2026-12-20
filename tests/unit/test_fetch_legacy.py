@@ -100,3 +100,55 @@ def test_rejects_symlinks(tmp_path: Path) -> None:
 def test_main_reports_error(tmp_path: Path, capsys) -> None:
     assert fl.main([str(tmp_path / "missing.zip"), "--dest", str(tmp_path / "l")]) == 1
     assert "not found" in capsys.readouterr().err
+
+
+def test_default_archive_is_the_committed_original() -> None:
+    """legacy/siemens_inveon_gate_model_v1.1.zip is byte-identical to the original."""
+    assert fl.DEFAULT_ARCHIVE == ROOT / "legacy" / "siemens_inveon_gate_model_v1.1.zip"
+    assert fl.DEFAULT_ARCHIVE.is_file()
+    assert fl.sha256_of_file(fl.DEFAULT_ARCHIVE) == fl.OUTER_SHA256
+    inner = fl.read_inner_zip(fl.DEFAULT_ARCHIVE)
+    assert _sha(inner) == fl.INNER_SHA256
+    with zipfile.ZipFile(io.BytesIO(inner)) as z:  # every member is safe to extract
+        names = [i.filename for i in z.infolist()]
+    assert names and all(n.startswith("inveon/") for n in names)
+    for n in names:
+        fl.safe_member_path(n)
+
+
+def test_macosx_entries_skipped_and_native_paths(tmp_path: Path) -> None:
+    inner = _zip_bytes(
+        {
+            "inveon/SPECT/mac/a.mac": b"x\r\n",
+            "__MACOSX/inveon/SPECT/mac/._a.mac": b"fork",
+            "inveon/__MACOSX/._b": b"fork",
+        }
+    )
+    written = fl.extract_safely(inner, tmp_path / "d")
+    assert written == [
+        (tmp_path / "d" / "inveon" / "SPECT" / "mac" / "a.mac").resolve()
+    ]
+    assert written[0].read_bytes() == b"x\r\n"  # bytes unchanged (binary write)
+    assert not (tmp_path / "d" / "__MACOSX").exists()
+
+
+def test_reextraction_replaces_read_only_files(tmp_path: Path) -> None:
+    """Second run over read-only files (as left by the first run) works,
+    including on Windows where read-only files cannot be opened for writing."""
+    d = tmp_path / "d"
+    fl.extract_safely(_zip_bytes({"inveon/a.txt": b"1"}), d)
+    fl.extract_safely(_zip_bytes({"inveon/a.txt": b"2"}), d)
+    assert (d / "inveon" / "a.txt").read_bytes() == b"2"
+
+
+def test_main_defaults_to_committed_archive(monkeypatch, tmp_path: Path) -> None:
+    seen = {}
+
+    def fake(archive, dest):
+        seen["archive"] = archive
+        (dest / "inveon").mkdir(parents=True)
+        return (dest / "inveon").resolve()
+
+    monkeypatch.setattr(fl, "fetch_legacy", fake)
+    assert fl.main(["--dest", str(tmp_path)]) == 0
+    assert seen["archive"] == fl.DEFAULT_ARCHIVE

@@ -1,0 +1,10 @@
+# The original legacy archive is committed byte-identical: never apply
+# end-of-line conversion or textual diffs to it.
+legacy/siemens_inveon_gate_model_v1.1.zip binary
+*.zip binary
+# Packaged data files are checksum-verified at load time
+# (inveon.ct.spectrum.SPECTRUM_SHA256, manifest SHA-256 records): keep their
+# bytes identical on every platform (Git for Windows converts LF to CRLF by
+# default, core.autocrlf=true).
+src/inveon/data/** -text
+*.db -text

@@ -1,27 +1,31 @@
 #!/usr/bin/env python3
-"""Extract the user's own copy of the legacy Inveon GATE archive into ``legacy/``.
+"""Extract the original legacy Inveon GATE archive into ``legacy/inveon/``.
 
-The legacy archive (``siemens_inveon_gate_model_v1.1.zip``) is **not**
-distributed with this repository (no licence, decision D-010) and is never
-downloaded. Obtain it yourself, then run::
+The original archive ``siemens_inveon_gate_model_v1.1.zip`` is committed
+unchanged in ``legacy/`` (owner approval, decision D-019; see
+``legacy/README.md``). Nothing is downloaded. Run, from any directory::
 
-    python -I tools/fetch_legacy.py /path/to/siemens_inveon_gate_model_v1.1.zip
+    python -I tools/fetch_legacy.py            # the in-repository zip
+    python -I tools/fetch_legacy.py OTHER.zip  # an explicit copy
 
 The script
 
 1. verifies the SHA-256 of the outer zip
    (``51ccae99...685dfa``, see ``project/INVENTORY.md``),
 2. reads the nested ``gate.zip`` from it (ignoring ``__MACOSX`` resource
-   forks) and verifies its SHA-256 (``43c7bc57...cd38c0``),
-3. extracts ``gate.zip`` into ``<repo>/legacy/`` (git-ignored), rejecting
-   absolute paths, ``..`` components, symbolic links and archives larger
-   than a size limit,
-4. prints the directory to export as ``INVEON_LEGACY_DIR``
-   (``<repo>/legacy/inveon``).
+   forks and other members) and verifies its SHA-256 (``43c7bc57...cd38c0``),
+3. extracts ``gate.zip`` into ``<repo>/legacy/`` (extracted files are
+   git-ignored), rejecting absolute paths, drive letters, backslashes,
+   ``..`` components, symbolic links, ``__MACOSX`` entries and archives
+   larger than a size limit; member names (always ``/``-separated in a zip)
+   are mapped to native paths, so the same code runs on Windows,
+4. prints the resulting directory, ``<repo>/legacy/inveon``. The package
+   finds it automatically when ``INVEON_LEGACY_DIR`` is not set
+   (:func:`inveon.core.legacy.find_legacy_dir`).
 
-Extracted files are made read-only. Run with ``python -I`` (isolated mode)
-as for any tool handling untrusted archives. Nothing from the archive is
-executed.
+Extracted files are made read-only (re-running the script replaces them).
+Run with ``python -I`` (isolated mode) as for any tool handling archives.
+Nothing from the archive is executed.
 """
 
 from __future__ import annotations
@@ -43,6 +47,8 @@ MAX_UNCOMPRESSED_BYTES = 1 << 30
 MAX_ENTRIES = 10_000
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+#: The original archive committed in the repository.
+DEFAULT_ARCHIVE = REPO_ROOT / "legacy" / "siemens_inveon_gate_model_v1.1.zip"
 
 
 class ArchiveError(RuntimeError):
@@ -113,6 +119,8 @@ def extract_safely(data: bytes, dest: Path) -> list[Path]:
             raise ArchiveError(f"uncompressed size {total} B exceeds the limit")
         for info in infos:
             rel = safe_member_path(info.filename)
+            if "__MACOSX" in rel.parts:  # macOS resource forks: not model files
+                continue
             if _is_symlink(info):
                 raise ArchiveError(f"symbolic link in archive: {info.filename!r}")
             if not rel.parts or rel.parts[0] != TOP_DIR:
@@ -172,12 +180,20 @@ def fetch_legacy(
 def main(argv: list[str] | None = None) -> int:
     """Command-line entry point."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("archive", type=Path, help="siemens_inveon_gate_model_v1.1.zip")
+    parser.add_argument(
+        "archive",
+        type=Path,
+        nargs="?",
+        default=DEFAULT_ARCHIVE,
+        help="siemens_inveon_gate_model_v1.1.zip (default: the copy committed in "
+        "<repo>/legacy/)",
+    )
     parser.add_argument(
         "--dest",
         type=Path,
         default=REPO_ROOT / "legacy",
-        help="destination directory (default: <repo>/legacy, git-ignored)",
+        help="destination directory (default: <repo>/legacy; extracted files "
+        "are git-ignored)",
     )
     args = parser.parse_args(argv)
     try:
@@ -186,7 +202,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     print(f"Legacy archive extracted to {legacy_dir}")
-    print(f"export INVEON_LEGACY_DIR={legacy_dir}")
+    if legacy_dir == (REPO_ROOT / "legacy" / TOP_DIR).resolve():
+        print("It is found automatically (INVEON_LEGACY_DIR not needed).")
+    else:
+        print("Point INVEON_LEGACY_DIR at it, e.g.")
+        print(f"  POSIX shells:  export INVEON_LEGACY_DIR={legacy_dir}")
+        print(f'  Windows cmd:   set "INVEON_LEGACY_DIR={legacy_dir}"')
+        print(f'  PowerShell:    $env:INVEON_LEGACY_DIR = "{legacy_dir}"')
     return 0
 
 

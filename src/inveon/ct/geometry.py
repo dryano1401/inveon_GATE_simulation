@@ -94,6 +94,7 @@ import numpy as np
 
 from inveon.core.configuration import ConfigError
 from inveon.core.geometry import add_box, add_tube, apply_placement
+from inveon.core.legacy import find_legacy_dir
 from inveon.phantoms.voxel_io import (
     label_to_material_list,
     read_gate_ascii_image,
@@ -319,12 +320,13 @@ def phantom_volume_specs(ph: PhantomConfig) -> list[VolumeSpec]:
 
 
 def resolve_legacy_path(path: str, legacy_dir: str | os.PathLike | None = None) -> Path:
-    """Absolute path, or relative to ``legacy_dir`` / ``$INVEON_LEGACY_DIR``."""
+    """Absolute path, or relative to ``legacy_dir`` / ``$INVEON_LEGACY_DIR`` /
+    the repository's extracted ``legacy/inveon`` (:func:`find_legacy_dir`)."""
     p = Path(path)
     if p.is_absolute():
         return p
-    root = legacy_dir if legacy_dir is not None else os.environ.get("INVEON_LEGACY_DIR")
-    if not root:
+    root, _ = find_legacy_dir(legacy_dir)
+    if root is None:
         raise ConfigError(
             f"{path!r} is relative to the legacy archive; set INVEON_LEGACY_DIR to the "
             "extracted inveon/ directory (see tools/fetch_legacy.py)"
@@ -374,7 +376,7 @@ def prepare_voxel_image(
     st = ascii_path.stat()
     key = {"input": str(ascii_path), "size": st.st_size, "mtime_ns": st.st_mtime_ns}
     if mhd.is_file() and meta.is_file():
-        summary = json.loads(meta.read_text())
+        summary = json.loads(meta.read_text(encoding="utf-8"))
         if summary.get("cache_key") == key:
             log.info("using cached phantom image %s", mhd)
             return PreparedImage(
@@ -397,7 +399,7 @@ def prepare_voxel_image(
     }
     if protrusion_box_mm is not None:
         summary["protrusion"] = _protrusion(img.data, img.spacing_mm, protrusion_box_mm)
-    meta.write_text(json.dumps(summary, indent=2))
+    meta.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     return PreparedImage(
         mhd, ascii_path, table_path, label_to_material_list(table), summary
     )

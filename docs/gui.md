@@ -44,10 +44,11 @@ The packages needed are `opengate`, `numpy`, `scipy`, `pyyaml`, `itk` and
 `uproot`. If one is missing, `run_gui.py` stops with a message that names the
 missing packages and the `pip install` command for that interpreter.
 
-The package was developed and tested with **opengate 10.1.2**
-(`TESTED_OPENGATE_VERSIONS` in `src/inveon/gui/__init__.py`). With any other
-version (for example 10.0.3) the GUI starts and prints a warning that the
-version is untested; simulations may fail or behave differently.
+The package is tested with **opengate 10.0.3 and 10.1.2**
+(`TESTED_OPENGATE_VERSIONS` in `src/inveon/_versions.py`, shared by the GUI,
+`inveon info` and the run manifest). With any other version the GUI starts
+and prints a warning that the version is untested; simulations may fail or
+behave differently.
 
 ### Options
 
@@ -113,7 +114,10 @@ Each run gets its own directory under the work directory, named
 `jobs.json` in the work directory is the run history. Jobs that were still
 queued or running when the server stopped are marked `interrupted`.
 
-The legacy archive panel shows whether `INVEON_LEGACY_DIR` is set and valid.
+The legacy archive panel shows which legacy directory is used and whether it
+is valid: `INVEON_LEGACY_DIR` if set, else the checkout's extracted
+`legacy/inveon` (source "repository"; run `python -I tools/fetch_legacy.py`
+once).
 You can set a different path for the current session; it is passed to the
 simulations started afterwards and is not saved.
 

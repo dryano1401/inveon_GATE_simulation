@@ -24,6 +24,7 @@ Exit codes: 0 success, 1 runtime error, 2 usage / invalid configuration,
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import logging
 import os
@@ -41,6 +42,13 @@ EXIT_NOT_IMPLEMENTED = 3
 log = logging.getLogger("inveon")
 
 
+def _legacy_text() -> str | None:
+    from .core.legacy import find_legacy_dir
+
+    path, source = find_legacy_dir()
+    return f"{path} ({source})" if path else None
+
+
 def _cmd_info(args: argparse.Namespace) -> int:
     from .core.manifest import environment_info
     from .core.materials import materials_db_path
@@ -56,6 +64,7 @@ def _cmd_info(args: argparse.Namespace) -> int:
         "materials_db": str(materials_db_path()),
         "geant4_data": g4_data,
         "INVEON_LEGACY_DIR": os.environ.get("INVEON_LEGACY_DIR"),
+        "legacy_dir": _legacy_text(),
     }
     if args.json:
         print(json.dumps(info, indent=2, sort_keys=True))
@@ -97,7 +106,9 @@ def _cmd_validate_config(args: argparse.Namespace) -> int:
         print(
             f"warning: section '{cfg.modality}' not validated (no schema registered yet)"
         )
-    legacy = args.legacy_dir or os.environ.get("INVEON_LEGACY_DIR")
+    from .core.legacy import find_legacy_dir
+
+    legacy = find_legacy_dir(args.legacy_dir)[0]
     if legacy:
         problems = verify_provenance(cfg, legacy)
         if problems:
@@ -191,7 +202,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--legacy-dir",
         type=Path,
         default=None,
-        help="extracted legacy inveon/ directory (default: $INVEON_LEGACY_DIR)",
+        help="extracted legacy inveon/ directory (default: $INVEON_LEGACY_DIR, "
+        "else <repo>/legacy/inveon if extracted)",
     )
     p.add_argument(
         "--strict",
@@ -238,8 +250,19 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _safe_console() -> None:
+    """Never fail on a character the console cannot encode (Windows cp1252
+    consoles; opengate's messages contain emoji): replace it instead."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            with contextlib.suppress(OSError, ValueError):  # exotic streams
+                reconfigure(errors="backslashreplace")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point of the ``inveon`` console script."""
+    _safe_console()
     parser = build_parser()
     args = parser.parse_args(argv)
     level = logging.WARNING - 10 * min(args.verbose, 2)

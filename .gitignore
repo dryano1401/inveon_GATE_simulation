@@ -19,10 +19,13 @@ build/
 dist/
 wheelhouse/
 
-# --- legacy archive (never committed; licence unresolved, D-010)
-legacy/
+# --- legacy archive: only the original zip and its README are tracked
+# (owner approval, D-019); extracted content (~600 MB) stays ignored
+legacy/*
 siemens_inveon_gate_model_*.zip
 gate.zip
+!legacy/README.md
+!legacy/siemens_inveon_gate_model_v1.1.zip
 
 # --- simulation outputs
 output/

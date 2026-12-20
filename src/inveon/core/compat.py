@@ -44,14 +44,23 @@ Source intensity in multi-threaded runs
     Exists only in 10.1.x; :func:`find_region` reads the same look-up table
     (``volumes_regions_lut``) that both releases maintain.
 
+Platform: :func:`remove_file` deletes an intermediate output (``hits.root``)
+that may still be memory-mapped by a reader on Windows, where an open or
+mapped file cannot be deleted.
+
 Import of this module does not import opengate.
 """
 
 from __future__ import annotations
 
+import gc
 import logging
+import time
 from importlib import metadata
+from pathlib import Path
 from typing import Any
+
+from inveon._versions import BUNDLED_GEANT4, TESTED_OPENGATE_VERSIONS
 
 __all__ = [
     "BUNDLED_GEANT4",
@@ -63,24 +72,13 @@ __all__ = [
     "normalise_source_intensity_per_thread",
     "opengate_version",
     "release_unstarted_image_solids",
+    "remove_file",
     "set_number_of_primaries",
     "source_has_separate_g4_source",
     "sources_split_intensity_among_threads",
 ]
 
 log = logging.getLogger(__name__)
-
-#: opengate releases on which the full test suite was run (all markers, with
-#: the legacy archive). Others may work but are untested: a warning is logged.
-TESTED_OPENGATE_VERSIONS: tuple[str, ...] = ("10.0.3", "10.1.2")
-
-#: Geant4 release bundled in the opengate-core wheel of each tested opengate
-#: release (``opengate_core.GateInfo.get_G4Version()``). Physics results may
-#: differ between Geant4 releases; see project/VALIDATION_RESULTS.md.
-BUNDLED_GEANT4: dict[str, str] = {
-    "10.0.3": "geant4-11-03-patch-02",
-    "10.1.2": "geant4-11-04-patch-03",
-}
 
 #: Marker key of the dictionary element used when ``user_hook_log`` is a list.
 _LIST_TAG = "__inveon_hook_log__"
@@ -240,3 +238,24 @@ def normalise_source_intensity_per_thread(sim: Any) -> float:
         nthreads,
     )
     return 1.0 / nthreads
+
+
+def remove_file(path: str | Path, *, attempts: int = 5, delay_s: float = 0.2) -> bool:
+    """Delete ``path``; return ``False`` (and log a warning) if it stays.
+
+    On Windows a file that is still open or memory-mapped (e.g. by an uproot
+    array that has not been garbage-collected yet) cannot be deleted
+    (``PermissionError``): collect garbage and retry a few times instead of
+    failing a finished simulation over an intermediate file.
+    """
+    p = Path(path)
+    for i in range(attempts):
+        try:
+            p.unlink(missing_ok=True)
+            return True
+        except PermissionError:
+            gc.collect()
+            if i + 1 < attempts:
+                time.sleep(delay_s)
+    log.warning("could not delete %s (file in use); delete it manually", p)
+    return False

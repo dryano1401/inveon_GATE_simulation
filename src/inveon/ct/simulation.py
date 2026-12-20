@@ -36,6 +36,7 @@ from typing import Any
 import numpy as np
 
 from inveon.core import units
+from inveon.core.compat import remove_file
 from inveon.core.simulation import BaseSimulation
 from inveon.phantoms.voxel_io import write_metaimage
 
@@ -250,7 +251,7 @@ class CTSimulation(BaseSimulation):
         if self.ct.output.write_hits:
             self.outputs["hits"] = str(hits_path) if hits_path.is_file() else None
         elif hits_path.is_file():
-            hits_path.unlink()
+            remove_file(hits_path)
         if self.ct.dose.enabled:
             self.outputs["dose"] = {
                 "files": sorted(str(p) for p in out.glob("dose*")),
@@ -296,7 +297,9 @@ class CTSimulation(BaseSimulation):
             "nx": self.grid.nx,
             "ny": self.grid.ny,
         }
-        (path.parent / "singles_units.json").write_text(json.dumps(units_doc, indent=2))
+        (path.parent / "singles_units.json").write_text(
+            json.dumps(units_doc, indent=2), encoding="utf-8"
+        )
         return path
 
     def _write_projections(self, s: Any) -> dict[str, Any]:
@@ -361,7 +364,9 @@ class CTSimulation(BaseSimulation):
             "total_counts": int(counts.sum(dtype=np.int64)),
             "total_energy_keV": float(energy.sum()),
         }
-        (out / "projections.json").write_text(json.dumps(meta, indent=2))
+        (out / "projections.json").write_text(
+            json.dumps(meta, indent=2), encoding="utf-8"
+        )
         return {"projections": files, "projections_meta": str(out / "projections.json")}
 
 

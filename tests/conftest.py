@@ -1,8 +1,10 @@
 """Shared pytest configuration.
 
-* ``legacy`` tests are skipped unless ``INVEON_LEGACY_DIR`` points at an
-  extracted legacy ``inveon/`` directory whose ``GateMaterials.db`` has the
-  expected SHA-256 (all three copies are byte-identical, INVENTORY.md §3).
+* ``legacy`` tests are skipped unless an extracted legacy ``inveon/``
+  directory is found (``INVEON_LEGACY_DIR``, else ``<repo>/legacy/inveon``
+  after ``python -I tools/fetch_legacy.py``; see
+  :func:`inveon.core.legacy.find_legacy_dir`) whose ``GateMaterials.db`` has
+  the expected SHA-256 (all three copies are byte-identical, INVENTORY.md §3).
 * ``geant4`` tests run opengate/Geant4 (always in a subprocess, because
   Geant4 can be initialised only once per process).
 """
@@ -10,7 +12,6 @@
 from __future__ import annotations
 
 import hashlib
-import os
 from pathlib import Path
 
 import pytest
@@ -24,10 +25,15 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def _legacy_dir_or_reason() -> tuple[Path | None, str]:
-    value = os.environ.get("INVEON_LEGACY_DIR")
-    if not value:
-        return None, "INVEON_LEGACY_DIR is not set"
-    root = Path(value)
+    from inveon.core.legacy import find_legacy_dir
+
+    root, _source = find_legacy_dir()
+    if root is None:
+        return None, (
+            "INVEON_LEGACY_DIR is not set and legacy/inveon is not extracted "
+            "(python -I tools/fetch_legacy.py)"
+        )
+    value = str(root)
     db = root / "PET" / "data" / "GateMaterials.db"
     if not db.is_file():
         return None, f"INVEON_LEGACY_DIR={value} has no PET/data/GateMaterials.db"

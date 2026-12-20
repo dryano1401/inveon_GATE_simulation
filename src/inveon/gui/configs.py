@@ -1195,8 +1195,9 @@ def legacy_status(path: str | None, source: str | None) -> dict[str, Any]:
     }
     if not path:
         out["problems"].append(
-            "INVEON_LEGACY_DIR is not set: protocols that need the legacy archive "
-            "(voxel phantoms, emission images) will fail."
+            "INVEON_LEGACY_DIR is not set and legacy/inveon has not been extracted "
+            "in this checkout (run: python -I tools/fetch_legacy.py): protocols that "
+            "need the legacy archive (voxel phantoms, emission images) will fail."
         )
         return out
     p = Path(path).expanduser()

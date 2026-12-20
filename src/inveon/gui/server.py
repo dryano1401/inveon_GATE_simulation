@@ -130,8 +130,11 @@ class GuiApp:
         """(path, source) of the legacy archive used for new jobs."""
         if self._legacy_session:
             return self._legacy_session, "session"
-        env = os.environ.get("INVEON_LEGACY_DIR")
-        return (env, "environment") if env else (None, None)
+        # $INVEON_LEGACY_DIR, else the repository's extracted legacy/inveon
+        from inveon.core.legacy import find_legacy_dir
+
+        path, source = find_legacy_dir()
+        return (str(path), source) if path is not None else (None, None)
 
     def _child_env_extra(self) -> dict[str, str]:
         path, _ = self.legacy_dir()

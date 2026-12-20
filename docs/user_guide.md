@@ -22,21 +22,23 @@ sdist) and pass `--config configs/...` paths.
 
 ## 2. The legacy archive
 
-The original Inveon GATE model (`siemens_inveon_gate_model_v1.1`) is **not**
-part of this repository (decision D-010; it is not redistributed). Some protocols need
-files from it (voxel phantoms and emission images; legacy-provenance checks;
-legacy tests). Supply your own copy:
+The original Inveon GATE model (`siemens_inveon_gate_model_v1.1.zip`) is
+committed unchanged in `legacy/` (D-019, `legacy/README.md`). Some protocols
+need files from it (voxel phantoms and emission images; legacy-provenance
+checks; legacy tests). Extract it once:
 
 ```bash
-python -I tools/fetch_legacy.py /path/to/siemens_inveon_gate_model_v1.1.zip
-export INVEON_LEGACY_DIR=$PWD/legacy/inveon     # path printed by the tool
+python -I tools/fetch_legacy.py          # -> legacy/inveon, found automatically
+# another copy elsewhere: export INVEON_LEGACY_DIR=/path/to/inveon
 ```
 
-`fetch_legacy.py` verifies the archive checksum and extracts it into the
-git-ignored `legacy/` directory; it does not download anything. Configs that
-need the archive stop with a message naming `INVEON_LEGACY_DIR` (PET:
-configuration error; CT: a `FileNotFoundError` traceback) if neither the
-environment variable nor the modality's `legacy_dir` key is set. Checked
+`fetch_legacy.py` verifies the archive checksum and extracts it into
+`legacy/inveon` (git-ignored); it does not download anything. The directory
+used is, in this order: the modality's `legacy_dir` key / `--legacy-dir`,
+`INVEON_LEGACY_DIR`, then `legacy/inveon` of the checkout if extracted
+(`inveon info` shows which). Configs that need the archive stop with a
+message naming `INVEON_LEGACY_DIR` (PET: configuration error; CT: a
+`FileNotFoundError` traceback) if none of these is available. Checked
 without the archive (dry runs from an unpacked sdist): `configs/pet/smoke.yaml`,
 `configs/pet/paper/sensitivity_250_750.yaml`, `configs/spect/smoke.yaml`,
 `configs/spect/template_5MWB10.yaml` and `configs/ct/air_scan.yaml` build;

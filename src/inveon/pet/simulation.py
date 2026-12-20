@@ -27,13 +27,14 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import re
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
+from inveon.core.compat import remove_file
 from inveon.core.configuration import ConfigError
+from inveon.core.legacy import find_legacy_dir
 from inveon.core.run_events import add_run_event_counter, read_run_events
 from inveon.core.simulation import BaseSimulation
 
@@ -63,7 +64,7 @@ def read_stats_events(path: str | Path) -> int | None:
     p = Path(path)
     if not p.is_file():
         return None
-    text = p.read_text()
+    text = p.read_text(encoding="utf-8")
     try:  # opengate 10.1 writes JSON: {"events": {"value": N, ...}, ...}
         return int(json.loads(text)["events"]["value"])
     except (ValueError, KeyError, TypeError):
@@ -101,15 +102,15 @@ class PETSimulation(BaseSimulation):
                 "pet.sources: at least one source is required to simulate"
             )
         self.particle_override = particle_override
-        legacy = self.pet.legacy_dir or os.environ.get("INVEON_LEGACY_DIR")
-        self.legacy_dir: Path | None = Path(legacy) if legacy else None
+        self.legacy_dir: Path | None = find_legacy_dir(self.pet.legacy_dir)[0]
         needs_legacy = self.pet.phantom.type == "eppen_voxel" or any(
             src.kind == "voxel" for src in self.pet.sources
         )
         if needs_legacy and self.legacy_dir is None:
             raise ConfigError(
                 "pet: voxel images are read from the legacy archive; set "
-                "pet.legacy_dir or the INVEON_LEGACY_DIR environment variable"
+                "pet.legacy_dir or the INVEON_LEGACY_DIR environment variable, or run "
+                "tools/fetch_legacy.py to extract legacy/inveon in the repository"
             )
         self.cache_dir: Path = (
             Path(self.pet.cache_dir)
@@ -217,7 +218,7 @@ class PETSimulation(BaseSimulation):
             "units": {"time": "ns", "energy": "MeV", "position": "mm"},
         }
         if not self.pet.output.keep_hits and hits.is_file():
-            hits.unlink()
+            remove_file(hits)
         return res
 
     def post_run(self) -> dict[str, Any]:
