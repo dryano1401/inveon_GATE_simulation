@@ -149,4 +149,17 @@ def test_parse_overlap_messages() -> None:
     r2 = parse_overlap_message(sib)
     assert (r2.volume, r2.kind, r2.other) == ("s1", "sibling", "s2")
     assert r2.depth_mm == pytest.approx(0.5)
+    enc = (
+        "Overlap is detected for volume upper:0 (G4Tubs)\n"
+        "          apparently fully encapsulating volume upper_top:0 (G4Tubs)"
+        " at the same level !"
+    )
+    r3 = parse_overlap_message(enc)
+    assert (r3.volume, r3.copy_number, r3.kind, r3.other) == (
+        "upper",
+        0,
+        "encapsulates",
+        "upper_top",
+    )
+    assert r3.depth_mm is None
     assert parse_overlap_message("something else").kind == "unparsed"

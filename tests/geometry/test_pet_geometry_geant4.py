@@ -6,7 +6,6 @@ only (no events).
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 import numpy as np
@@ -20,9 +19,6 @@ from inveon.pet.ids import crystal_centres, flat_index
 pytestmark = pytest.mark.geant4
 
 CONFIGS = Path(__file__).resolve().parents[2] / "configs" / "pet"
-_ENCAPS = re.compile(
-    r"volume (?P<vol>\S+?):\d+ \(\w+\)\s+apparently fully encapsulating volume (?P<other>\S+?):\d+"
-)
 
 
 def _pet(tmp_path, name="smoke.yaml"):
@@ -72,15 +68,8 @@ def test_crystal_centres_equal_geant4(tmp_path) -> None:
 def _report(tmp_path, name):
     s = _pet(tmp_path, name)
     rep = run_overlap_check(s.sim, resolution=1000, max_errors=1)
-    pairs = set()
-    for r in rep.overlaps:
-        if r.kind == "unparsed":  # core parser misses the "encapsulating" form
-            m = _ENCAPS.search(r.message)
-            assert m, r.message
-            pairs.add((m.group("vol"), m.group("other"), "encapsulates"))
-        else:
-            pairs.add((r.volume, r.other, r.kind))
-    return pairs
+    assert all(r.kind != "unparsed" for r in rep.overlaps)
+    return rep.pairs()
 
 
 def _split_detector(pairs):

@@ -363,6 +363,13 @@ _RE_SIBLING = re.compile(
     r"Overlap is detected for volume (?P<vol>\S+?)(?::(?P<copy>\d+))? \((?P<solid>\w+)\)"
     r" with (?P<other>\S+?)(?::(?P<ocopy>\d+))? \("
 )
+#: Geant4 ``G4PVPlacement::CheckOverlaps`` form for a sibling that lies wholly
+#: inside the checked volume ("... apparently fully encapsulating volume ...
+#: at the same level !").
+_RE_ENCAPS = re.compile(
+    r"Overlap is detected for volume (?P<vol>\S+?)(?::(?P<copy>\d+))? \((?P<solid>\w+)\)"
+    r"\s+apparently fully encapsulating volume (?P<other>\S+?)(?::(?P<ocopy>\d+))? \("
+)
 _RE_DEPTH = re.compile(r"by (?:at least:? )?(?P<val>[-+0-9.eE]+) ?(?P<unit>[a-zA-Z]+)")
 
 
@@ -372,7 +379,9 @@ class OverlapRecord:
 
     volume: str
     copy_number: int | None
-    kind: str  # "mother", "sibling" or "unparsed"
+    #: "mother", "sibling", "encapsulates" (the checked volume wholly contains
+    #: the sibling ``other``) or "unparsed"
+    kind: str
     other: str | None
     depth_mm: float | None
     message: str
@@ -421,6 +430,16 @@ def parse_overlap_message(message: str) -> OverlapRecord:
             m.group("vol"),
             int(m.group("copy")) if m.group("copy") else None,
             "mother",
+            m.group("other"),
+            depth,
+            message,
+        )
+    m = _RE_ENCAPS.search(message)
+    if m:
+        return OverlapRecord(
+            m.group("vol"),
+            int(m.group("copy")) if m.group("copy") else None,
+            "encapsulates",
             m.group("other"),
             depth,
             message,
