@@ -1,7 +1,7 @@
 # Next steps
 
-1. M0: repository skeleton, packaging, CI definitions (I-00).
-2. M1: shared core (I-01 … I-04) with deterministic tests.
+1. ~~M0~~ and ~~M1~~ done (see `IMPLEMENTATION_TASKS.md`); first push will be the first CI run.
+2. Review of the shared core API (`docs/architecture.md`) before it is frozen.
 3. PET, SPECT and CT implementation in parallel on disjoint directories
    (`src/inveon/{pet,spect,ct}`, matching `configs/` and `tests/`), shared files
    frozen after M1.
