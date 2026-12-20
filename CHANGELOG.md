@@ -67,6 +67,8 @@ PEP 440.
   validation summary, examples, `CITATION.cff` with the reference paper.
 - Packaging: `MANIFEST.in` ships configs, tests, docs, examples and
   validation scripts in the sdist; outputs are git-ignored.
+- `inveon gui` / `run_gui.py`: local web GUI to configure, launch and follow
+  PET, SPECT and CT simulations (`docs/gui.md`).
 
 ### Known limitations
 - Legacy and experimental equivalence are not assessed. PET and SPECT

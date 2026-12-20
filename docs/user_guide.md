@@ -52,6 +52,7 @@ configs do not read the archive at run time (except user-supplied files).
 | `inveon validate-config CONFIG [--legacy-dir DIR] [--strict]` | schema check; with a legacy directory also checks every `provenance` citation against the cited legacy line |
 | `inveon simulate {pet,spect,ct} --config CONFIG [--output-dir DIR] [--seed N\|auto] [--dry-run]` | build and run; `--dry-run` builds and writes the manifest only |
 | `inveon convert voxel IMAGE.gate OUT.mhd [--centre X Y Z]` | GATE ASCII voxel image → MetaImage |
+| `inveon gui [--host H] [--port P] [--no-browser] [--work-dir D]` | local web GUI to configure and launch simulations; see [gui.md](gui.md) |
 
 Exit codes: 0 ok, 1 error, 2 usage/invalid configuration, 3 modality not
 implemented.
