@@ -136,7 +136,7 @@ def write_gate_ascii_image(
     sp = [float(v) for v in np.asarray(spacing_mm, dtype=float).reshape(3)]
     flat = a.ravel(order="C")
     p = Path(path)
-    with p.open("w", encoding="ascii") as fh:
+    with p.open("w", encoding="ascii", newline="\n") as fh:
         fh.write(f"{nx} {ny} {nz}\n")
         fh.write(" ".join(repr(v) for v in sp) + "\n")
         if values_per_line and values_per_line > 0:

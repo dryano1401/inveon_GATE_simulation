@@ -109,7 +109,9 @@ def gui(tmp_path_factory: pytest.TempPathFactory):
 
 
 def _materials_path(job: dict[str, Any]) -> str:
-    man = json.loads((Path(job["output_dir"]) / "run_manifest.json").read_text())
+    man = json.loads(
+        (Path(job["output_dir"]) / "run_manifest.json").read_text(encoding="utf-8")
+    )
     return next(f["path"] for f in man["input_files"] if f["path"].endswith(".db"))
 
 

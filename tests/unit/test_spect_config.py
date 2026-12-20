@@ -12,7 +12,7 @@ from inveon.core.configuration import ConfigError, config_from_dict
 from inveon.spect.config import SPECTConfig, validate_spect_section
 
 REPO = Path(__file__).resolve().parents[2]
-SMOKE = yaml.safe_load((REPO / "configs/spect/smoke.yaml").read_text())
+SMOKE = yaml.safe_load((REPO / "configs/spect/smoke.yaml").read_text(encoding="utf-8"))
 
 
 def _cfg(**spect):

@@ -31,7 +31,7 @@ def _main() -> int:
         print(f"error: {SRC / 'inveon'} not found next to run_gui.py", file=sys.stderr)
         return 2
     sys.path.insert(0, str(SRC))
-    from inveon.gui import check_dependencies
+    from inveon.gui import TESTED_OPENGATE_VERSIONS, check_dependencies
 
     missing, warnings = check_dependencies()
     if missing:
@@ -40,7 +40,10 @@ def _main() -> int:
             + ", ".join(missing)
             + "\nInstall them into this environment, for example:\n    "
             + f'"{sys.executable}" -m pip install '
-            + " ".join("opengate==10.1.2" if m == "opengate" else m for m in missing),
+            + " ".join(
+                f"opengate=={TESTED_OPENGATE_VERSIONS[-1]}" if m == "opengate" else m
+                for m in missing
+            ),
             file=sys.stderr,
         )
         return 2

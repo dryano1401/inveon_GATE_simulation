@@ -106,7 +106,7 @@ def test_provenance_text_matches(legacy_dir: Path, name: str) -> None:
 
 @pytest.mark.parametrize("name", CONFIGS)
 def test_values_equal_macro_lines(legacy_dir: Path, name: str) -> None:
-    raw = yaml.safe_load((CONFIG_DIR / f"{name}.yaml").read_text())
+    raw = yaml.safe_load((CONFIG_DIR / f"{name}.yaml").read_text(encoding="utf-8"))
     cfg = load_config(CONFIG_DIR / f"{name}.yaml", strict_modality=True)
     checked = 0
     for p in cfg.provenance:
@@ -185,7 +185,7 @@ def test_spectrum_csv_equals_macro(legacy_dir: Path) -> None:
         r
         for r in csv.reader(
             line
-            for line in spectrum_path().read_text().splitlines()
+            for line in spectrum_path().read_text(encoding="utf-8").splitlines()
             if not line.startswith("#")
         )
     ]

@@ -75,7 +75,7 @@ def test_defaults_applied(minimal_config_dict) -> None:
 
 def test_load_yaml_file(tmp_path: Path, minimal_config_dict) -> None:
     p = tmp_path / "c.yaml"
-    p.write_text(yaml.safe_dump(minimal_config_dict))
+    p.write_text(yaml.safe_dump(minimal_config_dict), encoding="utf-8")
     cfg = load_config(p)
     assert cfg.source_path == str(p.resolve())
 
@@ -170,14 +170,14 @@ def test_verify_provenance_on_synthetic_tree(
     mac.mkdir(parents=True)
     lines = ["#"] * 300
     lines[28] = "/gate/world/geometry/setXLength       50. cm"
-    (mac / "inveonPET.mac").write_text("\n".join(lines) + "\n")
+    (mac / "inveonPET.mac").write_text("\n".join(lines) + "\n", encoding="utf-8")
     cfg = config_from_dict(minimal_config_dict)
     assert verify_provenance(cfg, tmp_path) == []
     lines[28] = "/gate/world/geometry/setXLength 40. cm"
-    (mac / "inveonPET.mac").write_text("\n".join(lines) + "\n")
+    (mac / "inveonPET.mac").write_text("\n".join(lines) + "\n", encoding="utf-8")
     problems = verify_provenance(cfg, tmp_path)
     assert len(problems) == 1 and "not found" in problems[0]
-    (mac / "inveonPET.mac").write_text("short\n")
+    (mac / "inveonPET.mac").write_text("short\n", encoding="utf-8")
     assert any("outside" in p for p in verify_provenance(cfg, tmp_path))
 
 

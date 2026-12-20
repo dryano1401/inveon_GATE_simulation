@@ -170,7 +170,9 @@ def main() -> None:
             all(x.get("passed", True) for x in r.values() if isinstance(x, dict)),
         )
         print(f"{n:12s} {'PASS' if status else 'FAIL'}  ({r['wall_time_s']:.0f} s)")
-    (out / "ct_validation_report.json").write_text(json.dumps(report, indent=2))
+    (out / "ct_validation_report.json").write_text(
+        json.dumps(report, indent=2), encoding="utf-8"
+    )
     print(f"report: {out / 'ct_validation_report.json'}")
 
 

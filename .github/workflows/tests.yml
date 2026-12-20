@@ -1,6 +1,14 @@
 # Lint and test on every push and pull request.
-# Note: these definitions have not been executed on GitHub yet; the same
-# pytest/ruff commands were run locally (project/VALIDATION_RESULTS.md).
+#
+# Matrix: opengate 10.1.2 (Python 3.10 and 3.13) and 10.0.3 (Python 3.12) on
+# Linux; opengate 10.0.3 and 10.1.2 (Python 3.12) on Windows. These are the
+# releases in TESTED_OPENGATE_VERSIONS (src/inveon/_versions.py). The Windows
+# job mirrors the "existing conda environment" setup of docs/installation.md:
+# opengate and the other dependencies are installed first, the package with
+# `pip install -e . --no-deps`.
+#
+# The legacy archive is committed under legacy/ and extracted by
+# tools/fetch_legacy.py, so `legacy`-marked tests run as well.
 name: tests
 
 on:
@@ -16,13 +24,16 @@ concurrency:
 
 jobs:
   lint-and-unit:
-    name: lint + unit tests (py${{ matrix.python-version }})
+    name: lint + unit (linux, py${{ matrix.python-version }}, opengate ${{ matrix.opengate }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.13"]
+        include:
+          - { python-version: "3.10", opengate: "10.1.2" }
+          - { python-version: "3.13", opengate: "10.1.2" }
+          - { python-version: "3.12", opengate: "10.0.3" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,7 +43,9 @@ jobs:
       - name: Install
         run: |
           python -m pip install --upgrade pip
+          pip install "opengate==${{ matrix.opengate }}"
           pip install -e ".[dev]"
+          python -c "from importlib.metadata import version as v; print('opengate', v('opengate'), 'opengate-core', v('opengate-core'))"
       - name: ruff check
         run: ruff check .
       - name: ruff format --check
@@ -48,35 +61,41 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ steps.g4data.outputs.dir }}
-          key: geant4-data-opengate-10.1.2
+          key: geant4-data-${{ runner.os }}-opengate-${{ matrix.opengate }}
       # Several unit tests import opengate (no Geant4 run), which needs the
-      # data folder to exist.
+      # data folder. Importing opengate_core downloads missing data on every
+      # tested release (10.0.3 has no opengate_download_data command).
       - name: Download Geant4 data (if not cached)
-        run: opengate_download_data
+        run: python -c "import opengate_core"
         timeout-minutes: 30
-      - name: pytest (no Geant4 run, no legacy archive)
-        run: pytest -m "not geant4 and not legacy and not slow"
+      - name: Extract the committed legacy archive
+        run: python -I tools/fetch_legacy.py
+      - name: pytest (no Geant4 run)
+        run: pytest -m "not geant4 and not slow"
         timeout-minutes: 20
 
   geant4-smoke:
-    name: Geant4 smoke tests
+    name: Geant4 tests (linux, py${{ matrix.python-version }}, opengate ${{ matrix.opengate }})
     runs-on: ubuntu-latest
     timeout-minutes: 90
     needs: lint-and-unit
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { python-version: "3.13", opengate: "10.1.2" }
+          - { python-version: "3.12", opengate: "10.0.3" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: ${{ matrix.python-version }}
           cache: pip
       - name: Install
         run: |
           python -m pip install --upgrade pip
+          pip install "opengate==${{ matrix.opengate }}"
           pip install -e ".[dev]"
-      # Importing opengate_core downloads the Geant4 data (~1.9 GB) when the
-      # folder is missing, so the folder is located WITHOUT importing it
-      # (find_spec does not execute the package __init__); the cache is then
-      # restored before anything imports opengate.
       - name: Locate Geant4 data folder
         id: g4data
         run: echo "dir=$(python -c 'import importlib.util, pathlib, sys; sys.stdout.write(str(pathlib.Path(importlib.util.find_spec("opengate_core").origin).parent / "geant4_data"))')" >> "$GITHUB_OUTPUT"
@@ -84,12 +103,70 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ steps.g4data.outputs.dir }}
-          key: geant4-data-opengate-10.1.2
+          key: geant4-data-${{ runner.os }}-opengate-${{ matrix.opengate }}
       - name: Download Geant4 data (if not cached)
-        run: opengate_download_data
+        run: python -c "import opengate_core"
         timeout-minutes: 30
-      # 49 tests at the time of writing; locally (4 cores, 1 thread per run)
-      # the slowest takes ~40 s. Legacy-marked tests skip (no archive on CI).
+      - name: Extract the committed legacy archive
+        run: python -I tools/fetch_legacy.py
+      # About 80 Geant4 tests incl. the legacy-based ones; locally (4 cores,
+      # one thread per run) the slowest takes ~40 s, all of them ~5 min.
       - name: pytest (Geant4 tests, not slow)
         run: pytest -m "geant4 and not slow"
-        timeout-minutes: 45
+        timeout-minutes: 60
+
+  windows:
+    name: windows (py3.12, opengate ${{ matrix.opengate }}, --no-deps install)
+    runs-on: windows-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        opengate: ["10.0.3", "10.1.2"]
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: "0" # keep the Windows default encoding: code must not rely on UTF-8 mode
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies, then the package with --no-deps
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "opengate==${{ matrix.opengate }}" "numpy>=1.24" "scipy>=1.10" "pyyaml>=6.0" "itk>=5.3" "uproot>=5.0" "pytest>=8"
+          python -m pip install -e . --no-deps
+          python -c "from importlib.metadata import version as v; print('opengate', v('opengate'), 'opengate-core', v('opengate-core'))"
+      - name: Locate Geant4 data folder
+        id: g4data
+        run: echo "dir=$(python -c 'import importlib.util, pathlib, sys; sys.stdout.write(str(pathlib.Path(importlib.util.find_spec("opengate_core").origin).parent / "geant4_data"))')" >> "$GITHUB_OUTPUT"
+      - name: Cache Geant4 data
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.g4data.outputs.dir }}
+          key: geant4-data-${{ runner.os }}-opengate-${{ matrix.opengate }}
+      - name: Download Geant4 data (if not cached)
+        run: python -c "import opengate_core"
+        timeout-minutes: 40
+      - name: inveon info
+        run: inveon info
+      - name: Extract the committed legacy archive
+        run: python -I tools/fetch_legacy.py
+      - name: pytest (no Geant4 run)
+        run: python -m pytest -m "not geant4 and not slow"
+        timeout-minutes: 30
+      - name: GUI launcher (run_gui.py --no-browser --port 0) + dry run via the HTTP API
+        run: python -m pytest tests/integration/test_gui_geant4.py -k starts_without_install
+        timeout-minutes: 10
+      - name: CLI smoke runs (pet, spect, ct smoke.yaml)
+        run: |
+          for m in pet spect ct; do
+            inveon simulate "$m" --config "configs/$m/smoke.yaml" --output-dir "smoke_out/$m" --seed 12345
+          done
+        timeout-minutes: 30
+      - name: pytest (Geant4 tests, not slow)
+        run: python -m pytest -m "geant4 and not slow"
+        timeout-minutes: 60

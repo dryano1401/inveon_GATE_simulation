@@ -25,7 +25,10 @@ def _ordered(nx: int, ny: int, nz: int) -> np.ndarray:
 def test_read_x_fastest_then_y_then_z(tmp_path: Path) -> None:
     p = tmp_path / "img.gate"
     # hand-written: nx=3, ny=2, nz=2, values in file order
-    p.write_text("3 2 2\n0.5 0.25 2.0\n0 1 2 10 11 12 100 101 102 110 111 112\n")
+    p.write_text(
+        "3 2 2\n0.5 0.25 2.0\n0 1 2 10 11 12 100 101 102 110 111 112\n",
+        encoding="utf-8",
+    )
     img = read_gate_ascii_image(p)
     assert img.shape_xyz == (3, 2, 2)
     assert img.data.shape == (2, 2, 3)  # (nz, ny, nx)
@@ -59,16 +62,16 @@ def test_round_trip_and_line_wrapping(tmp_path: Path) -> None:
 )
 def test_malformed_files(tmp_path: Path, text: str, match: str) -> None:
     p = tmp_path / "bad.gate"
-    p.write_text(text)
+    p.write_text(text, encoding="utf-8")
     with pytest.raises(ValueError, match=match):
         read_gate_ascii_image(p)
 
 
 def test_dtype_selection(tmp_path: Path) -> None:
     p = tmp_path / "big.gate"
-    p.write_text("2 1 1\n1 1 1\n0 70000\n")
+    p.write_text("2 1 1\n1 1 1\n0 70000\n", encoding="utf-8")
     assert read_gate_ascii_image(p).data.dtype == np.int32
-    p.write_text("2 1 1\n1 1 1\n-3 7\n")
+    p.write_text("2 1 1\n1 1 1\n-3 7\n", encoding="utf-8")
     assert read_gate_ascii_image(p).data.dtype == np.int16
 
 
@@ -111,11 +114,14 @@ def test_ascii_to_metaimage_lossless(tmp_path: Path) -> None:
 def test_label_table(tmp_path: Path) -> None:
     p = tmp_path / "eppen.map"
     # same layout as PET/data/eppen.map (number of entries, then label material ...)
-    p.write_text("2\n0 Air true 1.0 0.0 0.0 1.0\n1 Water true 0.0 1.0 0.0 0.2\n")
+    p.write_text(
+        "2\n0 Air true 1.0 0.0 0.0 1.0\n1 Water true 0.0 1.0 0.0 0.2\n",
+        encoding="utf-8",
+    )
     table = read_label_material_table(p)
     assert table == {0: "Air", 1: "Water"}
     assert label_to_material_list(table) == [[0, 1, "Air"], [1, 2, "Water"]]
-    p.write_text("3\n0 Air\n")
+    p.write_text("3\n0 Air\n", encoding="utf-8")
     with pytest.raises(ValueError, match="header says 3"):
         read_label_material_table(p)
 

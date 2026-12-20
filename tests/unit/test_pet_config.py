@@ -50,7 +50,7 @@ def test_config_loads(path: Path) -> None:
     assert cfg.modality_validated
     assert cfg.modality_config.sources
     if "paper" in path.parts:
-        assert "reconstructed from paper text" in path.read_text()
+        assert "reconstructed from paper text" in path.read_text(encoding="utf-8")
 
 
 def test_defaults_are_legacy_except_d018() -> None:
@@ -151,7 +151,7 @@ def _cited_lines(root: Path, source: str) -> str:
 def test_provenance_text_and_numbers_match_legacy(path: Path, legacy_dir: Path) -> None:
     cfg = load_config(path)
     assert verify_provenance(cfg, legacy_dir) == []
-    raw = yaml.safe_load(path.read_text())
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     checked = 0
     for e in cfg.provenance:
         if e.kind != "legacy" or e.text is None:

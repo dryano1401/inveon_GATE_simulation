@@ -85,7 +85,7 @@ def build_config(
     name_suffix: str = "val",
 ) -> SimulationConfig:
     """Load a CT YAML, apply dotted-key overrides, drop provenance of changed keys."""
-    d = yaml.safe_load(Path(yaml_path).read_text())
+    d = yaml.safe_load(Path(yaml_path).read_text(encoding="utf-8"))
     d = copy.deepcopy(d)
     d["name"] = f"{d['name']}_{name_suffix}"
     d["seed"] = int(seed)

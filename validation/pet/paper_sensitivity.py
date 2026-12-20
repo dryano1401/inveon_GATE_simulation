@@ -80,7 +80,7 @@ def main() -> int:
             )
     report = {"seed": sim.seed, "config": str(CONFIG.relative_to(REPO)), "rows": rows}
     path = res.output_dir / "paper_sensitivity.json"
-    path.write_text(json.dumps(report, indent=2))
+    path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     for r in rows:
         pub = r["published"]
         print(

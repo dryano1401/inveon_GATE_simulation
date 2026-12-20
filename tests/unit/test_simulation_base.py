@@ -59,7 +59,7 @@ def test_auto_seed_is_drawn_and_recorded(cfg) -> None:
     assert s.requested_seed == "auto"
     assert isinstance(s.seed, int) and 1 <= s.seed < 2**31
     res = s.run(dry_run=True)
-    m = json.loads(res.manifest_path.read_text())
+    m = json.loads(res.manifest_path.read_text(encoding="utf-8"))
     assert m["seed"] == {
         "requested": "auto",
         "used": s.seed,
@@ -76,7 +76,7 @@ def test_draw_seed_range() -> None:
 
 def test_dry_run_manifest_content(cfg, tmp_path) -> None:
     res = _NoGeometry(cfg, output_dir=tmp_path / "o2").run(dry_run=True)
-    m = json.loads(res.manifest_path.read_text())
+    m = json.loads(res.manifest_path.read_text(encoding="utf-8"))
     assert res.manifest_path == (tmp_path / "o2" / "run_manifest.json").resolve()
     assert m["status"] == "built"
     assert m["manifest_schema_version"] == 1
@@ -144,7 +144,7 @@ def test_input_file_records_and_manifest_writer(tmp_path: Path) -> None:
         "sha256": None,
     }
     p = write_manifest(tmp_path / "m" / "x.json", {"a": (1, 2), "b": Path("/x")})
-    assert json.loads(p.read_text()) == {
+    assert json.loads(p.read_text(encoding="utf-8")) == {
         "manifest_schema_version": 1,
         "a": [1, 2],
         "b": "/x",
@@ -205,7 +205,7 @@ def test_post_run_hook_merged_into_manifest(cfg, tmp_path) -> None:
     real = s.sim
     real.run = _FakeSim().run  # type: ignore[method-assign]
     res = s.run()
-    m = json.loads(res.manifest_path.read_text())
+    m = json.loads(res.manifest_path.read_text(encoding="utf-8"))
     assert m["status"] == "completed" and m["extra_block"] == {"n": 3}
     assert res.manifest["extra_block"] == {"n": 3}
 
@@ -220,5 +220,5 @@ def test_post_run_failure_marks_manifest(cfg, tmp_path) -> None:
     s.sim.run = _FakeSim().run  # type: ignore[method-assign]
     with pytest.raises(ValueError, match="offline"):
         s.run()
-    m = json.loads((tmp_path / "b" / "run_manifest.json").read_text())
+    m = json.loads((tmp_path / "b" / "run_manifest.json").read_text(encoding="utf-8"))
     assert m["status"] == "failed_postprocessing"

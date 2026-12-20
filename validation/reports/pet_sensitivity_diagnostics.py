@@ -67,7 +67,7 @@ PUBLISHED = {
 def _config(variant: str, duration_s: float | None = None):
     from inveon.core.configuration import config_from_dict
 
-    raw = yaml.safe_load(CONFIG.read_text())
+    raw = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
     raw = copy.deepcopy(raw)
     raw["name"] = f"pet_sens_diag_{variant}"
     if duration_s is not None:
@@ -102,7 +102,7 @@ def run(
         _config(variant, duration_s), output_dir=out, seed=seed, verbose_level="WARNING"
     )
     res = sim.run()
-    stats = json.loads((out / "stats.txt").read_text())
+    stats = json.loads((out / "stats.txt").read_text(encoding="utf-8"))
     info = {
         "variant": variant,
         "seed": sim.seed,
@@ -110,7 +110,9 @@ def run(
         "track_types": stats.get("track_types", {}).get("value"),
         "wall_time_s": res.wall_time_s,
     }
-    (out / "diagnostic_run.json").write_text(json.dumps(info, indent=2, default=str))
+    (out / "diagnostic_run.json").write_text(
+        json.dumps(info, indent=2, default=str), encoding="utf-8"
+    )
     print(json.dumps(info, indent=2, default=str))
     return info
 
@@ -211,8 +213,8 @@ def analyse(out: Path) -> dict[str, Any]:
     from inveon.pet.config import validate_pet_section  # noqa: F401  (registers)
     from inveon.pet.processing import process_hits_file
 
-    run_info = json.loads((out / "diagnostic_run.json").read_text())
-    manifest = json.loads((out / "run_manifest.json").read_text())
+    run_info = json.loads((out / "diagnostic_run.json").read_text(encoding="utf-8"))
+    manifest = json.loads((out / "run_manifest.json").read_text(encoding="utf-8"))
     seed = int(manifest["seed"]["used"])
     decays = int(run_info["events"])
     tracks = run_info.get("track_types") or {}
@@ -308,7 +310,9 @@ def main() -> int:
     _hasattr_indices()
     rep = analyse(args.output_dir)
     text = json.dumps(rep, indent=2, default=str)
-    (args.json or args.output_dir / "diagnostics.json").write_text(text)
+    (args.json or args.output_dir / "diagnostics.json").write_text(
+        text, encoding="utf-8"
+    )
     for row in rep["rows"]:
         extra = (
             f"  per e+ {row['sens_per_positron_percent']:.3f} +/- {row['err_per_positron_percent']:.3f}"

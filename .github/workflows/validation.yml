@@ -39,12 +39,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ steps.g4data.outputs.dir }}
-          key: geant4-data-opengate-10.1.2
+          key: geant4-data-${{ runner.os }}-opengate-10.1.2
       - name: Download Geant4 data (if not cached)
-        run: opengate_download_data
+        run: python -c "import opengate_core"
         timeout-minutes: 30
+      - name: Extract the committed legacy archive
+        run: python -I tools/fetch_legacy.py
       - name: Run validation tests
-        # The legacy archive is not available on GitHub; legacy tests skip.
         run: pytest -m "${{ github.event.inputs.marker }}" --junitxml=validation-junit.xml
       - name: Upload results
         if: always()

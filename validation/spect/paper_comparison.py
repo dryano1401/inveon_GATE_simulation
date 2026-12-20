@@ -84,7 +84,9 @@ def run_one(tag: str, out: Path) -> dict:
         "config": f"configs/spect/paper/paper_sensitivity_{tag}.yaml",
         "seed": res.seed,
         "primaries_expected": act_mbq * 1e6 * dur,
-        "events": json.loads((out / tag / "stats.txt").read_text())["events"]["value"],
+        "events": json.loads((out / tag / "stats.txt").read_text(encoding="utf-8"))[
+            "events"
+        ]["value"],
         "duration_s": dur,
         "activity_MBq": act_mbq,
         "per_head": heads,
@@ -103,7 +105,7 @@ def main() -> None:
     a.out.mkdir(parents=True, exist_ok=True)
     results = {tag: run_one(tag, a.out) for tag in a.configs}
     (a.out / "paper_comparison.json").write_text(
-        json.dumps(results, indent=2, default=float)
+        json.dumps(results, indent=2, default=float), encoding="utf-8"
     )
     for tag, r in results.items():
         ph = r["per_head"]

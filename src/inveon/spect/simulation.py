@@ -232,7 +232,7 @@ class SPECTSimulation(BaseSimulation):
         content["spect"] = info
         write_manifest(result.manifest_path, content)
         (self.output_dir / "spect_outputs.json").write_text(
-            json.dumps(info, indent=2, default=_json_default)
+            json.dumps(info, indent=2, default=_json_default), encoding="utf-8"
         )
         return RunResult(
             result.output_dir,

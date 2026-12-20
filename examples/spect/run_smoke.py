@@ -27,7 +27,7 @@ def main() -> None:
     cfg = load_config(REPO / "configs" / "spect" / "smoke.yaml")
     sim = SPECTSimulation(cfg, output_dir=out, verbose_level="WARNING")
     res = sim.run(start_new_process=True)
-    info = json.loads((out / "spect_outputs.json").read_text())
+    info = json.loads((out / "spect_outputs.json").read_text(encoding="utf-8"))
     print(f"manifest: {res.manifest_path}  (seed {res.seed})")
     print("counts per digitizer stage:", info["outputs"]["counts"])
     img = read_id_projection(out / "projection_run0.bin")

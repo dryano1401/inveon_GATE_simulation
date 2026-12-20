@@ -72,7 +72,7 @@ def test_config_loads_and_interprets(path: Path) -> None:
     m = interpret(*sc.macros, user_files=sc.user_files)
     assert m.volumes  # every config builds a model
     if "paper" in path.parts:
-        assert "PAPER-RECONSTRUCTED" in path.read_text()
+        assert "PAPER-RECONSTRUCTED" in path.read_text(encoding="utf-8")
 
 
 @pytest.mark.legacy
@@ -116,12 +116,14 @@ def test_user_files_unblock_a_protocol(tmp_path: Path) -> None:
         "/gate/source/tc/gps/monoenergy 140. keV\n"
         "/gate/source/tc/gps/type Point\n"
         "/gate/source/tc/gps/centre 0. 0. 0. mm\n"
-        "/gate/source/tc/gps/angtype iso\n"
+        "/gate/source/tc/gps/angtype iso\n",
+        encoding="utf-8",
     )
     dig = tmp_path / "T99M_digitizer.mac"
     dig.write_text(
         "\n".join(t for _, t in MACRO_COMMANDS["SPECT/mac/T99M_digitizersp20.mac"])
-        + "\n"
+        + "\n",
+        encoding="utf-8",
     )
     cfg = load_config(REPO / "configs" / "spect" / "inveonSPECT_ror360.yaml")
     sc = dataclasses.replace(

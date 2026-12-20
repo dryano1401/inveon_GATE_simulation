@@ -273,7 +273,7 @@ def convert_cached(
     meta = cache / f"{stem}.json"
     digest = sha256_file(src)
     if meta.is_file() and mhd.is_file():
-        old = json.loads(meta.read_text())
+        old = json.loads(meta.read_text(encoding="utf-8"))
         if old.get("input_sha256") == digest and old.get("centre_mm") == list(
             centre_mm
         ):
@@ -282,7 +282,7 @@ def convert_cached(
     summary = ascii_to_metaimage(src, mhd, centre_mm=centre_mm)
     summary["input_sha256"] = digest
     summary["histogram"] = {str(k): v for k, v in summary["histogram"].items()}
-    meta.write_text(json.dumps(summary, indent=2))
+    meta.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     return mhd, summary
 
 

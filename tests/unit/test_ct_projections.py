@@ -62,4 +62,7 @@ def test_toraw_write_order_big_endian_x_major(tmp_path) -> None:
     # toRaw writes array[j][i] with j (x) as the outer loop
     assert raw[13 * 21 + 8] == 1 and raw.sum() == 1
     t = write_position_txt(tmp_path / "position.txt", [1.5, -2.0], [0.25, 3.0])
-    assert t.read_text().splitlines() == ["1.500000 0.250000", "-2.000000 3.000000"]
+    assert t.read_text(encoding="utf-8").splitlines() == [
+        "1.500000 0.250000",
+        "-2.000000 3.000000",
+    ]

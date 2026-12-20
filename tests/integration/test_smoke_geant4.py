@@ -82,7 +82,7 @@ def _cfg(tmp_path, modality="pet", deex="legacy_off", region_cuts=None):
 def test_smoke_run_writes_manifest(tmp_path) -> None:
     s = SmokeSimulation(_cfg(tmp_path), verbose_level="WARNING")
     res = s.run(start_new_process=True)
-    m = json.loads(res.manifest_path.read_text())
+    m = json.loads(res.manifest_path.read_text(encoding="utf-8"))
     assert m["status"] == "completed"
     assert m["seed"]["used"] == 987654 == m["seed"]["opengate_current_random_seed"]
     if metadata.version("opengate").startswith("10.0."):

@@ -57,12 +57,12 @@ def test_validate_config(
 ) -> None:
     monkeypatch.delenv("INVEON_LEGACY_DIR", raising=False)
     good = tmp_path / "good.yaml"
-    good.write_text(yaml.safe_dump(minimal_config_dict))
+    good.write_text(yaml.safe_dump(minimal_config_dict), encoding="utf-8")
     assert main(["validate-config", str(good)]) == EXIT_OK
     assert "OK: unit_test (pet), 10 run(s)" in capsys.readouterr().out
     minimal_config_dict["geometry"]["mode"] = "clean"
     bad = tmp_path / "bad.yaml"
-    bad.write_text(yaml.safe_dump(minimal_config_dict))
+    bad.write_text(yaml.safe_dump(minimal_config_dict), encoding="utf-8")
     assert main(["validate-config", str(bad)]) == EXIT_USAGE
     assert "D-006" in capsys.readouterr().err
     assert main(["validate-config", str(tmp_path / "missing.yaml")]) == EXIT_USAGE
@@ -80,7 +80,7 @@ def test_simulate_not_implemented(
         simmod, "simulation_class_for", lambda m: real(f"{m}_not_installed")
     )
     p = tmp_path / "c.yaml"
-    p.write_text(yaml.safe_dump(minimal_config_dict))
+    p.write_text(yaml.safe_dump(minimal_config_dict), encoding="utf-8")
     assert (
         main(["simulate", "pet", "--config", str(p), "--dry-run"])
         == EXIT_NOT_IMPLEMENTED
@@ -92,7 +92,7 @@ def test_simulate_modality_mismatch(
     tmp_path: Path, minimal_config_dict, capsys
 ) -> None:
     p = tmp_path / "c.yaml"
-    p.write_text(yaml.safe_dump(minimal_config_dict))
+    p.write_text(yaml.safe_dump(minimal_config_dict), encoding="utf-8")
     assert main(["simulate", "ct", "--config", str(p), "--dry-run"]) == EXIT_USAGE
     assert "configuration modality is 'pet'" in capsys.readouterr().err
 
@@ -110,3 +110,19 @@ def test_convert_voxel(tmp_path: Path, capsys) -> None:
     assert summary["origin_mm"] == [-1.5, -1.0, 9.0]
     assert out.is_file()
     assert main(["convert", "voxel", str(tmp_path / "nope.gate"), str(out)]) == 1
+
+
+def test_cli_output_survives_cp1252_console(tmp_path: Path) -> None:
+    """`inveon info` under a cp1252 console encoding (Windows default)."""
+    import os
+
+    env = dict(os.environ, PYTHONIOENCODING="cp1252")
+    r = subprocess.run(
+        [sys.executable, "-m", "inveon.cli", "info"],
+        capture_output=True,
+        check=False,
+        env=env,
+        cwd=tmp_path,
+    )
+    assert r.returncode == 0, r.stderr
+    r.stdout.decode("cp1252")  # everything printed is cp1252-encodable

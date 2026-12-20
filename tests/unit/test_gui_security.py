@@ -52,7 +52,7 @@ def test_origin_check() -> None:
 def test_resolve_within_accepts_inside(tmp_path: Path) -> None:
     (tmp_path / "out").mkdir()
     f = tmp_path / "out" / "a.txt"
-    f.write_text("x")
+    f.write_text("x", encoding="utf-8")
     assert sec.resolve_within(tmp_path, "out/a.txt") == f.resolve()
 
 
@@ -64,7 +64,7 @@ def test_resolve_within_rejects_traversal_and_absolute(
 ) -> None:
     root = tmp_path / "run"
     root.mkdir()
-    (tmp_path / "secret.txt").write_text("s")
+    (tmp_path / "secret.txt").write_text("s", encoding="utf-8")
     with pytest.raises(sec.PathRejectedError):
         sec.resolve_within(root, rel)
 
@@ -82,7 +82,7 @@ def test_resolve_within_rejects_symlink_escape(tmp_path: Path) -> None:
     root = tmp_path / "run"
     root.mkdir()
     outside = tmp_path / "outside.txt"
-    outside.write_text("secret")
+    outside.write_text("secret", encoding="utf-8")
     (root / "link.txt").symlink_to(outside)
     (root / "dirlink").symlink_to(tmp_path)
     with pytest.raises(sec.PathRejectedError):
@@ -90,7 +90,7 @@ def test_resolve_within_rejects_symlink_escape(tmp_path: Path) -> None:
     with pytest.raises(sec.PathRejectedError):
         sec.resolve_within(root, "dirlink/outside.txt")
     inside = root / "real.txt"
-    inside.write_text("ok")
+    inside.write_text("ok", encoding="utf-8")
     (root / "ok_link.txt").symlink_to(inside)
     assert sec.resolve_within(root, "ok_link.txt") == inside.resolve()
 
@@ -112,10 +112,10 @@ def test_is_within_posix_rules() -> None:
 
 def test_user_config_path(tmp_path: Path) -> None:
     y = tmp_path / "c.yaml"
-    y.write_text("name: x\n")
+    y.write_text("name: x\n", encoding="utf-8")
     assert sec.validate_user_config_path(str(y)) == y.resolve()
     t = tmp_path / "c.txt"
-    t.write_text("x")
+    t.write_text("x", encoding="utf-8")
     for bad in (str(t), str(tmp_path / "missing.yml"), "", str(tmp_path)):
         with pytest.raises(sec.PathRejectedError):
             sec.validate_user_config_path(bad)

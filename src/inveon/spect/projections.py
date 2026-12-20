@@ -137,7 +137,7 @@ def merge_projections(
         lines.append(f"Total events seen by Detector {det}{int(sum(sums[head]))}")
         lines.append(f"{len(sums[head])} projections from Detector {det}")
         lines.extend(str(s) for s in sums[head])
-    stat.write_text("\n".join(lines) + "\n")
+    stat.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return out, stat
 
 
@@ -233,5 +233,5 @@ def write_interfile(
         "orbit := Circular",
         "!END OF INTERFILE :=",
     ]
-    hdr.write_text("\n".join(keys) + "\n")
+    hdr.write_text("\n".join(keys) + "\n", encoding="utf-8")
     return hdr, sin

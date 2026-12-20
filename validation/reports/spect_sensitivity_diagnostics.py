@@ -59,7 +59,7 @@ def main() -> int:
     from inveon.spect.simulation import SPECTSimulation
 
     path = REPO / f"configs/spect/paper/paper_sensitivity_{a.tag}.yaml"
-    raw = yaml.safe_load(path.read_text())
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     if a.duration_s is not None:
         raw["timing"] = {"intervals_s": [[0.0, float(a.duration_s)]]}
     if a.deexcitation is not None:
@@ -71,7 +71,9 @@ def main() -> int:
     t0, t1 = cfg.timing.intervals_s[0]
     dur = t1 - t0
     act_mbq = sum(r.activity_bq for r in s.source_records) / 1e6
-    events = json.loads((out / "stats.txt").read_text())["events"]["value"]
+    events = json.loads((out / "stats.txt").read_text(encoding="utf-8"))["events"][
+        "value"
+    ]
     stages = {}
     with uproot.open(out / "singles.root") as f:
         names = [k.split(";")[0] for k in f.keys()]  # noqa: SIM118 (uproot)
@@ -113,7 +115,7 @@ def main() -> int:
         "published": PUBLISHED.get(a.tag, ""),
     }
     (out / "spect_sensitivity_diagnostics.json").write_text(
-        json.dumps(report, indent=2, default=float)
+        json.dumps(report, indent=2, default=float), encoding="utf-8"
     )
     print(f"{a.tag}: seed {res.seed}, {events} events, {dur} s x {act_mbq} MBq")
     for name, row in stages.items():

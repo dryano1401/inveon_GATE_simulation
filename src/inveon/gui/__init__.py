@@ -32,6 +32,10 @@ from importlib import metadata
 from pathlib import Path
 from typing import Any
 
+# opengate versions this package has been run with (others: "untested"): the
+# single shared constant (stdlib-only module, see inveon/_versions.py)
+from .._versions import TESTED_OPENGATE_VERSIONS
+
 __all__ = [
     "REQUIRED_PACKAGES",
     "TESTED_OPENGATE_VERSIONS",
@@ -49,8 +53,6 @@ REQUIRED_PACKAGES: dict[str, str] = {
     "itk": "itk",
     "uproot": "uproot",
 }
-#: opengate versions this package has been run with (others: "untested").
-TESTED_OPENGATE_VERSIONS: tuple[str, ...] = ("10.1.2",)
 
 
 def _dist_version(dist: str) -> str | None:

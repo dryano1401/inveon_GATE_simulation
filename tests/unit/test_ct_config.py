@@ -24,7 +24,7 @@ CONFIGS = ["default", "165mm", "air_scan", "smoke", "as_shipped"]
 
 @pytest.fixture(scope="module")
 def default_dict() -> dict:
-    return yaml.safe_load((CONFIG_DIR / "default.yaml").read_text())
+    return yaml.safe_load((CONFIG_DIR / "default.yaml").read_text(encoding="utf-8"))
 
 
 def test_schema_registered() -> None:

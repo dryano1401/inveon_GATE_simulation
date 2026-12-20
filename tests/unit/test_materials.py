@@ -87,13 +87,18 @@ def test_mass_fractions_from_atom_counts(db) -> None:
 
 def test_parser_rejects_bad_files(tmp_path: Path) -> None:
     bad = tmp_path / "bad.db"
-    bad.write_text("[Materials]\nFoo: d=1 g/cm3 ; n=2\n +el: name=Hydrogen ; n=1\n")
+    bad.write_text(
+        "[Materials]\nFoo: d=1 g/cm3 ; n=2\n +el: name=Hydrogen ; n=1\n",
+        encoding="utf-8",
+    )
     with pytest.raises(ValueError, match="declares n=2"):
         read_material_db(bad)
-    bad.write_text("Foo: d=1 g/cm3 ; n=1\n")
+    bad.write_text("Foo: d=1 g/cm3 ; n=1\n", encoding="utf-8")
     with pytest.raises(ValueError, match="outside a section"):
         read_material_db(bad)
-    bad.write_text("[Materials]\nFoo: d=1 furlong ; n=1\n +el: name=H ; n=1\n")
+    bad.write_text(
+        "[Materials]\nFoo: d=1 furlong ; n=1\n +el: name=H ; n=1\n", encoding="utf-8"
+    )
     with pytest.raises(ValueError, match="density"):
         read_material_db(bad)
 
@@ -135,7 +140,7 @@ def test_every_material_equals_legacy_db_entry(db, legacy_dir: Path) -> None:
 def test_packaged_db_citations_point_at_the_legacy_lines(db, legacy_dir: Path) -> None:
     """Each '# PET/data/GateMaterials.db:<line>' comment cites the header line of
     the next entry."""
-    text = materials_db_path().read_text().splitlines()
+    text = materials_db_path().read_text(encoding="utf-8").splitlines()
     legacy = read_material_db(legacy_dir / "PET" / "data" / "GateMaterials.db")
     by_line = {m.line: n for n, m in legacy.materials.items()}
     by_line |= {e.line: n for n, e in legacy.elements.items()}

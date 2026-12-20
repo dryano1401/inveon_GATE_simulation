@@ -105,3 +105,10 @@ def test_normalise_intensity_multi_thread() -> None:
         assert factor == 1.0 and src.activity == 100.0
     else:  # 10.0.x: every thread gets the full activity -> divide here
         assert factor == 0.25 and src.activity == pytest.approx(25.0)
+
+
+def test_single_shared_tested_versions_constant() -> None:
+    from inveon import _versions, gui
+
+    assert gui.TESTED_OPENGATE_VERSIONS is compat.TESTED_OPENGATE_VERSIONS
+    assert compat.TESTED_OPENGATE_VERSIONS is _versions.TESTED_OPENGATE_VERSIONS

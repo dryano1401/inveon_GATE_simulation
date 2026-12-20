@@ -50,7 +50,7 @@ def test_cli_smoke_default_model(tmp_path: Path) -> None:
         cwd=REPO,
     )
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
-    m = json.loads((tmp_path / "run_manifest.json").read_text())
+    m = json.loads((tmp_path / "run_manifest.json").read_text(encoding="utf-8"))
     assert m["modality"] == "ct" and m["seed"]["used"] == 20261220
     assert m["expected_primaries_total"] == pytest.approx(1e5)
     dig = m["digitizer"]
@@ -95,7 +95,7 @@ def test_cli_smoke_default_model(tmp_path: Path) -> None:
     np.testing.assert_array_equal(s["pixelID"], s["pixelX"] + 3072 * s["pixelY"])
     raw = np.frombuffer((tmp_path / "output.raw").read_bytes(), dtype=">i4")
     assert raw.size == 1201 * 1201 and raw.sum() == dig["singles"]
-    proj = json.loads((tmp_path / "projections.json").read_text())
+    proj = json.loads((tmp_path / "projections.json").read_text(encoding="utf-8"))
     assert proj["total_counts"] == dig["singles"]
 
 

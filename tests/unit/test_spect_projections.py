@@ -56,7 +56,7 @@ def test_merge_crop_order_and_stat(tmp_path: Path) -> None:
     for h in range(2):
         for v in range(3):
             np.testing.assert_array_equal(a[h, v], views[v][h, 2:70, 2:70])
-    lines = stat.read_text().splitlines()
+    lines = stat.read_text(encoding="utf-8").splitlines()
     s0 = [int(views[v][0, 2:70, 2:70].sum()) for v in range(3)]
     s1 = [int(views[v][1, 2:70, 2:70].sum()) for v in range(3)]
     assert lines[0] == f"Total events seen by Detector 1{sum(s0)}"
@@ -101,7 +101,7 @@ def test_interfile_binning_and_saturation(tmp_path: Path) -> None:
         rotation_direction="CCW",
     )
     assert sin.stat().st_size == 4 * 72 * 72 * 2
-    text = hdr.read_text()
+    text = hdr.read_text(encoding="utf-8")
     assert "!matrix size [1] := 72" in text
     assert "imagedata byte order := LITTLEENDIAN" in text
 

@@ -131,7 +131,7 @@ def test_override_round_trip_pet(
         "pet.coincidence.multiples_policy",
         "seed",
     }
-    text = out.read_text()
+    text = out.read_text(encoding="utf-8")
     assert "# Modified from protocol default:" in text
     assert "pet.digitizer.energy_window_keV: [250.0, 750.0] -> [350, 750.0]" in text
     assert "provenance" in yaml.safe_load(text)  # provenance kept
@@ -194,7 +194,7 @@ def test_bad_form_values_and_readonly(catalogue: gcfg.ProtocolCatalogue) -> None
 
 def test_yaml_editor_path(catalogue: gcfg.ProtocolCatalogue, tmp_path: Path) -> None:
     info = _by_rel(catalogue, "ct/air_scan.yaml")
-    raw = yaml.safe_load(info.path.read_text())
+    raw = yaml.safe_load(info.path.read_text(encoding="utf-8"))
     raw["ct"]["source"]["activity_Bq"] = 1000.0
     r = gcfg.compose(info, yaml_text=yaml.safe_dump(raw), write_to=tmp_path / "c.yaml")
     assert r.ok, r.errors
@@ -231,13 +231,13 @@ def test_default_config_roots(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
 def test_explicit_path_registration(tmp_path: Path) -> None:
     cat = gcfg.ProtocolCatalogue([])
     assert cat.list("pet") == []
-    src = (CONFIGS / "pet" / "smoke.yaml").read_text()
+    src = (CONFIGS / "pet" / "smoke.yaml").read_text(encoding="utf-8")
     p = tmp_path / "mine.yaml"
-    p.write_text(src)
+    p.write_text(src, encoding="utf-8")
     info = cat.add_explicit(p)
     assert cat.get(info.id).path == p.resolve()
     bad = tmp_path / "bad.yaml"
-    bad.write_text("just: text\n")
+    bad.write_text("just: text\n", encoding="utf-8")
     with pytest.raises(gcfg.ConfigError):
         cat.add_explicit(bad)
 
@@ -251,6 +251,6 @@ def test_legacy_status(tmp_path: Path) -> None:
     assert not gcfg.legacy_status(str(tmp_path / "x"), "session")["valid"]
     assert not gcfg.legacy_status(str(tmp_path), "session")["valid"]
     (tmp_path / "PET" / "data").mkdir(parents=True)
-    (tmp_path / "PET" / "data" / "GateMaterials.db").write_text("")
+    (tmp_path / "PET" / "data" / "GateMaterials.db").write_text("", encoding="utf-8")
     st = gcfg.legacy_status(str(tmp_path), "session")
     assert st["valid"] and st["found"] == ["PET"]

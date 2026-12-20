@@ -28,6 +28,12 @@ jobs:
         run: python -m zipfile -l dist/*.whl | grep -q "inveon/data/spectra/inveon_ct_80kVp.csv"
       - name: sdist ships the configurations
         run: tar tzf dist/*.tar.gz | grep -q "/configs/ct/air_scan.yaml"
+      - name: Wheel and sdist ship the licence
+        run: |
+          python -m zipfile -l dist/*.whl | grep -q "licenses/LICENSE"
+          tar tzf dist/*.tar.gz | grep -q "/LICENSE$"
+      - name: sdist does not ship the legacy archive
+        run: "! tar tzf dist/*.tar.gz | grep -q siemens_inveon_gate_model"
       - uses: actions/upload-artifact@v4
         with:
           name: dist

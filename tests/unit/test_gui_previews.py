@@ -97,11 +97,11 @@ def test_read_metaimage_external_and_escape(tmp_path: Path) -> None:
     hdr = (
         "NDims = 3\nDimSize = 3 2 1\nElementType = MET_FLOAT\nElementDataFile = a.raw\n"
     )
-    (tmp_path / "a.mhd").write_text(hdr)
+    (tmp_path / "a.mhd").write_text(hdr, encoding="utf-8")
     assert np.array_equal(pv.read_metaimage(tmp_path / "a.mhd"), arr)
     sub = tmp_path / "sub"
     sub.mkdir()
-    (sub / "b.mhd").write_text(hdr.replace("a.raw", "../a.raw"))
+    (sub / "b.mhd").write_text(hdr.replace("a.raw", "../a.raw"), encoding="utf-8")
     with pytest.raises(ValueError):
         pv.read_metaimage(sub / "b.mhd")
 
@@ -197,8 +197,8 @@ def test_histogram_svg_markers() -> None:
 def test_list_files_skips_symlink_escape(tmp_path: Path) -> None:
     root = tmp_path / "run"
     (root / "out").mkdir(parents=True)
-    (root / "out" / "a.txt").write_text("abc")
-    (tmp_path / "secret").write_text("s")
+    (root / "out" / "a.txt").write_text("abc", encoding="utf-8")
+    (tmp_path / "secret").write_text("s", encoding="utf-8")
     (root / "link").symlink_to(tmp_path / "secret")
     files = pv.list_files(root)
     assert files == [{"path": "out/a.txt", "size": 3}]

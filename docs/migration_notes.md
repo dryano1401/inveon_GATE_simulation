@@ -36,6 +36,30 @@ installed opengate 10.1.2 source or by tests:
 | ASCII / ROOT output files of GATE | opengate ROOT actors with other branch names | port writes legacy-named trees (`Singles`, `Coincidences`, `delay`, `Singles_<stage>`) with uproot |
 | `/gate/output/projection` (SPECT Interfile) | no equivalent | `inveon.spect.projections` (ID-binned GateMonitor layout, D-012; Interfile secondary) |
 
+### opengate 10.0.3 vs 10.1.2 (both supported)
+
+Read in the installed sources of both releases and verified by the test
+suite on both. Every difference is handled in `src/inveon/core/compat.py`
+(feature probes, not version compares) or `src/inveon/core/run_events.py`:
+
+| Topic | 10.0.3 | 10.1.2 | Handling |
+|---|---|---|---|
+| Bundled Geant4 | 11.3.2 | 11.4.3 | recorded (`BUNDLED_GEANT4`); physics may differ slightly |
+| `user_hook_log` | `list` | dict-like `UserHookLog` | `hook_log_set` / `hook_log_get` |
+| Python source vs C++ source | the Python `GenericSource` *is* the `GateGenericSource`; configured in `initialize()` | separate C++ source per thread, configured in `initialize_g4_source()` | CT `XRaySource` sets its energy CDF in the hook that exists; before this fix the CT source emitted **mono-energetic 82 keV photons on 10.0.3** |
+| Activity in multi-threaded runs | every thread gets the full activity (N threads → N × the decays) | divided among threads | `normalise_source_intensity_per_thread` (called by `BaseSimulation.run`) |
+| Per-run statistics files `stats-run<i>.txt` | not written | written | `events_per_run.json` from a run-level actor on both |
+| `expected_number_of_events` | always 0 | computed | recorded as reported |
+| Fixed number of primaries | `n` | `number_of_primaries` (`n` deprecated) | `set_number_of_primaries` |
+| `PhysicsManager.find_region` | absent | present | `find_region` (both maintain `volumes_regions_lut`) |
+| Image volume + `init_only` + subprocess | output not picklable (`GateImageBox` kept in `solid_with_texture_init`) | works | `release_unstarted_image_solids` in the overlap-check hook |
+| `opengate_download_data` command | absent | present | CI downloads with `python -c "import opengate_core"` |
+
+The 10.1.2 issues below (`repetition_index`, fatal init-time overlap check,
+`interpolated` spectrum type, de-excitation applied after the constructors)
+are present in 10.0.3 as well (same code); the workarounds and the tests that
+prove them pass on both releases.
+
 ### opengate 10.1.2 issues found (candidate upstream reports)
 
 None of these has been reported upstream from this project yet.

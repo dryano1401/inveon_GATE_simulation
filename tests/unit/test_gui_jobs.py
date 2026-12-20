@@ -18,7 +18,7 @@ from inveon.gui import jobs as jm
 def _job(mgr: jm.JobManager, name: str = "t", kind: str = "run") -> jm.Job:
     jid, run_dir = mgr.new_run_dir("pet", name)
     cfg = run_dir / jm.CONFIG_FILE
-    cfg.write_text("x: 1\n")
+    cfg.write_text("x: 1\n", encoding="utf-8")
     return jm.Job(
         id=jid,
         kind=kind,
@@ -44,7 +44,7 @@ def test_job_finishes_and_logs(tmp_path: Path) -> None:
     job = mgr.submit(_job(mgr, kind="dry_run"))
     done = mgr.wait(job.id, timeout=30)
     assert done.status == "finished" and done.returncode == 0
-    log = done.log_path.read_text()
+    log = done.log_path.read_text(encoding="utf-8")
     assert "hello dry_run" in log
     assert str(jm.package_parent()) in log  # child gets the package dir first
     assert done.to_json()["elapsed_s"] is not None
@@ -70,7 +70,8 @@ def test_cancel_running_and_queue(tmp_path: Path) -> None:
     assert mgr.get(b.id).status == "queued"  # max_jobs = 1
     t0 = time.monotonic()
     while (
-        "start" not in mgr.get(a.id).log_path.read_text() and time.monotonic() - t0 < 20
+        "start" not in mgr.get(a.id).log_path.read_text(encoding="utf-8")
+        and time.monotonic() - t0 < 20
     ):
         time.sleep(0.05)
     mgr.cancel(a.id)
@@ -101,10 +102,10 @@ def test_cancel_queued(tmp_path: Path) -> None:
 def test_history_persists_and_marks_interrupted(tmp_path: Path) -> None:
     mgr = jm.JobManager(tmp_path, command_builder=_builder("print(1)"))
     done = mgr.wait(mgr.submit(_job(mgr)).id, timeout=30)
-    data = json.loads((tmp_path / jm.INDEX_FILE).read_text())
+    data = json.loads((tmp_path / jm.INDEX_FILE).read_text(encoding="utf-8"))
     assert data["jobs"][0]["status"] == "finished"
     data["jobs"].append({**data["jobs"][0], "id": "x-running", "status": "running"})
-    (tmp_path / jm.INDEX_FILE).write_text(json.dumps(data))
+    (tmp_path / jm.INDEX_FILE).write_text(json.dumps(data), encoding="utf-8")
     again = jm.JobManager(tmp_path)
     assert again.get(done.id).status == "finished"
     assert again.get("x-running").status == "interrupted"
@@ -226,7 +227,7 @@ def test_terminate_tree_posix_kills_group(tmp_path: Path) -> None:
     time.sleep(0.3)
     stat = Path(f"/proc/{child}/stat")
     if stat.exists():  # reparented orphan may stay a zombie until reaped by init
-        assert stat.read_text().split(")")[-1].split()[0] in ("Z", "X")
+        assert stat.read_text(encoding="utf-8").split(")")[-1].split()[0] in ("Z", "X")
     else:
         with pytest.raises(ProcessLookupError):
             os.kill(child, 0)

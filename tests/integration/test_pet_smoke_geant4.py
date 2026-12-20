@@ -29,7 +29,7 @@ CONFIGS = REPO / "configs" / "pet"
 
 
 def _cfg(name: str, out: Path, **changes):
-    raw = yaml.safe_load((CONFIGS / name).read_text())
+    raw = yaml.safe_load((CONFIGS / name).read_text(encoding="utf-8"))
     raw = copy.deepcopy(raw)
     raw["output_dir"] = str(out)
     for dotted, value in changes.items():
@@ -71,7 +71,7 @@ def test_v_smoke_pet_cli(tmp_path) -> None:
         capture_output=True, text=True, env=env, timeout=600,
     )  # fmt: skip
     assert r.returncode == 0, r.stderr[-2000:]
-    m = json.loads((out / "run_manifest.json").read_text())
+    m = json.loads((out / "run_manifest.json").read_text(encoding="utf-8"))
     assert m["status"] == "completed"
     assert m["seed"]["used"] == 12345
     assert m["expected_primaries_per_run"] == pytest.approx([1000.0, 1000.0])

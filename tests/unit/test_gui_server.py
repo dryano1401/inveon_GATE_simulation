@@ -220,7 +220,7 @@ def test_job_lifecycle_and_downloads(
     assert d["manifest"]["expected_primaries_total"] == 2000.0
     run_files = {f["path"] for f in d["files"]["run"]}
     assert {"config.yaml", "run.log", "output/data.txt"} <= run_files
-    cfg_text = (Path(d["run_dir"]) / "config.yaml").read_text()
+    cfg_text = (Path(d["run_dir"]) / "config.yaml").read_text(encoding="utf-8")
     assert "ct.source.activity_Bq: 925000000.0 -> 1000" in cfg_text
     st, log = c.json("GET", f"/api/jobs/{jid}/log?offset=0")
     assert "fake simulate dry_run" in log["text"] and log["offset"] > 0
@@ -279,7 +279,7 @@ def test_output_dir_must_be_new_or_empty(
     pid = _pid(c, "pet", "pet/smoke.yaml")
     full = tmp_path / "full"
     full.mkdir()
-    (full / "x").write_text("x")
+    (full / "x").write_text("x", encoding="utf-8")
     st, r = c.json(
         "POST",
         "/api/jobs",
@@ -342,14 +342,17 @@ def test_legacy_and_explicit_path(
     assert st == 400
     leg = tmp_path / "legacy"
     (leg / "PET" / "data").mkdir(parents=True)
-    (leg / "PET" / "data" / "GateMaterials.db").write_text("")
+    (leg / "PET" / "data" / "GateMaterials.db").write_text("", encoding="utf-8")
     st, r = c.json("POST", "/api/legacy", {"path": str(leg)})
     assert st == 200 and r["legacy"]["valid"] and r["legacy"]["source"] == "session"
     assert srv.app._child_env_extra() == {"INVEON_LEGACY_DIR": str(leg.resolve())}
     st, r = c.json("POST", "/api/protocol/path", {"path": str(tmp_path / "x.txt")})
     assert st == 400
     y = tmp_path / "mine.yml"
-    y.write_text((REPO / "configs" / "spect" / "smoke.yaml").read_text())
+    y.write_text(
+        (REPO / "configs" / "spect" / "smoke.yaml").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
     st, r = c.json("POST", "/api/protocol/path", {"path": str(y)})
     assert st == 200 and r["modality"] == "spect" and r["ok"]
 
@@ -357,10 +360,10 @@ def test_legacy_and_explicit_path(
 def test_check_dependencies_reports_missing_and_versions() -> None:
     missing, warn = check_dependencies(
         find_spec=lambda m: None if m in ("itk", "uproot") else object(),
-        version_of=lambda d: "10.0.3",
+        version_of=lambda d: "9.9.9",
     )
     assert missing == ["itk", "uproot"]
-    assert "10.0.3 is untested" in warn[0]
+    assert "9.9.9 is untested" in warn[0]
     missing, warn = check_dependencies(
         find_spec=lambda m: object(), version_of=lambda d: TESTED_OPENGATE_VERSIONS[0]
     )

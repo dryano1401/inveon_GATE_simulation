@@ -26,7 +26,7 @@ from inveon.spect.simulation import SPECTSimulation, load_hits
 pytestmark = pytest.mark.geant4
 
 REPO = Path(__file__).resolve().parents[2]
-SMOKE = yaml.safe_load((REPO / "configs/spect/smoke.yaml").read_text())
+SMOKE = yaml.safe_load((REPO / "configs/spect/smoke.yaml").read_text(encoding="utf-8"))
 HEAD = "SPECT/mac/template_1MGP10.mac:44-62"
 SD = "SPECT/mac/template_1MGP10.mac:110-144"
 
@@ -73,7 +73,7 @@ def test_smoke(tmp_path: Path) -> None:
     cfg = load_config(REPO / "configs/spect/smoke.yaml")
     s = SPECTSimulation(cfg, output_dir=tmp_path, verbose_level="WARNING")
     res = s.run(start_new_process=True)
-    m = json.loads(res.manifest_path.read_text())
+    m = json.loads(res.manifest_path.read_text(encoding="utf-8"))
     assert m["status"] == "completed"
     assert m["seed"]["used"] == 12345
     out = m["spect"]["outputs"]

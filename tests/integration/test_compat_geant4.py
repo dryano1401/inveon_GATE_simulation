@@ -65,7 +65,7 @@ def test_single_thread_events_per_run(tmp_path) -> None:
     res = s.run(start_new_process=True)
     import json
 
-    per_run = json.loads((res.output_dir / RUN_EVENTS_FILE).read_text())
+    per_run = json.loads((res.output_dir / RUN_EVENTS_FILE).read_text(encoding="utf-8"))
     assert len(per_run) == 2 and all(isinstance(n, int) for n in per_run)
     for n, (a, b) in zip(per_run, INTERVALS, strict=True):
         e = ACTIVITY_BQ * (b - a)
