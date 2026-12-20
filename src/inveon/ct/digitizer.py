@@ -1,4 +1,3 @@
-# ruff: noqa: N803, N815 -- physical unit names (keV, Bq, MeV) keep their conventional case
 """CT digitizer, offline numpy implementation (specification CT-5).
 
 Legacy chain (``CT/mac/digitizer.mac:4-8``)::

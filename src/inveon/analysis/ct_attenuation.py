@@ -1,4 +1,3 @@
-# ruff: noqa: N803 -- physical unit names (keV, Bq, MeV) keep their conventional case
 """Spectrum-weighted Beer-Lambert expectations for the CT checks (V-CT-ATT, V-CT-FLAT).
 
 Mass attenuation coefficients (total, **with** coherent scattering, cm²/g)

@@ -56,11 +56,11 @@ registration.
 ```python
 from inveon.multimodality import frames
 
-T = frames.ct_object_to_ct_world()          # inveon.core.transforms.Transform
-T.apply([3.0, -2.0, 8.0])                   # -> [8.0, -0.232, -3.598] (mm)
+T = frames.ct_object_to_ct_world()  # inveon.core.transforms.Transform
+T.apply([3.0, -2.0, 8.0])  # -> [8.0, -0.232, -3.598] (mm)
 frames.transform_between("pet_world", "ct_world")
-frames.CTProjectionGeometry().project(points_ct_world)   # detector-plane (x, y)
-frames.CTProjectionGeometry().magnification              # SDD/SOD = 275/150
+frames.CTProjectionGeometry().project(points_ct_world)  # detector-plane (x, y)
+frames.CTProjectionGeometry().magnification  # SDD/SOD = 275/150
 ```
 
 `CTProjectionGeometry` is the central projection from the focal-spot

@@ -1,4 +1,3 @@
-# ruff: noqa: N803 -- physical unit names (keV, Bq, MeV) keep their conventional case
 """L2 Monte-Carlo checks of the CT model (VALIDATION_PLAN: T-SRC-SPEC, T-SRC-DIR,
 V-SMOKE-CT, V-CT-FLAT, V-CT-ATT, V-CT-MAG).
 

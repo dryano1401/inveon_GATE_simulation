@@ -1,4 +1,3 @@
-# ruff: noqa: N815 -- physical unit names (keV, Bq, MeV) keep their conventional case
 """Schema of the ``ct:`` configuration section (specification §4).
 
 Registered with :func:`inveon.core.configuration.register_modality_schema`

@@ -1,4 +1,3 @@
-# ruff: noqa: N803 -- physical unit names (keV, Bq, MeV) keep their conventional case
 """CT projection images and the legacy ``toRaw`` adapter (CT-5, CT-8).
 
 Two separately named images are produced from the singles, never mixed:

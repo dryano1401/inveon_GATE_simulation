@@ -58,8 +58,7 @@ loudly if more events were simulated than entries exist (no recycling).
 """
 
 # Unit suffixes (Bq, keV, MeV) and legacy GATE branch names (rsectorID, ...)
-# keep their conventional case, as in inveon.core.units.
-# ruff: noqa: N803, N815
+# keep their conventional case (N803/N815 ignored in pyproject.toml).
 
 from __future__ import annotations
 

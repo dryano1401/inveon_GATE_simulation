@@ -1,4 +1,3 @@
-# ruff: noqa: N803, N815 -- physical unit names (keV, Bq, MeV) keep their conventional case
 """CT X-ray spectrum (specification CT-2): table, PDF and GPS-exact sampling.
 
 Legacy definition (``CT/mac/source_80v.mac``)::

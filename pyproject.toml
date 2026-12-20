@@ -70,6 +70,14 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 # physical unit names (keV, MeV, kBq, uCi) keep their conventional case
 "src/inveon/core/units.py" = ["N803", "N816"]
+# unit-suffixed arguments/fields (activity_Bq, energy_window_keV) and legacy
+# GATE branch names (rsectorID) in the modality and analysis code
+"src/inveon/pet/**" = ["N803", "N815"]
+"src/inveon/spect/**" = ["N803", "N815"]
+"src/inveon/ct/**" = ["N803", "N815"]
+"src/inveon/analysis/**" = ["N803", "N815"]
+"src/inveon/phantoms/**" = ["N803", "N815"]
+"src/inveon/multimodality/**" = ["N803", "N815"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["inveon"]

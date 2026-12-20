@@ -32,8 +32,7 @@ the 350-650 keV window of the paper protocols) are written in a YAML file.
 """
 
 # Unit suffixes (Bq, keV, MeV) and legacy GATE branch names (rsectorID, ...)
-# keep their conventional case, as in inveon.core.units.
-# ruff: noqa: N815
+# keep their conventional case (N803/N815 ignored in pyproject.toml).
 
 from __future__ import annotations
 

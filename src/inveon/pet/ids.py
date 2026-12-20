@@ -18,8 +18,7 @@ strings, provides the inverse, a flat index ``0..25599`` and the table of all
 """
 
 # Unit suffixes (Bq, keV, MeV) and legacy GATE branch names (rsectorID, ...)
-# keep their conventional case, as in inveon.core.units.
-# ruff: noqa: N803, N815
+# keep their conventional case (N803/N815 ignored in pyproject.toml).
 
 from __future__ import annotations
 

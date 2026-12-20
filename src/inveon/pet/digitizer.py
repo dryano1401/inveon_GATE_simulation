@@ -64,8 +64,7 @@ Units of the tables: energy MeV, time ns, position mm (opengate units).
 """
 
 # Unit suffixes (Bq, keV, MeV) and legacy GATE branch names (rsectorID, ...)
-# keep their conventional case, as in inveon.core.units.
-# ruff: noqa: N803, N815
+# keep their conventional case (N803/N815 ignored in pyproject.toml).
 
 from __future__ import annotations
 
