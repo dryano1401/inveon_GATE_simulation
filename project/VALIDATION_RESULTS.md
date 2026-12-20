@@ -15,7 +15,7 @@ Legacy equivalence: **not assessed**. Experimental equivalence: **not assessed**
 | 2026-12-20 | Voxel source corner = −½ extent (eppen, NEMA emission) | arithmetic confirmed |
 | 2026-12-20 | `tools/build_migration_matrix.py` | 3398 rows, 0 unclassified |
 
-No project code has been tested yet.
+No project code had been tested at that point (phase 1).
 
 ## M0/M1 shared core (2026-12-20)
 
@@ -51,3 +51,112 @@ sibling overlaps with correct depths.
 
 Not covered: anything modality-specific. Legacy equivalence: **not
 assessed**. Experimental equivalence: **not assessed**. CI: **not run**.
+
+## M2–M8 modality results (from the worktree hand-offs)
+
+Executed in the PET, SPECT and CT worktrees before they were merged; numbers
+copied from the hand-offs in `project/handoff/`, where the full tables,
+commands and caveats are. Environment as above (opengate 10.1.2, Geant4
+11.4.3, 1 thread). Re-run on the integrated tree only through the test
+suite (next section), not as separate analysis runs.
+
+### PET (merged in `bd54b0b`; `project/handoff/pet.md`)
+
+| Check | Seed(s) | Result | Verdict |
+|---|---|---|---|
+| V-SMOKE-PET (`inveon simulate pet --config configs/pet/smoke.yaml`) | 12345 | 2025 events, 1009 singles, 230 prompts | pass |
+| V-PET-GEOM (point source, 2e4 decays) | 4242 | 81.13 % of all same-event coincidences within 2 mm; 95.53 % of those with no inter-crystal scatter (`nCrystals == 1`) | **not met as originally written** (criterion ≥ 95 % of "trues"; "trues" was undefined; see `VALIDATION_PLAN.md` note) |
+| V-PET-EN | 4242 | photopeak 510.65 keV, FWHM 14.83 % | pass |
+| V-PET-SENS (seed reproducibility) | 101 / 202 | within 4σ | pass |
+| V-PET-DECAY (F-18, three time points) | 77 | 4907 / 2551 / 1208 vs 5000 / 2500 / 1250 | pass |
+| T-SRC-FORBID | 3 | 0 vertices inside forbidden solids; counts +2.1σ | pass |
+| T-IDS, T-OVERLAP | — | 25 600 centres within 1e-6 mm; expected overlap sets | pass |
+| `default.yaml`, one 0.5 ms run (end-to-end, not a test) | 2024 | 3754 events, 1278 singles, 165 prompts, 53 delayed; 3.7 GB RSS | runs |
+| P-PET-SENS (paper sensitivity, 2e5 decays) | 20130701 / 7 | see L3p below | reported |
+
+### SPECT (merged in `f5845e1`; `project/handoff/spect.md`)
+
+| Check | Seed(s) | Result | Verdict |
+|---|---|---|---|
+| Smoke (`configs/spect/smoke.yaml`) | 12345 | 147 962 events → 19 singles | runs |
+| V-SPECT-PIN (all five collimators) | 1000, 1001, … | every spot within 1 pixel of the central-ray prediction (max 0.71 px) | pass |
+| V-SPECT-EN (7 digitizer macros, 2e5 photons) | 2000 + E | peaks within 1 % of nominal, FWHM within 1 % abs. of R0 (e.g. COBALT57 14.07 %, I123_HI 8.09 %) | pass |
+| V-SPECT-SENS (analytic with penetration) | — | not evaluated (no cited tungsten μ) | **not evaluated** |
+| P-SPECT-SENS / P-SPECT-ERES | 20131031 | see L3p below | reported |
+
+### CT and multimodality (merged in `a46bb72`; `project/handoff/ct.md`)
+
+| Check | Seed | Result | Verdict |
+|---|---|---|---|
+| T-SRC-SPEC (±axis), T-SRC-DIR | 11 | χ² p = 0.150 / 0.105; cone bound exact; KS p ≥ 0.12 | pass |
+| V-CT-FLAT (6.8° and paper 11.0123°) | 101 | incident counts rel −8.8e-5 / 4.8e-6 | pass |
+| V-CT-ATT (PE 20 mm) | 202 | T = 0.6303 vs 0.6321 (−0.28 %) | pass |
+| V-CT-MAG | 303 | edges within one binned pixel; M 1.8389 vs 1.8333 | pass |
+| V-MM (CT side, lead cube) | 404 | shadow centroid 0.042 mm from prediction | pass |
+| V-SMOKE-CT (voxel phantom) | 20261220 | 100 125 events → 278 singles, 29 s | runs |
+| Air-scan smoke, dose-option smoke | 1, 5 | runs; dose output **not validated** | runs |
+
+## M9 integration (2026-12-20)
+
+Integrated tree on branch `claude/youthful-cori-vk6736`. Python 3.13.18,
+numpy 2.5.5, pytest 9.2.0, ruff 0.17.8, opengate 10.1.2.
+`P=<venv>/bin/python`; legacy directory = extracted archive, read-only.
+
+| Commit | Command | Result |
+|---|---|---|
+| `95c8248` | `INVEON_LEGACY_DIR=… P -m pytest -q tests` | 871 passed, 60 warnings, 345 s |
+| `981f08c` | `INVEON_LEGACY_DIR=… P -m pytest -q -p no:cacheprovider tests` | **875 passed**, 60 warnings, 340 s |
+| `981f08c` | `env -u INVEON_LEGACY_DIR P -m pytest -q -p no:cacheprovider -rs tests` | **529 passed, 346 skipped** (all skips: "INVEON_LEGACY_DIR is not set"), 283 s |
+| `95c8248` | marker split with legacy: `not geant4 and not legacy and not slow` / `geant4 and not slow` / `slow` / `legacy` | 469 / 49 / 10 / 346 selected, all passed |
+| `113051c` + docs | `ruff check .`; `ruff format --check .` | All checks passed; 155 files already formatted |
+| `113051c` + docs | `python -m build`; `twine check dist/*` | both PASSED |
+| `94192e1`+ | `python -m build`; `twine check dist/*` | sdist and wheel built; both PASSED. Wheel contains `inveon/data/materials/InveonMaterials.db` and `inveon/data/spectra/inveon_ct_80kVp.csv`; sdist contains `configs/` (112 files), `tests/`, `docs/`, `examples/`, `validation/` |
+| fresh venv | `pip install <wheel>`; `inveon info`; `inveon validate-config` (ct/air_scan, pet/smoke, spect/smoke from the unpacked sdist); `inveon simulate … --dry-run` without a legacy directory | install OK (first import downloads ≈ 1.9 GB of Geant4 data); validation and dry runs OK for spect/smoke, spect/template_5MWB10, pet/paper/sensitivity_250_750, ct/air_scan, pet/smoke; `pet/default` fails with a configuration error asking for `INVEON_LEGACY_DIR` (intended); `ct/default` fails with an unhandled `FileNotFoundError` (open, `NEXT_STEPS.md`) |
+
+The 60 warnings are opengate/Geant4 deprecation and user warnings from the
+Geant4-marked tests. CI workflows were sanity-checked by reading only:
+**CI has not run**.
+
+### B1–B3 diagnostics (`validation/reports/`)
+
+* **B1** (`B1_pet_sensitivity.md`; seed 20261220, ≈1e6 decays per variant):
+  head readout, takeWinnerOfGoods, 250–750 / 350–650 keV: back-to-back
+  10.604 / 8.936 %; Na-22 ion per decay 10.839 / 8.558 %, per positron
+  12.010 / 9.482 %; de-excitation on 10.627 / 8.953 %. Block-level readout
+  10.566 / 8.619 %; crystal-level 9.451 / 4.402 %. No variant reproduces both
+  published values (9.1 / 6.6 %) or their ratio (0.725; port 0.79–0.84 at
+  head/block readout). Not explained.
+* **B2** (`B2_spect_sensitivity.md`; 5e7 primaries, seeds 20261221 and
+  20261222 with de-excitation): pre-window (adder…spatial blurring) /
+  final singles, both heads, cps/MBq: 1MGP10 163.3 ± 1.8 / 108.4 ± 1.5;
+  5MWB10 555.4 ± 3.3 / 393.5 ± 2.8. The "paper counted pre-window singles"
+  hypothesis is consistent with 5MWB10 (≈ 540) but not with 1MGP10 (214);
+  the legacy GateMonitor/root2ascii tools point to final singles. Not
+  explained.
+* **B3** (`B3_pet_deadtime.md`, `tests/unit/test_pet_deadtime_model.py`):
+  V-PET-DT on synthetic Poisson pulse trains through the port's paralysable
+  dead-time module, nτ = 0.01–2.0: surviving fraction max deviation +0.27 %,
+  loss −0.45 % from the paralysable model; **pass** (within 5 %). This is
+  the module alone, not a Geant4 activity series.
+
+## L3p — published-value comparison
+
+Reported, not gated (D-016). Published values from Lee et al., *Mol Imaging*
+2013;12(7):434-445 (GATE 6.1). Nothing was tuned.
+
+| ID | Quantity | Published (sim. / meas.) | Port | Verdict |
+|---|---|---|---|---|
+| P-PET-SENS | 250–750 keV | 9.1 ± 0.2 % / 9.32 % | 10.49–10.63 % (2e5, two seeds); 10.60 % (1e6, B1) | **discrepant**, port +1.4–1.5 % abs. |
+| P-PET-SENS | 350–650 keV | 6.6 ± 0.3 % / 6.72 % | 8.84–8.94 % | **discrepant**, port +2.2–2.3 % abs.; ratio 0.84 vs 0.725 |
+| P-SPECT-SENS | 1MGP10, ROR 30, Tc-99m, both heads | 214 / 219 cps/MBq | 107.1 ± 4.6 (seed 20131031); 108.4 ± 1.5 (B2) | **discrepant**, factor ≈ 2 low |
+| P-SPECT-SENS | 5MWB10, ROR 30 | ≈ 540 (read from Fig. 8) | 386.4 ± 8.8; 393.5 ± 2.8 (B2) | **discrepant**, ≈ 28 % low |
+| P-SPECT-ERES | FWHM at 140 keV, 1MGP10 / 5MWB10 | 14.53 % / 14.44 % | 14.39 ± 0.78 % / 14.61 ± 0.55 % | consistent |
+| V-PET-EN (vs paper 14.6 %) | PET FWHM at 511 keV | 14.6 % | 14.83 % | consistent |
+
+Also recorded: V-PET-GEOM is **not met as originally written** (81.1 % of
+all same-event coincidences, threshold 95 %); V-SPECT-SENS was not
+evaluated.
+
+Legacy equivalence: **not assessed** (no legacy outputs). Experimental
+equivalence: **not assessed** (the published measured values are compared
+above only as context, not as a validation of this port).
