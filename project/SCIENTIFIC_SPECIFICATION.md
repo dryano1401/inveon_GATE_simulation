@@ -578,8 +578,9 @@ must show that the binning reproduces the legacy pixel centres and IDs.
 * Energy: `Arb` point-wise spectrum, 84 points from 0 to 83 keV in 1 keV steps
   (non-zero 10–81 keV, peak ≈ 35 keV, characteristic features at 57–60 and
   67–69 keV consistent with a tungsten anode at 80 kVp), linear interpolation,
-  `emin 9 keV`, `emax 82 keV`. Port as `spectrum_type="interpolated"` with
-  linear interpolation over exactly these points; the spectrum table is stored
+  `emin 9 keV`, `emax 82 keV`. Port with exact GPS `Arb`/`Lin` semantics (opengate 10.1.2 has no working
+  `interpolated` mode; the implementation samples the analytic piecewise-linear
+  CDF, max CDF error 8.4e-8); the spectrum table is stored
   as a data file with a checksum. A test compares the sampled spectrum
   (≥ 1e6 samples) bin-by-bin with the analytic piecewise-linear PDF.
   Whether the tabulated spectrum is already filtered is not stated; no
@@ -620,8 +621,9 @@ See SH-5 (Penelope list, de-excitation `legacy_off` by default).
 
 ### CT-5 Digitizer (`digitizer.mac`)
 adder → readout depth 2 (**cluster** level in the `CTscanner` system: one pulse
-per event for the whole detector, energy = sum, position/pixel of the
-highest-energy pixel) → thresholder 10 keV. No blurring, no upholder, no
+per event for the whole detector, energy = sum, position/pixel replaced when an
+incoming pulse exceeds the running sum, `GateReadout.cc:54-58` — corrected after
+implementation review) → thresholder 10 keV. No blurring, no upholder, no
 efficiency. The detector response is therefore **photon counting above
 10 keV on summed deposited energy per event**, not energy integrating; the
 legacy post-processing (`CT_EXTRACTER/toRaw.cpp`) also counts events. The port
