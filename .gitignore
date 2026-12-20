@@ -1,0 +1,50 @@
+# --- Python
+__pycache__/
+*.py[cod]
+*.so
+.Python
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# --- build
+build/
+dist/
+wheelhouse/
+
+# --- legacy archive (never committed; licence unresolved, D-010)
+legacy/
+siemens_inveon_gate_model_*.zip
+gate.zip
+
+# --- simulation outputs
+output/
+outputs/
+runs/
+*.root
+*.mhd
+*.raw
+*.mha
+*.nii
+*.nii.gz
+*.hdr
+*.img
+*.sin
+*.projection
+*.gate
+*.npy
+*.npz
+
+# --- editors / OS
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store

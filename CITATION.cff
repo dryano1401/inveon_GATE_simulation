@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: >-
+  If you use this software, please cite it as below. This is a development
+  version that has not been validated; see README.md.
+title: "inveon-opengate: a port of the Siemens Inveon PET/SPECT/CT GATE model to OpenGATE 10"
+abstract: >-
+  Python port of the Siemens Inveon trimodal (PET/SPECT/CT) GATE v6 macro model
+  (siemens_inveon_gate_model_v1.1) to OpenGATE 10 / Geant4 11. The port
+  reproduces the legacy macros as written, records every legacy anomaly, and
+  documents all deviations in a decision log. Early development; not validated
+  against the legacy model or experimental data.
+type: software
+version: 0.1.0.dev0
+# TODO: replace this placeholder with the real author list once agreed.
+authors:
+  - name: "Inveon OpenGATE port contributors"
+keywords:
+  - GATE
+  - OpenGATE
+  - Geant4
+  - Monte Carlo
+  - PET
+  - SPECT
+  - CT
+  - preclinical imaging

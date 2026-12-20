@@ -1,0 +1,52 @@
+# Heavy Monte-Carlo validation runs (L2, VALIDATION_PLAN.md). Manual only.
+# Results must be copied into project/VALIDATION_RESULTS.md by a person, with
+# the commit, seeds and numbers. Not executed on GitHub yet.
+name: validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      marker:
+        description: "pytest marker expression"
+        required: false
+        default: "slow"
+
+permissions:
+  contents: read
+
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Locate Geant4 data folder
+        id: g4data
+        run: echo "dir=$(python -c 'import opengate_core, sys; sys.stdout.write(str(opengate_core.get_g4_data_folder()))')" >> "$GITHUB_OUTPUT"
+      - name: Cache Geant4 data
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.g4data.outputs.dir }}
+          key: geant4-data-opengate-10.1.2
+      - name: Download Geant4 data (if not cached)
+        run: opengate_download_data
+      - name: Run validation tests
+        # The legacy archive is not available on GitHub; legacy tests skip.
+        run: pytest -m "${{ github.event.inputs.marker }}" --junitxml=validation-junit.xml
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-results
+          path: |
+            validation-junit.xml
+            output/**/run_manifest.json
+          if-no-files-found: ignore
