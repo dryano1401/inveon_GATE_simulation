@@ -48,3 +48,4 @@ runs/
 *.swp
 *~
 .DS_Store
+.claude/

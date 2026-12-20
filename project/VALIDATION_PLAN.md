@@ -43,6 +43,7 @@ to make a test pass.
 | V-SMOKE-{PET,SPECT,CT} | Default config runs end-to-end, outputs readable, manifest written | completes; non-empty outputs |
 | V-PET-SENS | Point/line source: singles and coincidence counts stable across two seeds | agreement within 4σ Poisson |
 | V-PET-GEOM | Back-to-back point source at centre: coincidence LORs pass within 2 mm of the source; sector difference = 8 ± 1 dominant | ≥ 95 % of trues |
+| | *Note 2026-12-20:* "trues" was not defined when this criterion was written. Measured: 81.1 % of all same-event coincidences, 95.5 % of those with no inter-crystal scatter. The criterion is **not met as originally written** for all same-event coincidences; the difference is crystal-identification error from inter-crystal scatter (LOR drawn through winner-crystal centres). Both numbers are reported; the original threshold is not altered. | |
 | V-PET-EN | Singles energy spectrum: photopeak at 511 keV, FWHM 14.6 % ± 1 % (abs.) | as stated |
 | V-PET-DT | Dead-time loss vs activity follows the paralysable model per block | within 5 % |
 | V-PET-DECAY | Emitted primaries per run follow F-18 decay | 4σ Poisson |

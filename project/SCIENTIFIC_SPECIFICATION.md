@@ -208,7 +208,7 @@ equal the centres queried from the built Geant4 geometry within 1e-6 mm.
 | # | Legacy module | Parameters | Semantics [v7.0 proxy] | OpenGATE 10.1.2 candidate |
 |---|---|---|---|---|
 | 1 | adder | — | per event, per `LSO` volume: energy sum, energy-weighted centroid, earliest time | `DigitizerAdderActor`, `policy="EnergyWeightedCentroidPosition"`, `group_volume`=crystal |
-| 2 | readout | depth 1 | regroup at **rsector (head) level**: one pulse per head per event, energy sum, position/IDs of the highest-energy pulse | `DigitizerReadoutActor` / `DigitizerAdderActor` `policy="EnergyWinnerPosition"`, `group_volume`=head. Must keep the winner's crystal ID. |
+| 2 | readout | depth 1 | regroup at **rsector (head) level**: one pulse per head per event, energy sum; position/IDs are replaced by an incoming pulse when its energy exceeds the **running sum so far** (`GateReadout.cc:54-58`), which is not always the highest-energy pulse (corrected after implementation review) | `DigitizerReadoutActor` / `DigitizerAdderActor` `policy="EnergyWinnerPosition"`, `group_volume`=head. Must keep the winner's crystal ID. |
 | 3 | blurring | 0.146 FWHM at 511 | Gaussian, `sigma = R0*sqrt(E0/E)*E/2.35482` | `DigitizerBlurringActor`, `blur_method="InverseSquare"`, `blur_resolution=0.146`, `blur_reference_value=511 keV` |
 | 4 | thresholder | 250 | keep E ≥ 250 | `DigitizerEnergyWindowsActor` one channel 250–750 |
 | 5 | upholder | 750 | keep E ≤ 750 | (same) |
