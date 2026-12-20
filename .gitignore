@@ -41,6 +41,19 @@ runs/
 *.gate
 *.npy
 *.npz
+# modality outputs (PET pet.root/hits.root, SPECT projections, CT toRaw)
+*.bin
+*.bin.stat
+*.dat
+*.proj
+run_manifest.json
+spect_outputs.json
+projections.json
+position.txt
+cache/
+# packaging scratch
+*.whl
+*.tar.gz
 
 # --- editors / OS
 .idea/

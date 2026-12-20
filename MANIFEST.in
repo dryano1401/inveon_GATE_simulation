@@ -1,0 +1,12 @@
+# Source distribution: the package plus everything needed to use and test it
+# from an unpacked sdist (configurations, tests, docs, examples, validation
+# scripts). Configurations are NOT in the wheel; see README.md ("Configurations").
+include README.md CHANGELOG.md CITATION.cff CONTRIBUTING.md requirements.txt
+graft configs
+graft tests
+graft docs
+graft examples
+graft validation
+graft data
+include tools/fetch_legacy.py
+global-exclude __pycache__ *.py[cod] *.root *.mhd *.raw *.mha *.npy *.npz
