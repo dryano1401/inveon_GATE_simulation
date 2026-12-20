@@ -1,0 +1,48 @@
+# Legacy protocol SPECT/mac/gatelab_run_COBALT57_1MGP10_25.mac (as written). setTotalNumberOfPrimaries 1998000000 (line 228) equals
+# 2700 s x 740 kBq; the port uses activity x time (Poisson), see docs/spect.md.
+# mac/MoveVisu.mac (line 176) is missing but visualisation only.
+name: gatelab_cobalt57_1MGP10_ror25
+modality: spect
+description: 'GateLab 60-view orbit protocol as written: 1MGP10, ROR 25 (T 123.5), both heads orbit 0.133333333
+  deg/s, 45 s slices 0-2700 s (6 deg steps), 57Co point, 57Co digitizer, 64x64x2 mm Interfile.'
+seed: auto
+number_of_threads: 1
+output_dir: output/gatelab_cobalt57_1MGP10_ror25
+world:
+  size_mm:
+  - 1500
+  - 1500
+  - 1500
+  material: worldDefaultAir
+physics:
+  atomic_deexcitation: legacy_off
+  production_cut_mm: 1.0
+timing:
+  start_s: 0
+  stop_s: 2700
+  slice_s: 45
+geometry:
+  mode: as_written
+spect:
+  macros:
+  - SPECT/mac/gatelab_run_COBALT57_1MGP10_25.mac
+  ror_mm: null  # keep the as-written translation 123.5 (the ROR rule gives 122.5)
+provenance:
+- key: world.size_mm
+  source: SPECT/mac/gatelab_run_COBALT57_1MGP10_25.mac:34-36
+  text: setXLength 150 cm
+- key: timing.slice_s
+  source: SPECT/mac/gatelab_run_COBALT57_1MGP10_25.mac:229
+  text: setTimeSlice 45 s
+- key: timing.start_s
+  source: SPECT/mac/gatelab_run_COBALT57_1MGP10_25.mac:230
+  text: setTimeStart 0 s
+- key: timing.stop_s
+  source: SPECT/mac/gatelab_run_COBALT57_1MGP10_25.mac:231
+  text: setTimeStop 2700 s
+- key: spect.macros
+  source: SPECT/mac/gatelab_run_COBALT57_1MGP10_25.mac:51
+  text: setTranslation 123.5 0. 0. mm
+  note: 'labelled ROR 25 (line 49) but line 50 computes 25 - 2.5 = 23.5 (should be 22.5); the
+    as-written translation puts the pinhole centre at 26 mm. ror_mm: null keeps it; ror_mm: 25
+    would give the rule value T = 122.5'
