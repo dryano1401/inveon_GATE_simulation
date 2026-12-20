@@ -7,9 +7,13 @@ port (specification §7 rule "one constants module per modality").
 comments) of every SPECT geometry, phantom, source and digitizer macro that
 the port reproduces, keyed by the path relative to the legacy ``inveon/``
 directory, as ``(line, command)`` pairs with whitespace collapsed.
-Visualisation, verbosity, ``dump`` and sensitive-detector attachment lines
-are omitted (they carry no geometry/source/digitizer numbers; sensitive
-detectors are listed in :data:`PHANTOM_SD_VOLUMES`). :mod:`inveon.spect.legacy`
+Visualisation, verbosity, ``dump``/``describe`` and ``setFileName`` lines
+are omitted everywhere (no model numbers; output file names carry personal
+paths). In the geometry/phantom/source/digitizer macros the
+``attachCrystalSD``/``attachPhantomSD`` lines are also omitted (the protocol
+macros attach the sensitive detectors); in the six protocol macros the
+``/gate/physics/`` lines other than ``SetCutInRegion`` are omitted (physics
+is configured by the ``physics`` section, SH-5). :mod:`inveon.spect.legacy`
 interprets these commands into volume, source and digitizer specifications,
 so every number used by the geometry builders is parsed from a cited legacy
 line. ``tests/unit/test_spect_constants.py`` (``legacy`` marker) checks every

@@ -322,14 +322,19 @@ def build_volumes(
             from inveon.core import units
 
             for i in range(len(copies[0])):
-                kw = {
-                    "translation": [list(c[i].translation * units.mm) for c in copies],
-                    "rotation": [np.asarray(c[i].rotation) for c in copies],
-                }
+                # One parametrisation per key: opengate 10.1.2
+                # (Volume.create_changers, geometry/volumes.py:498-514) pops
+                # ``repetition_index`` for the translation changer, so a joint
+                # translation+rotation entry would rotate copy 0 with the
+                # rotations of copy i. Separate entries keep the index.
+                trs = [list(c[i].translation * units.mm) for c in copies]
+                rots = [np.asarray(c[i].rotation) for c in copies]
                 if len(copies[0]) > 1:
-                    ov.add_dynamic_parametrisation(repetition_index=i, **kw)
+                    ov.add_dynamic_parametrisation(repetition_index=i, translation=trs)
+                    ov.add_dynamic_parametrisation(repetition_index=i, rotation=rots)
                 else:
-                    ov.add_dynamic_parametrisation(**kw)
+                    ov.add_dynamic_parametrisation(translation=trs)
+                    ov.add_dynamic_parametrisation(rotation=rots)
             log.info("%s: dynamic placement over %d runs", name, len(copies))
         created[name] = ov
     return created

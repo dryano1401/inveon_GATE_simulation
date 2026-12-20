@@ -37,6 +37,7 @@ from typing import Any
 import numpy as np
 
 from inveon.core import units
+from inveon.core.configuration import ConfigError
 from inveon.core.manifest import write_manifest
 from inveon.core.simulation import BaseSimulation, RunResult
 
@@ -108,6 +109,10 @@ class SPECTSimulation(BaseSimulation):
         if not isinstance(sc, SPECTConfig):
             raise TypeError("spect section was not validated (inveon.spect.config)")
         self.spect: SPECTConfig = sc
+        if not sc.macros:
+            raise ConfigError(
+                "spect.macros: required non-empty list of macro references"
+            )
         self.model: MacroModel = interpret(*sc.macros, user_files=sc.user_files)
         t = None if sc.ror_mm is None else head_translation_from_ror(sc.ror_mm)
         self.overrides = GeometryOverrides(head_translation_mm=t, heads=sc.heads)
@@ -146,6 +151,10 @@ class SPECTSimulation(BaseSimulation):
                     f"ROR rule T = {self.overrides.head_translation_mm} mm "
                     f"(ror_mm = {self.spect.ror_mm})"
                 )
+        # SH-7: the as-written geometry overlaps (F-SP1..3, 5MWB10); opengate's
+        # init-time overlap check is fatal on overlaps, so it is off for runs.
+        # The overlaps are checked once by run_overlap_check (T-OVERLAP).
+        self.sim.check_volumes_overlap = False
         self.volumes = build_volumes(
             self.sim, self.model, self.overrides, self.run_angles
         )

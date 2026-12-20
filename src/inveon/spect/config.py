@@ -210,8 +210,10 @@ def validate_spect_section(section: dict[str, Any]) -> SPECTConfig:
             "test_source",
         ),
     )
-    macros = d.get("macros")
-    if not isinstance(macros, list) or not macros:
+    # An absent section (core: ``validator({})``) gives the defaults with no
+    # macros; SPECTSimulation refuses to build without macros.
+    macros = d.get("macros", [] if not section else None)
+    if section and (not isinstance(macros, list) or not macros):
         raise ConfigError("spect.macros: required non-empty list of macro references")
     for i, m in enumerate(macros):
         if not isinstance(m, str):
