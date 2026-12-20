@@ -27,12 +27,14 @@ list semantics of ``GateCoincidencePulse.cc`` / ``GatePulse.cc``:
   cyclic sector difference ``< minSectorDifference``. Sector ID at depth 1
   of ``cylindricalPET`` = ``(base % 1)*16 + rsector % 16`` = ``rsectorID``
   (``ComputeSectorID``, ``:514-549``).
-* Multiples (``:201-304``): ``keepIfAllAreGoods`` (legacy default): windows
+* Multiples (``:201-304``): ``keepIfAllAreGoods`` (GATE class default, so
+  the policy of the shipped macro; default of :class:`CoincidenceSorter`): windows
   with <= 2 pulses are stored if valid; windows with > 2 pulses are stored if
   *all* pairs are valid, and then dropped by ``GateCoincidenceDigiMaker``
   (``GateCoincidenceDigiMaker.cc:53-59``, only 2-pulse coincidences are
   written). ``takeWinnerOfGoods`` (used in the published paper, not in the
-  shipped macro): for > 2 pulses every pair ``(k1 < k2)`` is rebuilt as a
+  shipped macro; the **model default** of ``pet.coincidence.multiples_policy``
+  by owner decision D-018): for > 2 pulses every pair ``(k1 < k2)`` is rebuilt as a
   window opened by the earlier pulse; pairs that form a 2-pulse coincidence
   and are valid compete, the one with the largest summed energy (strict
   ``<``: first found wins ties) is stored.
@@ -117,7 +119,7 @@ class CoincidenceSorter:
     window_ns: float
     offset_ns: float = 0.0
     min_sector_difference: int = pc.MIN_SECTOR_DIFFERENCE
-    multiples_policy: str = pc.MULTIPLES_POLICY
+    multiples_policy: str = pc.GATE_MULTIPLES_POLICY  # GATE class default
     n_sectors: int = pc.N_HEADS
     name: str = "Coincidences"
     stored: list[Coincidence] = field(default_factory=list)

@@ -29,6 +29,8 @@ pet:
       particle: back_to_back
       activity_Bq: 100000
       centre_mm: [0, 0, 0]
+  coincidence:
+    multiples_policy: takeWinnerOfGoods   # D-018 owner decision (paper); shipped macro: keepIfAllAreGoods
 provenance:
   - key: world.size_mm
     source: PET/mac/inveonPET.mac:29-31
@@ -41,3 +43,7 @@ provenance:
     source: smoke test choice (not legacy)
     kind: specification
     note: 2000 decays in 0.02 s; keeps V-SMOKE-PET short
+  - key: pet.coincidence.multiples_policy
+    source: D-018
+    kind: decision
+    note: owner decision 2026-12-20 (policy of the published model); the shipped digitizer macro sets none, so GATE's keepIfAllAreGoods applied (configs/pet/as_shipped.yaml)

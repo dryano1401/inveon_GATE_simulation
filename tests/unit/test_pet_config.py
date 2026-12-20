@@ -53,12 +53,15 @@ def test_config_loads(path: Path) -> None:
         assert "reconstructed from paper text" in path.read_text()
 
 
-def test_defaults_are_legacy() -> None:
+def test_defaults_are_legacy_except_d018() -> None:
     pet = validate_pet_section({})
     assert pet.digitizer.energy_window_keV == (250.0, 750.0)
     assert pet.digitizer.dead_time_ns == 7000.0
     assert pet.digitizer.dead_time_mode == "paralysable"
-    assert pet.coincidence.multiples_policy == "keepIfAllAreGoods"
+    # the one deliberate deviation: owner decision D-018 (paper policy)
+    assert pet.coincidence.multiples_policy == "takeWinnerOfGoods"
+    assert pc.c("MULTIPLES_POLICY").source == "D-018"
+    assert pc.c("MULTIPLES_POLICY").kind == "decision"
     assert pet.coincidence.prompt_window_ns == pc.PROMPT_WINDOW_NS == 3.432
     assert (pet.coincidence.delay_window_ns, pet.coincidence.delay_offset_ns) == (
         37.0,
@@ -195,3 +198,30 @@ def test_timing_of_legacy_configs_is_ten_one_second_runs() -> None:
         assert cfg.timing.intervals_s == tuple(
             (float(i), float(i + 1)) for i in range(10)
         )
+
+
+def test_multiples_policy_of_the_shipped_configs() -> None:
+    """D-018: every config representing the model default writes takeWinnerOfGoods
+    with a decision citation; ``as_shipped.yaml`` keeps the policy the shipped
+    macro ran with (GATE class default, ``GateCoincidenceSorter.cc:49``)."""
+    for path in CONFIGS:
+        cfg = load_config(path)
+        cited = {e.key: e for e in cfg.provenance}
+        e = cited["pet.coincidence.multiples_policy"]
+        policy = cfg.modality_config.coincidence.multiples_policy
+        if path.name == "as_shipped.yaml":
+            assert policy == "keepIfAllAreGoods" == pc.GATE_MULTIPLES_POLICY
+            assert e.kind == "gate_v7_proxy"
+            assert e.source == pc.c("GATE_MULTIPLES_POLICY").source
+        else:
+            assert policy == "takeWinnerOfGoods", path
+            if "paper" not in path.parts:
+                assert (e.kind, e.source) == ("decision", "D-018"), path
+    shipped = load_config(CONFIG_DIR / "as_shipped.yaml").modality_config
+    default = load_config(CONFIG_DIR / "default.yaml").modality_config
+    assert shipped.coincidence != default.coincidence
+    assert (shipped.phantom, shipped.sources, shipped.digitizer) == (
+        default.phantom,
+        default.sources,
+        default.digitizer,
+    )

@@ -154,3 +154,14 @@ def test_coincidence_table_columns() -> None:
     assert tab["sectorDifference"].tolist() == [8]
     empty = coincidence_table([], singles, ("time", "rsectorID"))
     assert empty["time1"].size == 0 and empty["sectorDifference"].size == 0
+
+
+def test_class_default_is_gate_model_default_is_d018() -> None:
+    """The low-level port keeps GATE's class default; the model default
+    (``pet.coincidence.multiples_policy``) is takeWinnerOfGoods (D-018)."""
+    from inveon.pet.config import CoincidenceConfig
+
+    assert CoincidenceSorter(W).multiples_policy == pc.GATE_MULTIPLES_POLICY
+    assert pc.GATE_MULTIPLES_POLICY == "keepIfAllAreGoods"
+    assert CoincidenceConfig().multiples_policy == pc.MULTIPLES_POLICY
+    assert pc.MULTIPLES_POLICY == "takeWinnerOfGoods"

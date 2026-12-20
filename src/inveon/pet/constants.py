@@ -15,6 +15,10 @@ their ``source`` is ``<GATE source file>:<line>``.
 ``tests/regression/pet/test_pet_constants_legacy.py`` (marker ``legacy``)
 checks every ``kind="legacy"`` citation against the archive.
 
+Owner-approved deviations from the shipped macros are marked
+``kind="decision"``; their ``source`` is the decision ID of
+``project/DECISION_LOG.md`` (``MULTIPLES_POLICY``, D-018).
+
 Units: mm, keV, ns, s, Bq, degrees (as in the YAML configs).
 """
 
@@ -254,8 +258,25 @@ MIN_SECTOR_DIFFERENCE = _c(
     "MIN_SECTOR_DIFFERENCE", 2, f"{SORTER_CC}:44", kind="gate_v7_proxy"
 )
 SORTER_DEPTH = _c("SORTER_DEPTH", 1, f"{SORTER_CC}:45", kind="gate_v7_proxy")
+#: GATE v7.0 class default of the multiples policy. The shipped digitizer
+#: macro sets none, so the shipped model ran with this value
+#: (``configs/pet/as_shipped.yaml``); also the default of the low-level
+#: :class:`inveon.pet.coincidence.CoincidenceSorter` port.
+GATE_MULTIPLES_POLICY = _c(
+    "GATE_MULTIPLES_POLICY",
+    "keepIfAllAreGoods",
+    f"{SORTER_CC}:49",
+    kind="gate_v7_proxy",
+)
+#: Model default (``pet.coincidence.multiples_policy``): ``takeWinnerOfGoods``,
+#: the policy of the published model (Lee et al. 2013), by owner decision
+#: D-018 (2026-12-20). Deliberate deviation from the shipped macro.
 MULTIPLES_POLICY = _c(
-    "MULTIPLES_POLICY", "keepIfAllAreGoods", f"{SORTER_CC}:49", kind="gate_v7_proxy"
+    "MULTIPLES_POLICY",
+    "takeWinnerOfGoods",
+    "D-018",
+    kind="decision",
+    note="owner decision 2026-12-20; shipped macro: GATE default keepIfAllAreGoods",
 )
 ALL_PULSE_OPEN_COINC_GATE = _c(
     "ALL_PULSE_OPEN_COINC_GATE", False, f"{SORTER_CC}:50", kind="gate_v7_proxy"

@@ -36,6 +36,8 @@ pet:
       scale_Bq_per_value: 5.7382
       corner_mm: [-21.788826, -21.788826, -24.750414]
       half_life_s: 6586
+  coincidence:
+    multiples_policy: takeWinnerOfGoods   # D-018 owner decision (paper); shipped macro: keepIfAllAreGoods
 provenance:
   - key: world.size_mm
     source: PET/mac/inveonPET.mac:29-31
@@ -83,3 +85,7 @@ provenance:
   - key: pet.sources.0.half_life_s
     source: PET/mac/voxelized_eppen_200micro_F18.mac:42
     text: "setForcedHalfLife 6586 s"
+  - key: pet.coincidence.multiples_policy
+    source: D-018
+    kind: decision
+    note: owner decision 2026-12-20 (policy of the published model); the shipped digitizer macro sets none, so GATE's keepIfAllAreGoods applied (configs/pet/as_shipped.yaml)

@@ -35,6 +35,8 @@ pet:
     - {name: rod4, kind: cylinder, particle: e+, activity_Bq: 45.9074, centre_mm: [-4.1145, -5.6631, -15], radius_mm: 0.5, half_z_mm: 10, half_life_s: 6586}
     - {name: rod5, kind: cylinder, particle: e+, activity_Bq: 93.6867, centre_mm: [-6.6574, 2.1631, -15], radius_mm: 1.0, half_z_mm: 10, half_life_s: 6586}
     - {name: bottom, kind: cylinder, particle: e+, activity_Bq: 3384, centre_mm: [0, 0, -26.5], radius_mm: 10, half_z_mm: 1.5, half_life_s: 6586}
+  coincidence:
+    multiples_policy: takeWinnerOfGoods   # D-018 owner decision (paper); shipped macro: keepIfAllAreGoods
 provenance:
   - key: world.size_mm
     source: PET/mac/inveonPET.mac:29-31
@@ -202,3 +204,7 @@ provenance:
   - key: pet.sources.0.forbid
     source: PET/mac/NEMAIQ_part2.mac:26-27
     text: "/gate/source/maincylinder/gps/Forbid water_cylinder /gate/source/maincylinder/gps/Forbid air_cylinder"
+  - key: pet.coincidence.multiples_policy
+    source: D-018
+    kind: decision
+    note: owner decision 2026-12-20 (policy of the published model); the shipped digitizer macro sets none, so GATE's keepIfAllAreGoods applied (configs/pet/as_shipped.yaml)

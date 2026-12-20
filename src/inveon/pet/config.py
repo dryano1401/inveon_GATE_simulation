@@ -20,15 +20,18 @@ Example (all keys optional; a simulation needs at least one source)::
       digitizer:
         energy_window_keV: [250, 750]
       coincidence:
-        multiples_policy: keepIfAllAreGoods   # or takeWinnerOfGoods (paper)
+        multiples_policy: takeWinnerOfGoods   # default (paper, D-018); or keepIfAllAreGoods (shipped)
         write_final_coinc: false
       output:
         keep_hits: true
 
 Unknown keys anywhere raise :class:`~inveon.core.configuration.ConfigError`.
 Defaults of the digitizer/sorter parameters are the legacy values of
-:mod:`inveon.pet.constants` (PET-3, PET-4); only deliberate deviations (e.g.
-the 350-650 keV window of the paper protocols) are written in a YAML file.
+:mod:`inveon.pet.constants` (PET-3, PET-4), except the multiples policy, whose default is the
+paper's ``takeWinnerOfGoods`` by owner decision D-018 (the shipped macro ran
+with GATE's ``keepIfAllAreGoods``: ``configs/pet/as_shipped.yaml``). Other
+deliberate deviations (e.g. the 350-650 keV window of the paper protocols)
+are written in a YAML file.
 """
 
 # Unit suffixes (Bq, keV, MeV) and legacy GATE branch names (rsectorID, ...)
