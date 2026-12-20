@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
 
 import pytest
@@ -23,7 +24,7 @@ def _ct(name: str):
 
 
 def test_as_written_tree_125mm() -> None:
-    det = _ct("default").detector
+    det = _ct("as_shipped").detector
     specs = {s.name: s for s in detector_volume_specs(det)}
     assert list(specs) == ["CTscanner", "module", "cluster", PIXEL_VOLUME]
     assert specs["CTscanner"].translation_mm == (0.0, 0.0, 125.0)
@@ -37,7 +38,7 @@ def test_as_written_tree_125mm() -> None:
 
 
 def test_full_extent_tree_125mm() -> None:
-    det = _ct("paper").detector
+    det = _ct("default").detector  # model default, D-007
     specs = {s.name: s for s in detector_volume_specs(det)}
     assert list(specs) == ["CTscanner", "module", PIXEL_VOLUME]
     assert specs[PIXEL_VOLUME].mother == "module"
@@ -45,10 +46,12 @@ def test_full_extent_tree_125mm() -> None:
 
 
 def test_as_written_tree_165mm() -> None:
-    det = _ct("165mm").detector
+    det = dataclasses.replace(_ct("165mm").detector, extent="as_written")
     specs = {s.name: s for s in detector_volume_specs(det)}
     assert specs["CTscanner"].translation_mm == (0.0, 0.0, 165.0)
     assert specs[PIXEL_VOLUME].size_mm == (13.5168, 13.5168, 1.0)
+    full = {s.name: s for s in detector_volume_specs(_ct("165mm").detector)}
+    assert full[PIXEL_VOLUME].size_mm == pytest.approx((135.168, 135.168, 1.0))
 
 
 def test_phantom_tree() -> None:

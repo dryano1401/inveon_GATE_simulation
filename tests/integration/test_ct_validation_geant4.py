@@ -1,8 +1,9 @@
 """L2 Monte-Carlo checks of the CT model (VALIDATION_PLAN).
 
-T-SRC-SPEC / T-SRC-DIR (both axis signs), V-CT-FLAT (6.8 deg full extent and
-the paper-consistent 11.0123 deg variant), V-CT-ATT, V-CT-MAG and the CT side
-of V-MM. Criteria are fixed in :mod:`inveon.analysis.ct_validation`. Seeds
+T-SRC-SPEC / T-SRC-DIR (both axis signs), V-CT-FLAT (model default: full
+extent and the 11.0123 deg cone, D-007/D-017; and the shipped 6.8 deg cone on
+the full detector), V-CT-ATT, V-CT-MAG and the CT side of V-MM. All runs use
+``air_scan.yaml``, i.e. the default detector and source. Criteria are fixed in :mod:`inveon.analysis.ct_validation`. Seeds
 and photon numbers are fixed so the results are reproducible.
 """
 
@@ -58,7 +59,8 @@ def test_flat_field_6p8deg_full_extent(tmp_path: Path) -> None:
         output_dir=tmp_path,
         seed=101,
         activity_Bq=4e6,
-        overrides={"ct.detector.extent": "full"},
+        # shipped cone (source_80v.mac:112) on the full detector: edge visible
+        overrides={"ct.detector.extent": "full", "ct.source.theta_deg": [0.0, 6.8]},
         name_suffix="flat",
     )
     r = check_flat_field(cfg)
@@ -66,15 +68,17 @@ def test_flat_field_6p8deg_full_extent(tmp_path: Path) -> None:
     assert r["passed"], {k: v for k, v in r.items() if not k.startswith("profile")}
 
 
-def test_flat_field_paper_variant(tmp_path: Path) -> None:
+def test_flat_field_default(tmp_path: Path) -> None:
+    """Model default (D-007 full, D-017 11.0123 deg): the air scan as shipped in configs."""
     cfg = build_config(
-        CONFIG_DIR / "paper.yaml",
+        AIR,
         output_dir=tmp_path,
         seed=101,
         activity_Bq=4e6,
-        overrides={"ct.phantom": {"type": "none"}},
         name_suffix="flat",
     )
+    ct = cfg.modality_config
+    assert ct.detector.extent == "full" and ct.source.theta_deg == (0.0, 11.0123)
     r = check_flat_field(cfg)
     assert not r[
         "edge_visible_on_detector"
@@ -90,7 +94,6 @@ def test_attenuation_polyethylene_slab(tmp_path: Path) -> None:
         activity_Bq=1e6,
         overrides={
             "world.material": "Vacuum",
-            "ct.detector.extent": "full",
             "ct.phantom": {
                 "type": "test_object",
                 "test_object": {
@@ -113,7 +116,6 @@ def test_magnification_cylinder(tmp_path: Path) -> None:
         seed=303,
         activity_Bq=4e6,
         overrides={
-            "ct.detector.extent": "full",
             "ct.phantom": {
                 "type": "test_object",
                 "test_object": {
@@ -141,7 +143,6 @@ def test_common_object_ct_side(tmp_path: Path) -> None:
         seed=404,
         activity_Bq=4e6,
         overrides={
-            "ct.detector.extent": "full",
             "ct.phantom": {
                 "type": "test_object",
                 "test_object": {

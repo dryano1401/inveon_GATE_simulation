@@ -1,6 +1,7 @@
-# Smoke test: default.yaml (as written) with the activity scaled down to
-# 1e5 Bq x 1 s (legacy 925 MBq = 9.25e8 photons, NOT feasible here).
-# Needs INVEON_LEGACY_DIR for the voxel phantom.
+# Smoke test: default.yaml (model default: full detector D-007, 11.0123 deg
+# cone D-017) with the activity scaled down to 1e5 Bq x 1 s (legacy 925 MBq =
+# 9.25e8 photons, NOT feasible here). Needs INVEON_LEGACY_DIR for the voxel
+# phantom.
 name: ct_smoke
 modality: ct
 description: Smoke test of the default CT model with scaled-down activity (1e5 photons)
@@ -34,7 +35,7 @@ ct:
     pixel_repeat: [3072, 2048, 1]
     pixel_pitch_mm: [0.033, 0.033, 0.0]
     auto_center: true
-    extent: as_written
+    extent: full               # D-007 owner decision (shipped macro: as_written)
   source:
     particle: gamma
     activity_Bq: 100000.0     # SCALED DOWN for a smoke test (legacy 9.25e8)
@@ -45,7 +46,7 @@ ct:
     cdf_knots_per_keV: 64
     focal_spot_half_mm: [0.025, 0.025]
     centre_mm: [0.0, 0.0, -150.0]
-    theta_deg: [0.0, 6.8]
+    theta_deg: [0.0, 11.0123]  # D-017 owner decision; commented line source_80v.mac:111 (active :112 is 6.8)
     phi_deg: [0.0, 360.0]
     axis_sign: 1
   phantom:
@@ -88,7 +89,7 @@ provenance:
   - {key: ct.detector.pixel_repeat, source: "CT/mac/125MMCTScanner.mac:56-58", text: "setRepeatNumberX 3072"}
   - {key: ct.detector.pixel_pitch_mm, source: "CT/mac/125MMCTScanner.mac:59", text: "setRepeatVector 0.033 0.033 0.00 mm"}
   - {key: ct.detector.auto_center, source: "CT/mac/125MMCTScanner.mac:60", text: "autoCenter true"}
-  - {key: ct.detector.extent, source: "D-007", kind: decision}
+  - {key: ct.detector.extent, source: "D-007", kind: decision, note: "owner decision 2026-12-20: full (the shipped macro gives as_written, F-CT1)"}
   - {key: ct.source.particle, source: "CT/mac/source_80v.mac:6", text: "gps/particle gamma"}
   - {key: ct.source.spectrum, source: "CT/mac/source_80v.mac:13-96", text: "gps/histpoint"}
   - {key: ct.source.emin_keV, source: "CT/mac/source_80v.mac:10", text: "gps/emin 9.00 keV"}
@@ -96,7 +97,9 @@ provenance:
   - {key: ct.source.interpolation, source: "CT/mac/source_80v.mac:99", text: "gps/arbint Lin"}
   - {key: ct.source.focal_spot_half_mm, source: "CT/mac/source_80v.mac:105-106", text: "gps/halfx 0.025 mm"}
   - {key: ct.source.centre_mm, source: "CT/mac/source_80v.mac:118", text: "gps/centre 0. 0. -150 mm"}
-  - {key: ct.source.theta_deg, source: "CT/mac/source_80v.mac:110-112", text: "gps/maxtheta 6.8 deg"}
+  - {key: ct.source.theta_deg.0, source: "CT/mac/source_80v.mac:110", text: "gps/mintheta 0 deg"}
+  - {key: ct.source.theta_deg.1, source: "CT/mac/source_80v.mac:111", text: "#/gate/source/xraygun/gps/maxtheta 11.0123 deg", note: "commented line, model default by owner decision D-017; the active line :112 is 6.8 deg (configs/ct/as_shipped.yaml)"}
+  - {key: ct.source.theta_deg, source: "D-017", kind: decision}
   - {key: ct.source.phi_deg, source: "specification CT-2 (GPS default 0-360 deg)", kind: specification}
   - {key: ct.source.axis_sign, source: "D-008", kind: decision}
   - {key: ct.source.cdf_knots_per_keV, source: "implementation parameter (inveon.ct.spectrum)", kind: specification}

@@ -3,8 +3,11 @@
 Legacy (``CT/mac/source_80v.mac``): gamma, 925 MBq (:3), Arb spectrum (:8-99,
 see :mod:`inveon.ct.spectrum`), ``type Plane`` / ``shape Rectangle`` with
 ``halfx = halfy = 0.025 mm`` (:101-106), ``centre 0 0 -150 mm`` (:118),
-``angtype iso`` (:120) with ``mintheta 0``/``maxtheta 6.8 deg`` (:110-112);
-phi left at its default 0-360°.
+``angtype iso`` (:120) with ``mintheta 0`` (:110) and ``maxtheta 6.8 deg``
+active (:112; ``configs/ct/as_shipped.yaml``) while ``maxtheta 11.0123 deg`` is
+the commented line :111, the model default by owner decision D-017 (the paper
+states an 11° cone covering the active field of view); phi left at its
+default 0-360°.
 
 Direction convention (Geant4 v11.2.0 ``G4SPSAngDistribution::
 GenerateIsotropicFlux``, read for this port)::

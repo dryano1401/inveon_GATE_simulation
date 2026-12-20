@@ -28,7 +28,10 @@ def _read_singles(path: Path) -> dict[str, np.ndarray]:
 
 @pytest.mark.legacy
 def test_cli_smoke_default_model(tmp_path: Path) -> None:
-    """``inveon simulate ct --config configs/ct/smoke.yaml`` (voxel phantom, 1e5 photons)."""
+    """``inveon simulate ct --config configs/ct/smoke.yaml`` (voxel phantom, 1e5 photons).
+
+    Model default: full detector (D-007), 11.0123 deg cone (D-017).
+    """
     r = subprocess.run(
         [
             sys.executable,
@@ -78,6 +81,45 @@ def test_cli_smoke_default_model(tmp_path: Path) -> None:
     s = _read_singles(tmp_path / "singles.root")
     assert s["energy"].size == dig["singles"]
     assert np.all(s["energy"] >= 0.010)  # MeV, threshold 10 keV inclusive
+    # default extent full (D-007): singles anywhere on the 101.376 x 67.584 mm
+    # array, most of them outside the as-written cluster footprint
+    assert m["model_notes"]["detector_extent"] == "full"
+    assert np.all(np.abs(s["globalPosX"]) <= 101.376 / 2 + 1e-6)
+    assert np.all(np.abs(s["globalPosY"]) <= 67.584 / 2 + 1e-6)
+    outside = (np.abs(s["globalPosX"]) > 10.1376 / 2) | (
+        np.abs(s["globalPosY"]) > 6.7584 / 2
+    )
+    assert outside.mean() > 0.5
+    assert np.all((s["pixelX"] >= 0) & (s["pixelX"] <= 3071))
+    assert np.all((s["pixelY"] >= 0) & (s["pixelY"] <= 2047))
+    np.testing.assert_array_equal(s["pixelID"], s["pixelX"] + 3072 * s["pixelY"])
+    raw = np.frombuffer((tmp_path / "output.raw").read_bytes(), dtype=">i4")
+    assert raw.size == 1201 * 1201 and raw.sum() == dig["singles"]
+    proj = json.loads((tmp_path / "projections.json").read_text())
+    assert proj["total_counts"] == dig["singles"]
+
+
+@pytest.mark.legacy
+def test_smoke_as_shipped(tmp_path: Path) -> None:
+    """``as_shipped.yaml`` (extent as_written, 6.8 deg) at the smoke settings
+    (seed 20261220, 1e5 photons, toRaw 10/60): singles only in the cluster
+    footprint (F-CT1)."""
+    cfg = build_config(
+        CONFIG_DIR / "as_shipped.yaml",
+        output_dir=tmp_path,
+        seed=20261220,
+        activity_Bq=1e5,
+        overrides={"ct.output.toraw": {"binsize": 10, "maxsize": 60}},
+        name_suffix="smoke",
+    )
+    res = CTSimulation(cfg, verbose_level="WARNING").run(start_new_process=True)
+    m = res.manifest
+    dig = m["digitizer"]
+    assert m["model_notes"]["detector_extent"] == "as_written"
+    assert abs(dig["generated_events"] - 1e5) < 5 * np.sqrt(1e5)
+    assert dig["singles"] > 0
+    s = _read_singles(tmp_path / "singles.root")
+    assert s["energy"].size == dig["singles"]
     # as written (F-CT1): every single lies within the cluster footprint
     assert np.all(np.abs(s["globalPosX"]) <= 10.1376 / 2 + 1e-6)
     assert np.all(np.abs(s["globalPosY"]) <= 6.7584 / 2 + 1e-6)
@@ -86,27 +128,25 @@ def test_cli_smoke_default_model(tmp_path: Path) -> None:
     np.testing.assert_array_equal(s["pixelID"], s["pixelX"] + 3072 * s["pixelY"])
     raw = np.frombuffer((tmp_path / "output.raw").read_bytes(), dtype=">i4")
     assert raw.size == 1201 * 1201 and raw.sum() == dig["singles"]
-    proj = json.loads((tmp_path / "projections.json").read_text())
-    assert proj["total_counts"] == dig["singles"]
 
 
 def test_air_scan_smoke_without_legacy(tmp_path: Path) -> None:
-    """Air scan (no phantom, no legacy files), full extent, 2e5 photons."""
+    """Air scan (no phantom, no legacy files), default detector and cone, 2e5 photons."""
     cfg = build_config(
         CONFIG_DIR / "air_scan.yaml",
         output_dir=tmp_path,
         seed=1,
         activity_Bq=2e5,
-        overrides={"ct.detector.extent": "full"},
         name_suffix="smoke",
     )
     res = CTSimulation(cfg, verbose_level="WARNING").run(start_new_process=True)
     dig = res.manifest["digitizer"]
     assert dig["singles"] > 0.1 * dig["generated_events"]
     s = _read_singles(tmp_path / "singles.root")
-    # cone of 6.8 deg at SDD 275 mm: r <= 32.79 mm (+ scatter in air is rare)
+    # cone of 11.0123 deg (D-017) at SDD 275 mm: r <= 53.52 mm (+ rare air scatter)
     r = np.hypot(s["globalPosX"], s["globalPosY"])
-    assert np.mean(r <= 275 * np.tan(np.deg2rad(6.8)) + 0.1) > 0.995
+    assert np.mean(r <= 275 * np.tan(np.deg2rad(11.0123)) + 0.1) > 0.995
+    assert np.mean(r > 275 * np.tan(np.deg2rad(6.8)) + 0.1) > 0.3  # beyond 6.8 deg
     assert res.manifest["model_notes"]["detector_extent"] == "full"
 
 

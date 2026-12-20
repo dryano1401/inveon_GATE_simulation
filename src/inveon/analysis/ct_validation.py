@@ -398,14 +398,27 @@ def check_flat_field(cfg: SimulationConfig, rebin: int = 16) -> dict[str, Any]:
 
 
 def check_attenuation(cfg: SimulationConfig, slab_mm: float) -> dict[str, Any]:
-    """V-CT-ATT: unscattered primaries through a slab test object (world Vacuum)."""
+    """V-CT-ATT: unscattered primaries through a slab test object (world Vacuum).
+
+    Measured transmission = unscattered primaries entering ``CTscanner`` /
+    (events x geometric acceptance of the scanner face for the cone). The
+    acceptance is 1 for the shipped 6.8 deg cone and 0.738 for the default
+    11.0123 deg cone (D-017), whose corners miss the 101.376 x 67.584 mm face.
+    The expected value is the spectrum-weighted Beer-Lambert transmission
+    averaged over the whole cone (obliquity 1/cos theta); for the clipped
+    11.0123 deg cone this neglects that the largest angles do not reach the
+    face, which biases the expectation low by 0.08 % for 20 mm of
+    Polyethylene (computed by weighting T(theta) with the per-theta acceptance).
+    """
     from inveon.analysis.ct_attenuation import (
         XCOM_SOURCE,
         spectrum_primary_transmission,
     )
+    from inveon.analysis.ct_profiles import cone_acceptance
     from inveon.ct.sources import load_source_spectrum
 
     ct = cfg.modality_config
+    g = _detector_geometry(cfg)
     if cfg.world.material != "Vacuum":
         raise ValueError(
             "V-CT-ATT is defined with a Vacuum world (primaries attenuated by the slab only)"
@@ -419,13 +432,17 @@ def check_attenuation(cfg: SimulationConfig, slab_mm: float) -> dict[str, Any]:
     spec = load_source_spectrum(ct.source)
     theta = ct.source.theta_deg[1]
     expected = spectrum_primary_transmission(spec, [(to.material, slab_mm)], theta)
-    measured = prim.sum() / n_ev
-    sigma = np.sqrt(measured * (1 - measured) / n_ev)
+    acc = cone_acceptance(theta, g["entrance_mm"], g["half_x_mm"], g["half_y_mm"])
+    n_acc = n_ev * acc
+    measured = prim.sum() / n_acc
+    sigma = np.sqrt(measured * (1 - measured) / n_acc)
     rel = measured / expected - 1.0
     return {
         "n_events": n_ev,
         "slab_material": to.material,
         "slab_thickness_mm": slab_mm,
+        "theta_max_deg": theta,
+        "geometric_acceptance": acc,
         "transmission_measured": float(measured),
         "transmission_sigma": float(sigma),
         "transmission_expected_nist": expected,

@@ -18,15 +18,17 @@ from inveon.ct.sources import (
 CONFIG_DIR = Path(__file__).resolve().parents[2] / "configs" / "ct"
 
 
-def _src():
-    return load_config(CONFIG_DIR / "default.yaml").modality_config.source
+def _src(name: str = "as_shipped"):
+    return load_config(CONFIG_DIR / f"{name}.yaml").modality_config.source
 
 
 def test_theta_mapping_both_signs() -> None:
-    src = _src()
+    src = _src()  # shipped macro, maxtheta 6.8 deg
     assert gps_theta_range_deg(src) == (180.0 - 6.8, 180.0)  # +1: toward +Z (D-008)
     lit = dataclasses.replace(src, axis_sign=-1)
     assert gps_theta_range_deg(lit) == (0.0, 6.8)  # literal macro: toward -Z (F-CT2)
+    dflt = _src("default")  # model default, 11.0123 deg (D-017)
+    assert gps_theta_range_deg(dflt) == (180.0 - 11.0123, 180.0)
 
 
 def test_gps_iso_literal_points_away_from_detector() -> None:

@@ -1,5 +1,12 @@
 """T-CFG (CT): every legacy-cited YAML value equals the cited macro line(s).
 
+The model default deliberately deviates from the shipped macro for exactly
+two parameters, by owner decision (2026-12-20): ``ct.detector.extent: full``
+(D-007) and the cone half-angle of the *commented* line
+``CT/mac/source_80v.mac:111`` (11.0123 deg, D-017). ``as_shipped.yaml`` keeps
+the shipped values (``as_written``, active line :112, 6.8 deg) and is checked
+against the macro like every other cited value.
+
 Needs ``INVEON_LEGACY_DIR``. The legacy files are only read.
 """
 
@@ -19,7 +26,9 @@ from inveon.ct.spectrum import spectrum_path
 pytestmark = pytest.mark.legacy
 
 CONFIG_DIR = Path(__file__).resolve().parents[2] / "configs" / "ct"
-CONFIGS = ["default", "165mm", "air_scan", "smoke", "paper"]
+CONFIGS = ["default", "165mm", "air_scan", "smoke", "as_shipped"]
+#: configs carrying the owner-decided defaults D-007 (full) and D-017 (11.0123 deg)
+DEFAULT_CONFIGS = ["default", "165mm", "air_scan", "smoke"]
 SOURCE_RE = re.compile(r"^(?P<file>CT/[^:]+):(?P<a>\d+)(?:-(?P<b>\d+))?$")
 UNITS = {
     "mm": 1.0,
@@ -56,7 +65,7 @@ def _numbers(lines: list[str]) -> list[float]:
     out = []
     for raw in lines:
         line = raw.strip()
-        if line.startswith("#"):  # a cited commented-out command (paper.yaml)
+        if line.startswith("#"):  # a cited commented-out command (D-017, :111)
             line = line.lstrip("#")
         line = line.split("#", 1)[0]  # drop trailing comments
         toks = line.split()
@@ -119,15 +128,51 @@ def test_values_equal_macro_lines(legacy_dir: Path, name: str) -> None:
                     or any(Path(w).name == Path(str(v)).name for w in words)
                 ), (p.key, v, words)
             checked += 1
-    assert checked >= (10 if name in ("air_scan", "smoke", "paper") else 30)
+    assert checked >= (10 if name in ("air_scan", "smoke") else 30)
 
 
-def test_theta_cites_commented_line_only_in_paper(legacy_dir: Path) -> None:
+def test_theta_lines_of_the_macro(legacy_dir: Path) -> None:
     lines = _cited_lines(legacy_dir, "CT/mac/source_80v.mac:110-112")
+    assert "mintheta" in lines[0] and not lines[0].lstrip().startswith("#")
     assert lines[1].lstrip().startswith("#") and "11.0123" in lines[1]
     assert not lines[2].lstrip().startswith("#") and "6.8" in lines[2]
-    paper = load_config(CONFIG_DIR / "paper.yaml").modality_config.source
-    assert paper.theta_deg == (0.0, 11.0123)
+
+
+def _theta_max_source(name: str) -> str:
+    cfg = load_config(CONFIG_DIR / f"{name}.yaml")
+    (src,) = [
+        p.source
+        for p in cfg.provenance
+        if p.kind == "legacy" and p.key == "ct.source.theta_deg.1"
+    ]
+    return src
+
+
+def test_as_shipped_equals_the_active_macro_lines(legacy_dir: Path) -> None:
+    """as_shipped.yaml: the active maxtheta line (:112) and extent as_written."""
+    ct = load_config(CONFIG_DIR / "as_shipped.yaml").modality_config
+    assert _theta_max_source("as_shipped") == "CT/mac/source_80v.mac:112"
+    (line,) = _cited_lines(legacy_dir, "CT/mac/source_80v.mac:112")
+    assert not line.lstrip().startswith("#")
+    assert ct.source.theta_deg == (0.0, _numbers([line])[0]) == (0.0, 6.8)
+    assert ct.detector.extent == "as_written"  # F-CT1, what the macro builds
+
+
+@pytest.mark.parametrize("name", DEFAULT_CONFIGS)
+def test_defaults_are_the_owner_decided_values(legacy_dir: Path, name: str) -> None:
+    """Defaults deviate from the shipped macro on purpose: D-007 and D-017."""
+    cfg = load_config(CONFIG_DIR / f"{name}.yaml")
+    ct = cfg.modality_config
+    assert ct.detector.extent == "full"  # D-007 (owner decision 2026-12-20)
+    # D-017: the commented line :111, not the active line :112
+    assert _theta_max_source(name) == "CT/mac/source_80v.mac:111"
+    (line,) = _cited_lines(legacy_dir, "CT/mac/source_80v.mac:111")
+    assert line.lstrip().startswith("#")
+    assert ct.source.theta_deg == (0.0, _numbers([line])[0]) == (0.0, 11.0123)
+    decisions = {p.key: p.source for p in cfg.provenance if p.kind == "decision"}
+    assert decisions["ct.detector.extent"] == "D-007"
+    assert decisions["ct.source.theta_deg"] == "D-017"
+    assert ct.source.axis_sign == 1  # D-008
 
 
 def test_spectrum_csv_equals_macro(legacy_dir: Path) -> None:

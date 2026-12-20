@@ -7,8 +7,12 @@ Every geometric / source number of the legacy model must be given in the
 YAML file (no hidden numeric defaults for legacy values); each YAML value
 carries its ``file:line`` in the ``provenance`` list of the file. Defaults
 exist only for switches whose default is fixed by the specification or a
-decision (``extent: as_written`` D-007, ``axis_sign: +1`` D-008, dose off
-CT-7) and for implementation parameters.
+decision (``extent: full`` D-007, ``axis_sign: +1`` D-008, dose off CT-7)
+and for implementation parameters. The cone half-angle ``theta_deg`` has no
+schema default: like every legacy number it is written in the YAML file
+(model default ``[0, 11.0123]``, D-017, the commented line
+``CT/mac/source_80v.mac:111``; the shipped macro's active value 6.8 deg is in
+``configs/ct/as_shipped.yaml``).
 
 Section layout (lengths mm, energies keV, angles deg, activity Bq)::
 
@@ -27,7 +31,7 @@ Section layout (lengths mm, energies keV, angles deg, activity Bq)::
         pixel_repeat: [nx, ny, 1]         # cubicArray
         pixel_pitch_mm: [0.033, 0.033, 0]
         auto_center: true
-        extent: as_written | full         # D-007
+        extent: full | as_written         # D-007 (default full)
       source:
         particle: gamma
         activity_Bq: 9.25e8
@@ -38,7 +42,7 @@ Section layout (lengths mm, energies keV, angles deg, activity Bq)::
         cdf_knots_per_keV: 64             # implementation parameter
         focal_spot_half_mm: [0.025, 0.025]
         centre_mm: [0, 0, -150]
-        theta_deg: [0, 6.8]
+        theta_deg: [0, 11.0123]           # D-017 (as shipped: [0, 6.8])
         phi_deg: [0, 360]
         axis_sign: 1                      # +1 towards detector (D-008), -1 literal
       phantom:
@@ -170,7 +174,7 @@ class DetectorConfig:
     pixel_repeat: tuple[int, int, int]
     pixel_pitch_mm: tuple[float, float, float]
     auto_center: bool = True
-    extent: str = "as_written"
+    extent: str = "full"  # D-007 (owner decision); "as_written" = shipped macro
 
 
 @dataclass(frozen=True)
@@ -319,7 +323,7 @@ def _detector(d: Any) -> DetectorConfig:
     repeat = tuple(_int(v, f"{ctx}.pixel_repeat[{i}]") for i, v in enumerate(rep))
     if repeat[2] != 1:
         raise ConfigError(f"{ctx}.pixel_repeat: nz must be 1 (CT-1)")
-    extent = d.get("extent", "as_written")
+    extent = d.get("extent", DetectorConfig.extent)
     if extent not in EXTENTS:
         raise ConfigError(f"{ctx}.extent: expected one of {EXTENTS}, got {extent!r}")
     cfg = DetectorConfig(

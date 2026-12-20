@@ -1,10 +1,13 @@
 # Inveon CT with the alternative 165 mm detector (165MMCTScanner.mac; the
-# include is commented in inveonCT.mac:40). Everything else as default.yaml.
-# Provisional defaults: detector.extent as_written (D-007, cluster footprint
-# 13.5168 x 13.5168 mm sensitive), source.axis_sign +1 (D-008).
-name: ct_inveon_165mm_as_written
+# include is commented in inveonCT.mac:40). Everything else as default.yaml,
+# including the owner-decided defaults (2026-12-20): detector.extent full
+# (D-007; whole 135.168 x 135.168 mm array sensitive; shipped macro: cluster
+# footprint 13.5168 x 13.5168 mm), source.theta_deg [0, 11.0123] (D-017;
+# commented line source_80v.mac:111) and source.axis_sign +1 (D-008).
+# At SDD 315 mm the 11.0123 deg cone edge (r = 61.3 mm) lies on this detector.
+name: ct_inveon_165mm_default
 modality: ct
-description: Inveon CT as written with the alternative 165 mm detector (165MMCTScanner.mac, commented in inveonCT.mac:40)
+description: Inveon CT model default with the alternative 165 mm detector (165MMCTScanner.mac, commented in inveonCT.mac:40; full detector, 11.0123 deg cone)
 seed: auto            # legacy seed is GATE's default (auto); the drawn seed is recorded
 number_of_threads: 1
 output_dir: output/ct_165mm
@@ -35,7 +38,7 @@ ct:
     pixel_repeat: [4096, 4096, 1]
     pixel_pitch_mm: [0.033, 0.033, 0.0]
     auto_center: true
-    extent: as_written
+    extent: full               # D-007 owner decision (shipped macro: as_written)
   source:
     particle: gamma
     activity_Bq: 925000000.0
@@ -46,7 +49,7 @@ ct:
     cdf_knots_per_keV: 64
     focal_spot_half_mm: [0.025, 0.025]
     centre_mm: [0.0, 0.0, -150.0]
-    theta_deg: [0.0, 6.8]
+    theta_deg: [0.0, 11.0123]  # D-017 owner decision; commented line source_80v.mac:111 (active :112 is 6.8)
     phi_deg: [0.0, 360.0]
     axis_sign: 1
   phantom:
@@ -89,7 +92,7 @@ provenance:
   - {key: ct.detector.pixel_repeat, source: "CT/mac/165MMCTScanner.mac:56-58", text: "setRepeatNumberX 4096"}
   - {key: ct.detector.pixel_pitch_mm, source: "CT/mac/165MMCTScanner.mac:59", text: "setRepeatVector 0.033 0.033 0.00 mm"}
   - {key: ct.detector.auto_center, source: "CT/mac/165MMCTScanner.mac:60", text: "autoCenter true"}
-  - {key: ct.detector.extent, source: "D-007", kind: decision}
+  - {key: ct.detector.extent, source: "D-007", kind: decision, note: "owner decision 2026-12-20: full (the shipped macro gives as_written, F-CT1)"}
   - {key: ct.source.activity_Bq, source: "CT/mac/source_80v.mac:3", text: "setActivity 925000000. becquerel"}
   - {key: ct.source.particle, source: "CT/mac/source_80v.mac:6", text: "gps/particle gamma"}
   - {key: ct.source.spectrum, source: "CT/mac/source_80v.mac:13-96", text: "gps/histpoint"}
@@ -98,7 +101,9 @@ provenance:
   - {key: ct.source.interpolation, source: "CT/mac/source_80v.mac:99", text: "gps/arbint Lin"}
   - {key: ct.source.focal_spot_half_mm, source: "CT/mac/source_80v.mac:105-106", text: "gps/halfx 0.025 mm"}
   - {key: ct.source.centre_mm, source: "CT/mac/source_80v.mac:118", text: "gps/centre 0. 0. -150 mm"}
-  - {key: ct.source.theta_deg, source: "CT/mac/source_80v.mac:110-112", text: "gps/maxtheta 6.8 deg"}
+  - {key: ct.source.theta_deg.0, source: "CT/mac/source_80v.mac:110", text: "gps/mintheta 0 deg"}
+  - {key: ct.source.theta_deg.1, source: "CT/mac/source_80v.mac:111", text: "#/gate/source/xraygun/gps/maxtheta 11.0123 deg", note: "commented line, model default by owner decision D-017; the active line :112 is 6.8 deg (configs/ct/as_shipped.yaml)"}
+  - {key: ct.source.theta_deg, source: "D-017", kind: decision}
   - {key: ct.source.phi_deg, source: "specification CT-2 (GPS default 0-360 deg)", kind: specification}
   - {key: ct.source.axis_sign, source: "D-008", kind: decision}
   - {key: ct.source.cdf_knots_per_keV, source: "implementation parameter (inveon.ct.spectrum)", kind: specification}

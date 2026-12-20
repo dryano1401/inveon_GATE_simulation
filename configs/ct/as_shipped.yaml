@@ -1,19 +1,23 @@
-# PAPER-CONSISTENT VARIANT -- deviates from the shipped macro.
-# Lee et al., Mol Imaging 2013;12(7):434-445 state "The x-ray source cone
-# angle was set to 11° to cover the aforementioned active FOV of 8.4 cm x
-# 5.5 cm" and show full-field projections (Fig. 11), whereas the shipped
-# macro has maxtheta 6.8 deg active (source_80v.mac:112; 11.0123 deg is the
-# commented line :111) and the mm/cm cluster typo (F-CT1). This variant uses
-#   ct.detector.extent: full           (D-007, Q-CT1)
-#   ct.source.theta_deg: [0, 11.0123]  (source_80v.mac:111, commented)
-# Everything else as default.yaml. The paper's published CT runs also used a
-# voxelised NEMA IQ phantom and 16 s; the archive ships neither (docs/ct.md).
-name: ct_paper_variant_125mm
+# Inveon CT AS SHIPPED: CT/mac/inveonCT.mac exactly as written in the archive,
+# with the 125 mm detector (125MMCTScanner.mac), the voxelised phantom
+# (voxelized_NEMA.mac), the 80 kVp source (source_80v.mac), digitizer.mac and
+# acquisition.mac (1 s).
+#
+# This is NOT the model default (configs/ct/default.yaml). It keeps the two
+# shipped-macro values that the model owner replaced in the default
+# (decisions D-007 and D-017, 2026-12-20):
+#   ct.detector.extent: as_written   (F-CT1: only the cluster footprint
+#                                     10.1376 x 6.7584 mm is sensitive)
+#   ct.source.theta_deg: [0, 6.8]    (active line source_80v.mac:112)
+#   ct.source.axis_sign: +1          (D-008, as in the default)
+#
+# A full run emits 9.25e8 photons.
+name: ct_inveon_125mm_as_shipped
 modality: ct
-description: PAPER-CONSISTENT VARIANT, deviates from the shipped macro (full detector, 11.0123 deg cone; D-007, Q-CT1)
+description: Inveon CT AS SHIPPED (shipped macro values extent as_written, 6.8 deg cone; not the model default, D-007/D-017)
 seed: auto            # legacy seed is GATE's default (auto); the drawn seed is recorded
 number_of_threads: 1
-output_dir: output/ct_paper_variant
+output_dir: output/ct_as_shipped
 world:
   size_mm: [1500, 1500, 1500]
   material: Air
@@ -41,7 +45,7 @@ ct:
     pixel_repeat: [3072, 2048, 1]
     pixel_pitch_mm: [0.033, 0.033, 0.0]
     auto_center: true
-    extent: full               # DEVIATION D-007 (paper: full-field projections)
+    extent: as_written         # shipped macro (F-CT1); default is full (D-007)
   source:
     particle: gamma
     activity_Bq: 925000000.0
@@ -52,7 +56,7 @@ ct:
     cdf_knots_per_keV: 64
     focal_spot_half_mm: [0.025, 0.025]
     centre_mm: [0.0, 0.0, -150.0]
-    theta_deg: [0.0, 11.0123]   # DEVIATION: commented macro value
+    theta_deg: [0.0, 6.8]      # active line source_80v.mac:112; default 11.0123 (D-017)
     phi_deg: [0.0, 360.0]
     axis_sign: 1
   phantom:
@@ -105,7 +109,7 @@ provenance:
   - {key: ct.source.focal_spot_half_mm, source: "CT/mac/source_80v.mac:105-106", text: "gps/halfx 0.025 mm"}
   - {key: ct.source.centre_mm, source: "CT/mac/source_80v.mac:118", text: "gps/centre 0. 0. -150 mm"}
   - {key: ct.source.theta_deg.0, source: "CT/mac/source_80v.mac:110", text: "gps/mintheta 0 deg"}
-  - {key: ct.source.theta_deg.1, source: "CT/mac/source_80v.mac:111", text: "#/gate/source/xraygun/gps/maxtheta 11.0123 deg", note: "commented line; active line :112 is 6.8 deg"}
+  - {key: ct.source.theta_deg.1, source: "CT/mac/source_80v.mac:112", text: "gps/maxtheta 6.8 deg", note: "active line; the commented line :111 (11.0123 deg) is the model default, D-017"}
   - {key: ct.source.phi_deg, source: "specification CT-2 (GPS default 0-360 deg)", kind: specification}
   - {key: ct.source.axis_sign, source: "D-008", kind: decision}
   - {key: ct.source.cdf_knots_per_keV, source: "implementation parameter (inveon.ct.spectrum)", kind: specification}

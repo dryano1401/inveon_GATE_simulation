@@ -9,7 +9,7 @@ repository (`configs/`), so run them from a checkout or an unpacked sdist:
 |---|---|---|---|
 | [`pet/run_smoke.py`](pet/run_smoke.py) | `configs/pet/smoke.yaml` (back-to-back point source, 2 runs) | no | seconds |
 | [`spect/run_smoke.py`](spect/run_smoke.py) | `configs/spect/smoke.yaml` (1MGP10, ROR 30, 57Co point, 0.2 s) | no | seconds |
-| [`ct/run_smoke.py`](ct/run_smoke.py) | `configs/ct/air_scan.yaml` by default; `--config configs/ct/smoke.yaml` for the voxel phantom | air scan: no; voxel phantom: `INVEON_LEGACY_DIR` | ≈ 5 s air scan, ≈ 30 s voxel smoke (script docstring) |
+| [`ct/run_smoke.py`](ct/run_smoke.py) | `configs/ct/air_scan.yaml` by default; `--config configs/ct/smoke.yaml` for the voxel phantom | air scan: no; voxel phantom: `INVEON_LEGACY_DIR` | ≈ 5 s air scan, ≈ 25 s voxel smoke (script docstring) |
 
 ```bash
 python examples/pet/run_smoke.py output/pet_smoke

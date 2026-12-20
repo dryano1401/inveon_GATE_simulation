@@ -38,7 +38,8 @@ the boundary of its mother):
    Same for the 165 mm detector (cluster half-width 204.8 pitches: columns
    and rows 1843 and 2252 are cut 0.8 inside / 0.2 outside).
 
-Port, ``extent: as_written`` (default, D-007): the same tree, with the pixel
+Port, ``extent: as_written`` (the shipped macro, ``configs/ct/as_shipped.yaml``;
+D-007): the same tree, with the pixel
 array replaced by **one** sensitive Silicon box named ``pixel`` of exactly the
 cluster footprint (cluster x, cluster y, pixel thickness) placed in
 ``cluster``. Items 1 and 2 are reproduced exactly; item 3 is not: the
@@ -52,7 +53,8 @@ protruding daughters is undefined in principle (overlap with the mother);
 the description above is what the navigator does for a well-formed history,
 and whether GATE 6.1 could build 6.3 M placements at all is not known.
 
-Port, ``extent: full`` (opt-in deviation D-007): ``CTscanner`` → ``module``
+Port, ``extent: full`` (model default by owner decision D-007, 2026-12-20;
+a deliberate deviation from the shipped macro): ``CTscanner`` → ``module``
 → ``pixel`` where ``pixel`` is a sensitive Silicon box of the full array
 size (nx·px × ny·py × thickness, equal to the module) and ``cluster`` is
 not built (with the cluster present the full array could not be reached,

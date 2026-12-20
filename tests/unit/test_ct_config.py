@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import dataclasses
 from pathlib import Path
 
 import pytest
@@ -18,7 +19,7 @@ from inveon.ct.acquisition import expected_primaries, validate_acquisition
 from inveon.ct.config import CTConfig, validate_ct_section
 
 CONFIG_DIR = Path(__file__).resolve().parents[2] / "configs" / "ct"
-CONFIGS = ["default", "165mm", "air_scan", "smoke", "paper"]
+CONFIGS = ["default", "165mm", "air_scan", "smoke", "as_shipped"]
 
 
 @pytest.fixture(scope="module")
@@ -47,10 +48,10 @@ def test_shipped_configs_load(name: str) -> None:
 def test_default_values(default_dict: dict) -> None:
     cfg = load_config(CONFIG_DIR / "default.yaml", strict_modality=True)
     ct = cfg.modality_config
-    assert ct.detector.extent == "as_written"
+    assert ct.detector.extent == "full"  # owner decision D-007 (2026-12-20)
     assert ct.detector.pixel_repeat == (3072, 2048, 1)
     assert ct.detector.scanner_translation_mm == (0.0, 0.0, 125.0)
-    assert ct.source.theta_deg == (0.0, 6.8)
+    assert ct.source.theta_deg == (0.0, 11.0123)  # owner decision D-017
     assert ct.source.activity_Bq == 925e6
     assert expected_primaries(cfg) == [925e6]
     assert ct.phantom.type == "voxel"
@@ -60,8 +61,21 @@ def test_variants() -> None:
     c165 = load_config(CONFIG_DIR / "165mm.yaml").modality_config
     assert c165.detector.pixel_repeat == (4096, 4096, 1)
     assert c165.detector.scanner_translation_mm == (0.0, 0.0, 165.0)
-    paper = load_config(CONFIG_DIR / "paper.yaml").modality_config
-    assert paper.detector.extent == "full" and paper.source.theta_deg == (0.0, 11.0123)
+    assert c165.detector.extent == "full" and c165.source.theta_deg == (0.0, 11.0123)
+    shipped = load_config(CONFIG_DIR / "as_shipped.yaml").modality_config
+    assert shipped.detector.extent == "as_written"  # shipped macro (F-CT1)
+    assert shipped.source.theta_deg == (0.0, 6.8)  # source_80v.mac:112
+    assert shipped.source.axis_sign == 1  # D-008 applies to both
+    default = load_config(CONFIG_DIR / "default.yaml").modality_config
+    # as_shipped differs from the default in exactly the D-007/D-017 values
+    assert (
+        dataclasses.replace(
+            shipped,
+            detector=dataclasses.replace(shipped.detector, extent="full"),
+            source=dataclasses.replace(shipped.source, theta_deg=(0.0, 11.0123)),
+        )
+        == default
+    )
     air = load_config(CONFIG_DIR / "air_scan.yaml").modality_config
     assert air.phantom.type == "none"
     smoke = load_config(CONFIG_DIR / "smoke.yaml")
@@ -91,6 +105,19 @@ def test_invalid_values_rejected(default_dict: dict, path: str, value: object) -
         node = node[k]
     node[last] = value
     with pytest.raises(ConfigError):
+        validate_ct_section(ct)
+
+
+def test_schema_defaults_are_owner_decisions(default_dict: dict) -> None:
+    """Omitted switches: extent full (D-007), axis_sign +1 (D-008)."""
+    ct = copy.deepcopy(default_dict["ct"])
+    del ct["detector"]["extent"], ct["source"]["axis_sign"]
+    cfg = validate_ct_section(ct)
+    assert cfg.detector.extent == "full"
+    assert cfg.source.axis_sign == 1
+    # the cone half-angle is a legacy number: no schema default, must be written
+    del ct["source"]["theta_deg"]
+    with pytest.raises(ConfigError, match="theta_deg"):
         validate_ct_section(ct)
 
 

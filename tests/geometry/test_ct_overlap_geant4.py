@@ -1,6 +1,7 @@
 """T-OVERLAP (CT): Geant4 overlap check of the ported CT trees.
 
-Expected finding list: the only overlap of the as-written model is F-CT3,
+Expected finding list: the only overlap of the CT model (default and
+as_shipped) is F-CT3,
 the voxel image ``MOUSE`` (330 x 330 x 768 voxels of 0.105771 mm = 34.9 x
 34.9 x 81.2 mm) protruding through its mother ``Phantom`` (40 x 40 x 80 mm)
 along z by 0.616 mm per side. The detector trees (both extents) and the
@@ -46,11 +47,11 @@ def _names(rep) -> set[str]:
 
 
 @pytest.mark.legacy
-@pytest.mark.parametrize("name", ["default", "paper"])
+@pytest.mark.parametrize("name", ["default", "as_shipped"])
 def test_voxel_models_have_only_the_fct3_overlap(name: str, tmp_path: Path) -> None:
     rep = _report(name, tmp_path)
     expected = {"CTscanner", "module", "pixel", "Phantom_rotate", "Phantom", "MOUSE"}
-    if name == "default":
+    if name == "as_shipped":  # extent as_written; the default is full (D-007)
         expected.add("cluster")
     assert _names(rep) == expected
     assert rep.skipped == []

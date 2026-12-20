@@ -5,7 +5,10 @@ Usage::
     python validation/ct/run_validation.py --output-dir output/ct_validation [--only flat,att]
 
 Checks (seeds and photon numbers as in tests/integration/test_ct_validation_geant4.py):
-``src+1``, ``src-1``, ``flat``, ``flat_paper``, ``att``, ``mag``, ``mm``.
+``src+1``, ``src-1``, ``flat`` (shipped 6.8 deg cone on the full detector),
+``flat_default`` (model default: full detector, 11.0123 deg, D-007/D-017),
+``att``, ``mag``, ``mm``. All use ``configs/ct/air_scan.yaml`` (default
+detector and source).
 Each runs one opengate simulation (single thread, < 1 min on one core).
 The report is written to ``<output-dir>/ct_validation_report.json``.
 """
@@ -66,16 +69,16 @@ def _checks(out: Path) -> dict:
             -160.0,
         ),
         "flat": lambda: v.check_flat_field(
-            cfg("flat", AIR, 101, 4e6, {"ct.detector.extent": "full"})
-        ),
-        "flat_paper": lambda: v.check_flat_field(
             cfg(
-                "flat_paper",
-                CFG / "paper.yaml",
+                "flat",
+                AIR,
                 101,
                 4e6,
-                {"ct.phantom": {"type": "none"}},
+                {"ct.detector.extent": "full", "ct.source.theta_deg": [0.0, 6.8]},
             )
+        ),
+        "flat_default": lambda: v.check_flat_field(
+            cfg("flat_default", AIR, 101, 4e6, {})
         ),
         "att": lambda: v.check_attenuation(
             cfg(
@@ -85,7 +88,6 @@ def _checks(out: Path) -> dict:
                 1e6,
                 {
                     "world.material": "Vacuum",
-                    "ct.detector.extent": "full",
                     "ct.phantom": {
                         "type": "test_object",
                         "test_object": {
@@ -105,7 +107,6 @@ def _checks(out: Path) -> dict:
                 303,
                 4e6,
                 {
-                    "ct.detector.extent": "full",
                     "ct.phantom": {"type": "test_object", "test_object": PE_CYL},
                 },
             )
@@ -117,7 +118,6 @@ def _checks(out: Path) -> dict:
                 404,
                 4e6,
                 {
-                    "ct.detector.extent": "full",
                     "ct.phantom": {
                         "type": "test_object",
                         "test_object": {
