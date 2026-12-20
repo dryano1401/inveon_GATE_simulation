@@ -360,3 +360,72 @@ hashes equal. `gate_no_executable.zip` (the "b" release) is the same tree
 without the 8 compiled utilities and 5 macOS resource-fork files, plus 8
 `.DS_Store` files; the 130 files in common are identical. **No macro
 differs; there is no additional digitizer information.**
+
+## 10. `siemens_inveon_gate_model.zip` — older package with the Na-22 sensitivity run macros
+
+Supplied 2026-12-20, SHA-256
+`5b7a554f885f2662ffe07777d314fecb055927a9c1034c1ce416e75a6d2cf033`
+(`inveon.zip` dated 20 Aug 2013 + `README.pdf` dated 6 Jul 2013). Not
+committed yet (owner decision pending). 158 files; compared with v1.1:
+123 identical, 2 differ, 18 only in v1.1 (the Eppendorf voxel phantom and
+its macros, utility sources), 33 only here.
+
+Differences that matter:
+
+* `PET/mac/inveonDigitizer250750_simple.mac`: delay offset 435 ns
+  (v1.1: 535 ns). Nothing else.
+* `PET/mac/inveonPET.mac` is an **earlier geometry** (header "Created
+  02/24/12"): no tungsten end shields, head/block 10 mm deep (v1.1 20 mm),
+  no lead backing, no light guides, crystal pitch 1.59 mm without gaps
+  (v1.1 1.6 mm), block pitch 31.8 mm (v1.1 32 mm), no bed. Same ring
+  (R 80.5-90.5 mm), same 16 × 4 × 20 × 20 layout.
+* **`PET/mac/.Gate/run_NA22_sensitivity{,1,2}/`**: three sets of ten
+  cluster-split macros (GATE job splitter output, fully expanded, dated
+  17-19 July 2012; the sets differ only in the seeds) of the Na-22
+  sensitivity run, 350-650 keV. This is the first primary evidence of how
+  the PET sensitivity was simulated:
+
+| Item | Archived Na-22 sensitivity macro | What the port's paper configuration assumed |
+|---|---|---|
+| Source | `gps/particle ion`, `ion 11 22 0 0`, point at the origin, 20 µCi, forced half-life 9.8468e8 s, **attached to nothing: in world air, no cube** | back-to-back 511 keV point in a 10 mm Plastic cube, 2e4 Bq |
+| Geometry | the early geometry above | v1.1 geometry |
+| Digitizer | adder, readout depth 1, blurring 14.6 % at 511 keV, 350-650 keV, **dead time 3 µs paralysable on `block`**, window 3.432 ns, delay 10 ns at 500 ns, `finalCoinc` chain | v1.1 simple digitizer, no dead time at 2e4 Bq |
+| Physics | standard photoelectric/Compton, Penelope Rayleigh, e± ionisation/bremsstrahlung/msc, annihilation, radioactive decay | option4 |
+| Time | 5 s split into ten 0.5 s jobs ("ran ten times") | 10-50 s |
+
+A 250-750 keV version is not archived. The validation spreadsheet's PET row
+(350-650 keV, 740 kBq, 5 s, 20 799 counts) carries the parameters of this
+run.
+
+### Probe (port, v1.1 geometry, source as archived)
+
+One run, not a reproduction of the archived macro: v1.1 geometry and v1.1
+digitizer, but the source as archived (opengate `ion 11 22` point source in
+air, **no cube**, 740 kBq), 1.35 s = 998 732 decays, seed 20261240,
+opengate 10.1.2, code `3a82fcf`
+(`validation/reports/pet_sensitivity_diagnostics.py` machinery).
+Coincidences per decay, `takeWinnerOfGoods`:
+
+| Readout level | 250-750 keV | 350-650 keV | ratio |
+|---|---|---|---|
+| head (as shipped, depth 1) | 8.84 ± 0.03 % | 5.82 ± 0.02 % | 0.659 |
+| block | 9.06 ± 0.03 % | 5.88 ± 0.02 % | 0.649 |
+| published (GATE 6.1) | 9.1 ± 0.2 % | 6.6 ± 0.3 % | 0.725 |
+| port, back-to-back in Plastic cube (B1) | 10.60 % | 8.94 % | 0.843 |
+| port, Na-22 ion in Plastic cube (B1) | 10.84 % | 8.56 % | 0.790 |
+
+Reading: with the source modelled as in the archived macro — a bare Na-22
+ion in air, so that positrons leave the centre and annihilate in scanner
+material — the port's 250-750 keV sensitivity agrees with the published
+value within the published error, and the 350-650 keV value moves from
++2.3 % absolute to −0.8 % absolute. **The source model, not the detector
+model, was the main cause of B1.** The remaining 350-650 keV difference is
+not explained; the archived run used the early geometry (no lead backing,
+no shields, no light guides) and a 3 µs block dead time, none of which is
+in this probe. Next step: reproduce the archived macro itself (early
+geometry, dead time, both windows).
+
+Note for users: a bare positron emitter in air is not a physical model of
+the NEMA Na-22 source in its acrylic cube. With the cube, the same port
+gives 10.6-10.8 % / 8.6-8.9 %. Which of the two the published 9.1 % / 6.6 %
+should be compared with is a question for the authors (Q-PETSRC).
