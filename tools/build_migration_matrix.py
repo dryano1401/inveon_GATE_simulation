@@ -74,12 +74,104 @@ RULES: list[tuple[str, str, str, str, str, str]] = [
 ]
 COMPILED = [(re.compile(r), *rest) for r, *rest in RULES]
 
+# Implementation status per rule (same order as RULES), set at M9/M10 from
+# the merged modality code and the hand-offs (project/handoff/*.md):
+#   implemented     - ported in Python/opengate (classification says how)
+#   emulated        - reproduced by an offline re-implementation or a
+#                     substitute mechanism (e.g. numpy digitizer, binning)
+#   not_implemented - not ported (yet)
+#   unsupported     - deliberately not ported (non-functional in legacy)
+#   not_applicable  - no effect on results (visualisation, verbosity)
+#   blocked         - needs a file that is missing from the legacy archive
+# Overrides by (rule index, modality) and by command come after the table.
+RULE_STATUS: list[str] = [
+    "not_applicable",   # visualisation
+    "not_applicable",   # verbosity
+    "implemented",      # /control/execute
+    "implemented",      # /control/alias (YAML value)
+    "implemented",      # material database
+    "implemented",      # world
+    "implemented",      # daughters/name
+    "implemented",      # daughters/insert
+    "implemented",      # dimensions
+    "implemented",      # translation
+    "implemented",      # rotation
+    "implemented",      # setMaterial
+    "implemented",      # repeaters
+    "implemented",      # moves / orbiting (SPECT)
+    "implemented",      # crystal SD / systems
+    "not_implemented",  # attachPhantomSD (no Compton/Rayleigh flags)
+    "implemented",      # voxel phantoms
+    "implemented",      # physics processes -> reference EM list (D-003)
+    "implemented",      # cuts
+    "implemented",      # other physics
+    "implemented",      # run/initialize
+    "unsupported",      # actors (CT dose, CT-7)
+    "emulated",         # adder (offline numpy)
+    "emulated",         # readout
+    "emulated",         # spblurring
+    "emulated",         # blurring
+    "emulated",         # thresholder / upholder
+    "emulated",         # dead time
+    "emulated",         # coincidence sorter / chain
+    "emulated",         # other digitizer
+    "implemented",      # addSource
+    "emulated",         # Forbid
+    "implemented",      # confine
+    "implemented",      # energy
+    "implemented",      # direction
+    "implemented",      # position
+    "implemented",      # particle
+    "implemented",      # activity
+    "implemented",      # half-life
+    "not_implemented",  # acolinearity
+    "implemented",      # voxel sources
+    "implemented",      # other source attributes
+    "emulated",         # projection / Interfile output
+    "emulated",         # ROOT output (legacy-named trees written with uproot)
+    "emulated",         # other output
+    "implemented",      # rng
+    "implemented",      # time slices
+    "emulated",         # total number of primaries -> activity x time
+    "implemented",      # startDAQ
+    "implemented",      # other application commands
+    "implemented",      # timing
+    "implemented",      # other geometry
+]
+assert len(RULE_STATUS) == len(RULES)
+#: (rule index, modality) -> status
+STATUS_OVERRIDES: dict[tuple[int, str], str] = {
+    (7, "CT"): "emulated",    # pixel tree -> one position-binned volume (D-007)
+    (12, "CT"): "emulated",   # pixel repeaters -> binning (D-007)
+    (14, "CT"): "emulated",   # crystal SD on pixels -> binning (D-007)
+    (40, "SPECT"): "not_implemented",  # /gate/source/voxel (SPECT handoff)
+}
+
 
 def classify(cmd: str) -> tuple[str, str, str, str, str]:
     for rx, cat, cls, tgt, risk, test in COMPILED:
         if rx.search(cmd):
             return cat, cls, tgt, risk, test
     return "unclassified", "unclassified", "REVIEW", "unknown", ""
+
+
+def status(line: str, modality: str, mac: Path, root: Path) -> str:
+    """Implementation status of one macro line (see RULE_STATUS)."""
+    for i, (rx, *_rest) in enumerate(COMPILED):
+        if rx.search(line):
+            break
+    else:
+        return "unclassified"
+    if "/ascii/" in line:
+        return "not_implemented"  # GATE ASCII output is not written
+    if line.startswith("/control/execute"):
+        arg = line.split(None, 1)[1].strip() if len(line.split()) > 1 else ""
+        candidates = [mac.parent / arg, root / modality / "mac" / Path(arg).name]
+        if arg and not any(c.is_file() for c in candidates):
+            if re.search(r"(?i)vis|verbose", Path(arg).name):
+                return "not_applicable"  # missing visualisation/verbosity macro
+            return "blocked"  # executed macro missing from the archive
+    return STATUS_OVERRIDES.get((i, modality), RULE_STATUS[i])
 
 
 def main() -> int:
@@ -96,7 +188,8 @@ def main() -> int:
             parts = line.split(None, 1)
             cmd, args = parts[0], (parts[1] if len(parts) > 1 else "")
             cat, cls, tgt, risk, test = classify(line)
-            rows.append([modality, rel, n, cmd, args, cat, cls, tgt, risk, test, "planned"])
+            rows.append([modality, rel, n, cmd, args, cat, cls, tgt, risk, test,
+                         status(line, modality, mac, root)])
     with out.open("w", newline="") as fh:
         w = csv.writer(fh, lineterminator="\n")
         w.writerow(["id", "modality", "legacy_file", "line", "command", "arguments", "category",

@@ -51,8 +51,8 @@ inveon = ["data/materials/*.db", "data/spectra/*"]
 line-length = 88
 target-version = "py310"
 src = ["src", "tests", "tools"]
-# Phase-1 analysis script, kept byte-identical to the version that produced
-# project/MIGRATION_MATRIX.csv.
+# Migration-matrix generator (Phase 1, status column added at M9/M10); kept
+# outside ruff so that it stays the exact script that produced the CSV.
 extend-exclude = ["tools/build_migration_matrix.py"]
 
 [tool.ruff.lint]
