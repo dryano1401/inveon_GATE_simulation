@@ -1,0 +1,67 @@
+# PAPER PROTOCOL - reconstructed from paper text, NOT a legacy macro.
+# Absolute sensitivity (Lee, Gregor, Osborne, Mol Imaging 2013;12(7):434-445):
+# point source at the FOV centre in a 10 mm acrylic cube; energy window
+# 250-750 keV; the paper used the takeWinnerOfGoods multiples policy.
+# Published: simulated 9.1 +/- 0.2 %, measured 9.32 %.
+# Differences from the paper set-up (stated, not tuned):
+# * the paper used a 0.3 mm, 20 uCi 22Na source; here a back-to-back 511 keV
+#   point source: the 1275 keV gamma and the positron range are omitted;
+# * low activity (2e4 Bq, 2e5 decays) so that randoms and dead time are
+#   negligible (paper: 20 uCi);
+# * the cube is the legacy 'Plastic' material (C5H8O2, 1.18 g/cm3 = PMMA);
+#   the database entry named 'PMMA' (with sulfur) is erroneous and not used.
+# Sensitivity = coincidences / decays; reported, not pass/fail
+# (validation/pet/paper_sensitivity.py runs both policies and both windows).
+name: pet_paper_sensitivity_250_750
+modality: pet
+description: Paper sensitivity protocol (250-750 keV), reconstructed from paper text
+seed: 20130701
+number_of_threads: 1
+output_dir: output/pet_paper_sensitivity_250_750
+world:
+  size_mm: [500, 500, 500]
+  material: worldDefaultAir
+physics:
+  atomic_deexcitation: legacy_off
+  production_cut_mm: 1.0
+timing:
+  intervals_s: [[0.0, 10.0]]
+geometry:
+  mode: as_written
+pet:
+  phantom:
+    type: cube
+    insertion: before_bed
+    size_mm: [10, 10, 10]
+    material: Plastic
+    translation_mm: [0, 0, 0]
+  sources:
+    - name: point
+      kind: point
+      particle: back_to_back
+      activity_Bq: 20000
+      centre_mm: [0, 0, 0]
+  digitizer:
+    energy_window_keV: [250, 750]
+  coincidence:
+    multiples_policy: takeWinnerOfGoods
+  output:
+    keep_hits: true
+provenance:
+  - key: world.size_mm
+    source: PET/mac/inveonPET.mac:29-31
+    text: "/gate/world/geometry/setXLength 50. cm"
+  - key: pet.phantom.material
+    source: PET/data/GateMaterials.db:167
+    text: "Plastic: d=1.18 g/cm3 ; n=3; state=solid"
+  - key: pet.digitizer.energy_window_keV
+    source: Lee et al. 2013, Mol Imaging 12(7):434-445 (sensitivity, 250-750 keV)
+    kind: specification
+    note: paper protocol (coordinator request); legacy macro is 250-750 keV
+  - key: pet.coincidence.multiples_policy
+    source: Lee et al. 2013 (methods - takeWinnerOfGoods)
+    kind: specification
+    note: the shipped legacy macro relies on the v7.0 default keepIfAllAreGoods
+  - key: pet.sources.0.activity_Bq
+    source: low-activity choice for this report (paper used 20 uCi 22Na)
+    kind: specification

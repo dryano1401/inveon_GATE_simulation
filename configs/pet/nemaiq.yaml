@@ -1,0 +1,204 @@
+# NEMA NU-4 image-quality phantom (task I-90), as written: inveonPET.mac with
+# NEMAIQ_part1.mac at the phantom slot (:209, before BED) and
+# NEMAIQ_part2.mac at the source slot (:243). F-PH1: overlapping world-level
+# siblings, 'lower' in the bore of 'Body', swapped materials of
+# water_cylinder (Air) / air_cylinder (Water) - NOT VALIDATED (D-006).
+# gps/Forbid of the main cylinder is emulated exactly by sub-sources
+# (inveon.pet.sources.forbid_partition). True positrons (e+, Fluor18).
+name: pet_nemaiq
+modality: pet
+description: NEMA NU-4 image-quality phantom (NEMAIQ_part1.mac + NEMAIQ_part2.mac), not validated (F-PH1)
+seed: auto
+number_of_threads: 1
+output_dir: output/pet_nemaiq
+world:
+  size_mm: [500, 500, 500]
+  material: worldDefaultAir
+physics:
+  atomic_deexcitation: legacy_off
+  production_cut_mm: 1.0
+timing:
+  start_s: 0
+  stop_s: 10
+  slice_s: 1
+geometry:
+  mode: as_written
+pet:
+  phantom:
+    type: nemaiq
+    insertion: before_bed
+  sources:
+    - {name: maincylinder, kind: cylinder, particle: e+, activity_Bq: 465400.0, centre_mm: [0, 0, 10], radius_mm: 15, half_z_mm: 15, half_life_s: 6586, forbid: [water_cylinder, air_cylinder]}
+    - {name: rod1, kind: cylinder, particle: e+, activity_Bq: 210.7895, centre_mm: [0, 7, -15], radius_mm: 1.5, half_z_mm: 10, half_life_s: 6586}
+    - {name: rod2, kind: cylinder, particle: e+, activity_Bq: 374.7394, centre_mm: [6.6574, 2.1631, -15], radius_mm: 2, half_z_mm: 10, half_life_s: 6586}
+    - {name: rod3, kind: cylinder, particle: e+, activity_Bq: 843.1581, centre_mm: [4.1145, -5.6631, -15], radius_mm: 2.5, half_z_mm: 10, half_life_s: 6586}
+    - {name: rod4, kind: cylinder, particle: e+, activity_Bq: 45.9074, centre_mm: [-4.1145, -5.6631, -15], radius_mm: 0.5, half_z_mm: 10, half_life_s: 6586}
+    - {name: rod5, kind: cylinder, particle: e+, activity_Bq: 93.6867, centre_mm: [-6.6574, 2.1631, -15], radius_mm: 1.0, half_z_mm: 10, half_life_s: 6586}
+    - {name: bottom, kind: cylinder, particle: e+, activity_Bq: 3384, centre_mm: [0, 0, -26.5], radius_mm: 10, half_z_mm: 1.5, half_life_s: 6586}
+provenance:
+  - key: world.size_mm
+    source: PET/mac/inveonPET.mac:29-31
+    text: "/gate/world/geometry/setXLength 50. cm"
+  - key: timing.start_s
+    source: PET/mac/inveonPET.mac:270
+    text: "setTimeStart 0 s"
+  - key: timing.stop_s
+    source: PET/mac/inveonPET.mac:271
+    text: "setTimeStop 10 s"
+  - key: timing.slice_s
+    source: PET/mac/inveonPET.mac:269
+    text: "setTimeSlice 1 s"
+  - key: pet.phantom.type
+    source: PET/mac/NEMAIQ_part1.mac:8
+    text: "/gate/world/daughters/name Body"
+    note: NEMAIQ_part1.mac executed at the phantom slot (inveonPET.mac:209)
+  - key: pet.sources.0.name
+    source: PET/mac/NEMAIQ_part2.mac:14
+    text: "/gate/source/addSource maincylinder"
+  - key: pet.sources.0.activity_Bq
+    source: PET/mac/NEMAIQ_part2.mac:15
+    text: "/gate/source/maincylinder/setActivity 465400. becquerel"
+  - key: pet.sources.0.particle
+    source: PET/mac/NEMAIQ_part2.mac:16
+    text: "/gate/source/maincylinder/gps/particle e+"
+  - key: pet.sources.0.half_life_s
+    source: PET/mac/NEMAIQ_part2.mac:18
+    text: "/gate/source/maincylinder/setForcedHalfLife 6586 s"
+  - key: pet.sources.0.radius_mm
+    source: PET/mac/NEMAIQ_part2.mac:23
+    text: "/gate/source/maincylinder/gps/radius 15 mm"
+  - key: pet.sources.0.half_z_mm
+    source: PET/mac/NEMAIQ_part2.mac:24
+    text: "/gate/source/maincylinder/gps/halfz 15 mm"
+  - key: pet.sources.0.centre_mm
+    source: PET/mac/NEMAIQ_part2.mac:25
+    text: "/gate/source/maincylinder/gps/centre 0 0 10 mm"
+  - key: pet.sources.1.name
+    source: PET/mac/NEMAIQ_part2.mac:33
+    text: "/gate/source/addSource rod1"
+  - key: pet.sources.1.activity_Bq
+    source: PET/mac/NEMAIQ_part2.mac:34
+    text: "/gate/source/rod1/setActivity 210.7895 becquerel"
+  - key: pet.sources.1.particle
+    source: PET/mac/NEMAIQ_part2.mac:35
+    text: "/gate/source/rod1/gps/particle e+"
+  - key: pet.sources.1.half_life_s
+    source: PET/mac/NEMAIQ_part2.mac:37
+    text: "/gate/source/rod1/setForcedHalfLife 6586 s"
+  - key: pet.sources.1.radius_mm
+    source: PET/mac/NEMAIQ_part2.mac:42
+    text: "/gate/source/rod1/gps/radius 1.5 mm"
+  - key: pet.sources.1.half_z_mm
+    source: PET/mac/NEMAIQ_part2.mac:43
+    text: "/gate/source/rod1/gps/halfz 10 mm"
+  - key: pet.sources.1.centre_mm
+    source: PET/mac/NEMAIQ_part2.mac:44
+    text: "/gate/source/rod1/gps/centre 0 7 -15 mm"
+  - key: pet.sources.2.name
+    source: PET/mac/NEMAIQ_part2.mac:50
+    text: "/gate/source/addSource rod2"
+  - key: pet.sources.2.activity_Bq
+    source: PET/mac/NEMAIQ_part2.mac:51
+    text: "/gate/source/rod2/setActivity 374.7394 becquerel"
+  - key: pet.sources.2.particle
+    source: PET/mac/NEMAIQ_part2.mac:52
+    text: "/gate/source/rod2/gps/particle e+"
+  - key: pet.sources.2.half_life_s
+    source: PET/mac/NEMAIQ_part2.mac:54
+    text: "/gate/source/rod2/setForcedHalfLife 6586 s"
+  - key: pet.sources.2.radius_mm
+    source: PET/mac/NEMAIQ_part2.mac:59
+    text: "/gate/source/rod2/gps/radius 2 mm"
+  - key: pet.sources.2.half_z_mm
+    source: PET/mac/NEMAIQ_part2.mac:60
+    text: "/gate/source/rod2/gps/halfz 10 mm"
+  - key: pet.sources.2.centre_mm
+    source: PET/mac/NEMAIQ_part2.mac:61
+    text: "/gate/source/rod2/gps/centre 6.6574 2.1631 -15 mm"
+  - key: pet.sources.3.name
+    source: PET/mac/NEMAIQ_part2.mac:69
+    text: "/gate/source/addSource rod3"
+  - key: pet.sources.3.activity_Bq
+    source: PET/mac/NEMAIQ_part2.mac:70
+    text: "/gate/source/rod3/setActivity 843.1581 becquerel"
+  - key: pet.sources.3.particle
+    source: PET/mac/NEMAIQ_part2.mac:71
+    text: "/gate/source/rod3/gps/particle e+"
+  - key: pet.sources.3.half_life_s
+    source: PET/mac/NEMAIQ_part2.mac:73
+    text: "/gate/source/rod3/setForcedHalfLife 6586 s"
+  - key: pet.sources.3.radius_mm
+    source: PET/mac/NEMAIQ_part2.mac:78
+    text: "/gate/source/rod3/gps/radius 2.5 mm"
+  - key: pet.sources.3.half_z_mm
+    source: PET/mac/NEMAIQ_part2.mac:79
+    text: "/gate/source/rod3/gps/halfz 10 mm"
+  - key: pet.sources.3.centre_mm
+    source: PET/mac/NEMAIQ_part2.mac:80
+    text: "/gate/source/rod3/gps/centre 4.1145 -5.6631 -15 mm"
+  - key: pet.sources.4.name
+    source: PET/mac/NEMAIQ_part2.mac:86
+    text: "/gate/source/addSource rod4"
+  - key: pet.sources.4.activity_Bq
+    source: PET/mac/NEMAIQ_part2.mac:87
+    text: "/gate/source/rod4/setActivity 45.9074 becquerel"
+  - key: pet.sources.4.particle
+    source: PET/mac/NEMAIQ_part2.mac:88
+    text: "/gate/source/rod4/gps/particle e+"
+  - key: pet.sources.4.half_life_s
+    source: PET/mac/NEMAIQ_part2.mac:90
+    text: "/gate/source/rod4/setForcedHalfLife 6586 s"
+  - key: pet.sources.4.radius_mm
+    source: PET/mac/NEMAIQ_part2.mac:95
+    text: "/gate/source/rod4/gps/radius 0.5 mm"
+  - key: pet.sources.4.half_z_mm
+    source: PET/mac/NEMAIQ_part2.mac:96
+    text: "/gate/source/rod4/gps/halfz 10 mm"
+  - key: pet.sources.4.centre_mm
+    source: PET/mac/NEMAIQ_part2.mac:97
+    text: "/gate/source/rod4/gps/centre -4.1145 -5.6631 -15 mm"
+  - key: pet.sources.5.name
+    source: PET/mac/NEMAIQ_part2.mac:103
+    text: "/gate/source/addSource rod5"
+  - key: pet.sources.5.activity_Bq
+    source: PET/mac/NEMAIQ_part2.mac:104
+    text: "/gate/source/rod5/setActivity 93.6867 becquerel"
+  - key: pet.sources.5.particle
+    source: PET/mac/NEMAIQ_part2.mac:105
+    text: "/gate/source/rod5/gps/particle e+"
+  - key: pet.sources.5.half_life_s
+    source: PET/mac/NEMAIQ_part2.mac:107
+    text: "/gate/source/rod5/setForcedHalfLife 6586 s"
+  - key: pet.sources.5.radius_mm
+    source: PET/mac/NEMAIQ_part2.mac:112
+    text: "/gate/source/rod5/gps/radius 1.0 mm"
+  - key: pet.sources.5.half_z_mm
+    source: PET/mac/NEMAIQ_part2.mac:113
+    text: "/gate/source/rod5/gps/halfz 10 mm"
+  - key: pet.sources.5.centre_mm
+    source: PET/mac/NEMAIQ_part2.mac:114
+    text: "/gate/source/rod5/gps/centre -6.6574 2.1631 -15 mm"
+  - key: pet.sources.6.name
+    source: PET/mac/NEMAIQ_part2.mac:120
+    text: "/gate/source/addSource bottom"
+  - key: pet.sources.6.activity_Bq
+    source: PET/mac/NEMAIQ_part2.mac:121
+    text: "/gate/source/bottom/setActivity 3384 becquerel"
+  - key: pet.sources.6.particle
+    source: PET/mac/NEMAIQ_part2.mac:122
+    text: "/gate/source/bottom/gps/particle e+"
+  - key: pet.sources.6.half_life_s
+    source: PET/mac/NEMAIQ_part2.mac:124
+    text: "/gate/source/bottom/setForcedHalfLife 6586 s"
+  - key: pet.sources.6.radius_mm
+    source: PET/mac/NEMAIQ_part2.mac:130
+    text: "/gate/source/bottom/gps/radius 10 mm"
+  - key: pet.sources.6.half_z_mm
+    source: PET/mac/NEMAIQ_part2.mac:131
+    text: "/gate/source/bottom/gps/halfz 1.5 mm"
+  - key: pet.sources.6.centre_mm
+    source: PET/mac/NEMAIQ_part2.mac:132
+    text: "/gate/source/bottom/gps/centre 0 0 -26.5 mm"
+  - key: pet.sources.0.forbid
+    source: PET/mac/NEMAIQ_part2.mac:26-27
+    text: "/gate/source/maincylinder/gps/Forbid water_cylinder /gate/source/maincylinder/gps/Forbid air_cylinder"

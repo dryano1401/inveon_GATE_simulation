@@ -1,0 +1,43 @@
+# PET smoke test (V-SMOKE-PET). NOT a legacy protocol.
+# Legacy scanner, digitizer and sorters (inveonPET.mac,
+# inveonDigitizer250750_simple.mac) with a tiny back-to-back 511 keV point
+# source at the FOV centre, no phantom, two short runs (checks that the
+# offline dead time / sorter state carries across runs). The activity and
+# the run length are test choices, chosen only to keep the run under ~1 min.
+name: pet_smoke
+modality: pet
+description: PET smoke test - back-to-back point source, legacy scanner and digitizer
+seed: 12345
+number_of_threads: 1
+output_dir: output/pet_smoke
+world:
+  size_mm: [500, 500, 500]
+  material: worldDefaultAir
+physics:
+  atomic_deexcitation: legacy_off
+  production_cut_mm: 1.0
+timing:
+  intervals_s: [[0.0, 0.01], [0.01, 0.02]]
+geometry:
+  mode: as_written
+pet:
+  phantom:
+    type: none
+  sources:
+    - name: smoke_point
+      kind: point
+      particle: back_to_back
+      activity_Bq: 100000
+      centre_mm: [0, 0, 0]
+provenance:
+  - key: world.size_mm
+    source: PET/mac/inveonPET.mac:29-31
+    text: "/gate/world/geometry/setXLength 50. cm"
+  - key: pet.sources.0.particle
+    source: PET/mac/voxelized_eppen_200micro_F18.mac:35-38
+    text: "/gate/source/eppenlo/setType backtoback"
+    note: as in every legacy PET source (gamma, Mono 511 keV, backtoback)
+  - key: pet.sources.0.activity_Bq
+    source: smoke test choice (not legacy)
+    kind: specification
+    note: 2000 decays in 0.02 s; keeps V-SMOKE-PET short

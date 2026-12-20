@@ -1,0 +1,75 @@
+# NEMA NU-4 mouse line source, as written: inveonPET.mac with
+# NEMA_NU_4_MOUSE_F18_250m.mac (phantom + source in one macro) executed at the
+# source slot (inveonPET.mac:243-244, i.e. after BED; insertion after_bed).
+# F-PET7: the file name says 250 uCi, the macro sets 25 uCi = 925 kBq.
+# F-PET9: the phantom overlaps BED.
+name: pet_nema_mouse_line
+modality: pet
+description: NEMA NU-4 mouse line source (NEMA_NU_4_MOUSE_F18_250m.mac)
+seed: auto
+number_of_threads: 1
+output_dir: output/pet_nema_mouse_line
+world:
+  size_mm: [500, 500, 500]
+  material: worldDefaultAir
+physics:
+  atomic_deexcitation: legacy_off
+  production_cut_mm: 1.0
+timing:
+  start_s: 0
+  stop_s: 10
+  slice_s: 1
+geometry:
+  mode: as_written
+pet:
+  phantom:
+    type: nema_nu4_mouse_f18_250m
+    insertion: after_bed
+  sources:
+    - name: F18
+      kind: cylinder
+      particle: back_to_back
+      activity_Bq: 925000
+      centre_mm: [0, -10, 0]
+      radius_mm: 1.6
+      half_z_mm: 30
+      half_life_s: 6586
+provenance:
+  - key: world.size_mm
+    source: PET/mac/inveonPET.mac:29-31
+    text: "/gate/world/geometry/setXLength 50. cm"
+  - key: timing.start_s
+    source: PET/mac/inveonPET.mac:270
+    text: "setTimeStart 0 s"
+  - key: timing.stop_s
+    source: PET/mac/inveonPET.mac:271
+    text: "setTimeStop 10 s"
+  - key: timing.slice_s
+    source: PET/mac/inveonPET.mac:269
+    text: "setTimeSlice 1 s"
+  - key: pet.phantom.insertion
+    source: PET/mac/inveonPET.mac:244
+    text: "#/control/execute ../mac/NEMA_NU_4_RAT_F18_500m.mac"
+    note: the combined phantom+source macros are executed at the source slot, after BED (analogy with the commented line)
+  - key: pet.sources.0.name
+    source: PET/mac/NEMA_NU_4_MOUSE_F18_250m.mac:44
+    text: "/gate/source/addSource F18"
+  - key: pet.sources.0.particle
+    source: PET/mac/NEMA_NU_4_MOUSE_F18_250m.mac:49-52
+    text: "/gate/source/F18/gps/particle gamma"
+  - key: pet.sources.0.activity_Bq
+    source: PET/mac/NEMA_NU_4_MOUSE_F18_250m.mac:53
+    text: "setActivity 0.0000250 Ci"
+    note: 25e-6 Ci x 3.7e10 Bq/Ci = 925000 Bq (F-PET7)
+  - key: pet.sources.0.radius_mm
+    source: PET/mac/NEMA_NU_4_MOUSE_F18_250m.mac:61
+    text: "/gate/source/F18/gps/radius 1.6 mm"
+  - key: pet.sources.0.centre_mm
+    source: PET/mac/NEMA_NU_4_MOUSE_F18_250m.mac:62
+    text: "/gate/source/F18/gps/centre 0. -10. 0. mm"
+  - key: pet.sources.0.half_z_mm
+    source: PET/mac/NEMA_NU_4_MOUSE_F18_250m.mac:63
+    text: "/gate/source/F18/gps/halfz 30 mm"
+  - key: pet.sources.0.half_life_s
+    source: PET/mac/NEMA_NU_4_MOUSE_F18_250m.mac:56
+    text: "setForcedHalfLife 6586 s"
