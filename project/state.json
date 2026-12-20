@@ -45,7 +45,7 @@
     "L3": "blocked",
     "L4": "blocked"
   },
-  "ci_executed": false,
+  "ci_executed": true,
   "last_tested_commit": "981f08c",
   "tests_local": {
     "all (with INVEON_LEGACY_DIR)": "875 passed",
@@ -56,5 +56,13 @@
       "slow": "10 passed",
       "legacy": "346 passed"
     }
-  }
+  },
+  "ci": {
+    "commit": "a2dbb6d",
+    "tests_run": 50582240738,
+    "build_run": 50582240801,
+    "result": "success",
+    "note": "legacy-marked tests are skipped in CI (archive not redistributed)"
+  },
+  "acceptance": "conditional: software complete; scientific equivalence not established"
 }
