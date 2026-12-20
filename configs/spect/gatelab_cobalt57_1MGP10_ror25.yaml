@@ -26,7 +26,7 @@ geometry:
 spect:
   macros:
   - SPECT/mac/gatelab_run_COBALT57_1MGP10_25.mac
-  ror_mm: 25
+  ror_mm: null  # keep the as-written translation 123.5 (the ROR rule gives 122.5)
 provenance:
 - key: world.size_mm
   source: SPECT/mac/gatelab_run_COBALT57_1MGP10_25.mac:34-36
@@ -40,7 +40,9 @@ provenance:
 - key: timing.stop_s
   source: SPECT/mac/gatelab_run_COBALT57_1MGP10_25.mac:231
   text: setTimeStop 2700 s
-- key: spect.ror_mm
-  source: SPECT/mac/gatelab_run_COBALT57_1MGP10_25.mac:49
-  text: ROR(25mm)
-  note: active translation 123.5 at line 51
+- key: spect.macros
+  source: SPECT/mac/gatelab_run_COBALT57_1MGP10_25.mac:51
+  text: setTranslation 123.5 0. 0. mm
+  note: 'labelled ROR 25 (line 49) but line 50 computes 25 - 2.5 = 23.5 (should be 22.5); the
+    as-written translation puts the pinhole centre at 26 mm. ror_mm: null keeps it; ror_mm: 25
+    would give the rule value T = 122.5'

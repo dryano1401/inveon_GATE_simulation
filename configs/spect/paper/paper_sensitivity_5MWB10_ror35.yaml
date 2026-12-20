@@ -7,7 +7,7 @@ name: paper_sensitivity_5MWB10_ror35
 modality: spect
 description: 'PAPER-RECONSTRUCTED validation (not a legacy protocol): sensitivity, 5MWB10 at ROR 35, both
   heads stationary, 99mTc 200 uCi in a 3.91 mm water sphere (paper), T99M_digitizersp20 (126-154 keV).
-  Duration chosen for ~2e6 primaries.'
+  Duration chosen for 5e6 primaries.'
 seed: 20131036
 number_of_threads: 1
 output_dir: output/paper_sensitivity_5MWB10_ror35
@@ -23,7 +23,7 @@ physics:
 timing:
   intervals_s:
   - - 0.0
-    - 0.3
+    - 0.675
 geometry:
   mode: as_written
 spect:
@@ -42,7 +42,7 @@ provenance:
   source: SPECT/mac/template_1MGP10.mac:34-36
   text: setXLength 150 cm
 - key: timing.intervals_s
-  source: 'decision: 0.3 s x 7.4 MBq = 2.22e6 photons (statistics only)'
+  source: 'decision: 0.675 s x 7.4 MBq = 4.995e6 photons (statistics only)'
   kind: decision
 - key: spect.ror_mm
   source: Lee, Gregor, Osborne, Mol Imaging 2013;12(7):434-445, Fig. 8 / sensitivity section
