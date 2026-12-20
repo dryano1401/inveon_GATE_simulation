@@ -1,0 +1,47 @@
+# Legacy protocol SPECT/mac/template_1MGP10.mac (as written). Seed: legacy 'auto' (drawn seed recorded).
+name: template_1MGP10
+modality: spect
+description: 'Template protocol template_1MGP10.mac as written: ROR 30 (translation 127.5, line 54), two
+  static heads, NEMA NU-4 mouse 99mTc + 57Co point (F-SP8), 57Co digitizer, one 60 s slice.'
+seed: auto
+number_of_threads: 1
+output_dir: output/template_1MGP10
+world:
+  size_mm:
+  - 1500
+  - 1500
+  - 1500
+  material: worldDefaultAir
+physics:
+  atomic_deexcitation: legacy_off
+  production_cut_mm: 1.0
+timing:
+  start_s: 0
+  stop_s: 60
+  slice_s: 60
+geometry:
+  mode: as_written
+spect:
+  macros:
+  - SPECT/mac/template_1MGP10.mac
+  ror_mm: 30
+provenance:
+- key: world.size_mm
+  source: SPECT/mac/template_1MGP10.mac:34-36
+  text: setXLength 150 cm
+- key: timing.slice_s
+  source: SPECT/mac/template_1MGP10.mac:214
+  text: setTimeSlice 60 s
+- key: timing.start_s
+  source: SPECT/mac/template_1MGP10.mac:215
+  text: setTimeStart 0 s
+- key: timing.stop_s
+  source: SPECT/mac/template_1MGP10.mac:216
+  text: setTimeStop 60 s
+- key: spect.ror_mm
+  source: SPECT/mac/template_1MGP10.mac:52
+  text: ROR(30mm)
+  note: active translation 127.5 at line 54; alias ROR 25 (line 11) unused (F-SP4)
+- key: spect.macros.0
+  source: SPECT/mac/template_1MGP10.mac:226
+  text: startDAQ

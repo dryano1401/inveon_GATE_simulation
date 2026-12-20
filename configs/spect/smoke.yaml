@@ -1,0 +1,36 @@
+# Tiny SPECT smoke test (V-SMOKE-SPECT): as-written 1MGP10 head pair at
+# ROR 30 with the 57Co point source and the 57Co digitizer, 0.2 s only.
+# Not a legacy protocol: the macro list replays the template's head
+# definition and the shipped housing/collimator/source/digitizer macros.
+name: spect_smoke
+modality: spect
+description: SPECT smoke test (1MGP10, ROR 30, 57Co point, 0.2 s)
+seed: 12345
+number_of_threads: 1
+output_dir: output/spect_smoke
+world:
+  size_mm: [1500, 1500, 1500]
+  material: worldDefaultAir
+physics:
+  atomic_deexcitation: legacy_off
+  production_cut_mm: 1.0
+timing:
+  intervals_s: [[0.0, 0.2]]
+geometry:
+  mode: as_written
+spect:
+  macros:
+    - SPECT/mac/template_1MGP10.mac:44-62
+    - SPECT/mac/1MGP10_inveonHousing.mac
+    - SPECT/mac/1MGP10.mac
+    - SPECT/mac/COBALT57_point.mac
+    - SPECT/mac/COBALT57_digitizer.mac
+    - SPECT/mac/template_1MGP10.mac:110-144
+  ror_mm: 30
+provenance:
+  - key: world.size_mm
+    source: SPECT/mac/template_1MGP10.mac:34-36
+    text: "setXLength 150 cm"
+  - key: spect.ror_mm
+    source: SPECT/mac/template_1MGP10.mac:52
+    text: "ROR(30mm)"

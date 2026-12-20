@@ -1,0 +1,48 @@
+# Legacy protocol SPECT/mac/run_calibration_1MGP10_ROR30_CO57.mac (as written). Fails at run with 'missing legacy input (Q-FILES)':
+# the voxelised calibration source macro (line 114) is not in the archive. A supplied
+# replacement in spect.user_files is interpreted; /gate/source/voxel commands other than
+# attachTo are not supported by the interpreter (see docs/spect.md).
+name: calibration_1MGP10_ror30_co57
+modality: spect
+description: 'Calibration protocol run_calibration_1MGP10_ROR30_CO57.mac as written: heads fixed at ROR
+  30, phantom box (Vacuum) orbits 0.266667 deg/s, 30 x 45 s views, 57Co digitizer, 72x72x2 mm projection.
+  BLOCKED: voxelized calibration macro missing (Q-FILES).'
+seed: auto
+number_of_threads: 1
+output_dir: output/calibration_1MGP10_ror30_co57
+world:
+  size_mm:
+  - 700
+  - 700
+  - 700
+  material: worldDefaultAir
+physics:
+  atomic_deexcitation: legacy_off
+  production_cut_mm: 1.0
+timing:
+  start_s: 0
+  stop_s: 1350
+  slice_s: 45
+geometry:
+  mode: as_written
+spect:
+  macros:
+  - SPECT/mac/run_calibration_1MGP10_ROR30_CO57.mac
+  ror_mm: 30
+  user_files: {}
+provenance:
+- key: world.size_mm
+  source: SPECT/mac/run_calibration_1MGP10_ROR30_CO57.mac:35-37
+  text: setXLength 70 cm
+- key: timing.slice_s
+  source: SPECT/mac/run_calibration_1MGP10_ROR30_CO57.mac:262
+  text: setTimeSlice 45 s
+- key: timing.start_s
+  source: SPECT/mac/run_calibration_1MGP10_ROR30_CO57.mac:263
+  text: setTimeStart 0 s
+- key: timing.stop_s
+  source: SPECT/mac/run_calibration_1MGP10_ROR30_CO57.mac:264
+  text: setTimeStop 1350 s
+- key: spect.ror_mm
+  source: SPECT/mac/run_calibration_1MGP10_ROR30_CO57.mac:55
+  text: ROR(30mm)

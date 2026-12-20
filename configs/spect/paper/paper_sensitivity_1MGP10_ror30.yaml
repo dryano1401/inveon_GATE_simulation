@@ -1,0 +1,53 @@
+# PAPER-RECONSTRUCTED configuration (Lee, Gregor, Osborne, Mol Imaging 2013;12(7):434-445). NOT a legacy macro.
+# Published (comparison only, not a pass/fail gate): single pinhole at ROR 30 = 214 cps/MBq
+# (empirical 219); Fig. 8 (read off a plot): 1MGP ~210 -> ~120 cps/MBq over ROR 25 -> 35,
+# 5MWB ~540 -> ~390 over ROR 30 -> 40. Energy resolution (simulated): 14.53 % (1MGP10),
+# 14.44 % (5MWB10). The water sphere is the movsource of SPECT/mac/I125_sphere.mac:15-23.
+name: paper_sensitivity_1MGP10_ror30
+modality: spect
+description: 'PAPER-RECONSTRUCTED validation (not a legacy protocol): sensitivity, 1MGP10 at ROR 30, both
+  heads stationary, 99mTc 200 uCi in a 3.91 mm water sphere (paper), T99M_digitizersp20 (126-154 keV).
+  Duration chosen for ~2e6 primaries.'
+seed: 20131031
+number_of_threads: 1
+output_dir: output/paper_sensitivity_1MGP10_ror30
+world:
+  size_mm:
+  - 1500
+  - 1500
+  - 1500
+  material: worldDefaultAir
+physics:
+  atomic_deexcitation: legacy_off
+  production_cut_mm: 1.0
+timing:
+  intervals_s:
+  - - 0.0
+    - 0.3
+geometry:
+  mode: as_written
+spect:
+  macros:
+  - SPECT/mac/template_1MGP10.mac:44-62
+  - SPECT/mac/1MGP10_inveonHousing.mac
+  - SPECT/mac/1MGP10.mac
+  - SPECT/mac/I125_sphere.mac:15-23
+  - SPECT/mac/T99M_digitizersp20.mac
+  - SPECT/mac/template_1MGP10.mac:110-144
+  ror_mm: 30
+  paper_sources:
+  - tc99m_sphere
+provenance:
+- key: world.size_mm
+  source: SPECT/mac/template_1MGP10.mac:34-36
+  text: setXLength 150 cm
+- key: timing.intervals_s
+  source: 'decision: 0.3 s x 7.4 MBq = 2.22e6 photons (statistics only)'
+  kind: decision
+- key: spect.ror_mm
+  source: Lee, Gregor, Osborne, Mol Imaging 2013;12(7):434-445, Fig. 8 / sensitivity section
+  kind: specification
+- key: spect.paper_sources
+  source: 'Lee, Gregor, Osborne, Mol Imaging 2013;12(7):434-445, Methods: 200 uCi 99mTc in 250 uL sphere
+    r 3.91 mm'
+  kind: specification

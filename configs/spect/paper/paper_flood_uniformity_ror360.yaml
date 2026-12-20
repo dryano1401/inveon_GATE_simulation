@@ -1,0 +1,49 @@
+# PAPER-RECONSTRUCTED configuration (Lee, Gregor, Osborne, Mol Imaging 2013;12(7):434-445). NOT a legacy macro. Not run (configuration only).
+# The flood source of the paper is not described beyond the protocol; the paper 99mTc sphere is used (assumption).
+name: paper_flood_uniformity_ror360
+modality: spect
+description: 'PAPER-RECONSTRUCTED (configuration only, not run): flood uniformity, ROR 360 mm, collimator
+  and housing removed, 10 h; one head as inveonSPECT.mac (ring 1), FL 90 crystal of 5MWB10_pixelatedcrystal.mac,
+  paper 99mTc sphere, T99M_digitizersp20. Published: 2.11 %.'
+seed: 211
+number_of_threads: 1
+output_dir: output/paper_flood_uniformity_ror360
+world:
+  size_mm:
+  - 1500
+  - 1500
+  - 1500
+  material: worldDefaultAir
+physics:
+  atomic_deexcitation: legacy_off
+  production_cut_mm: 1.0
+  region_cuts_mm:
+    SPECThead:
+      gamma: 1.0
+      electron: 10.0
+timing:
+  intervals_s:
+  - - 0.0
+    - 36000.0
+geometry:
+  mode: as_written
+spect:
+  macros:
+  - SPECT/mac/inveonSPECT.mac:44-62
+  - SPECT/mac/5MWB10_pixelatedcrystal.mac
+  - SPECT/mac/I125_sphere.mac:15-23
+  - SPECT/mac/T99M_digitizersp20.mac
+  ror_mm: 360
+  paper_sources:
+  - tc99m_sphere
+  force_crystal_sd: true
+provenance:
+- key: world.size_mm
+  source: SPECT/mac/inveonSPECT.mac:34-36
+  text: setXLength 150 cm
+- key: timing.intervals_s
+  source: 'Lee, Gregor, Osborne, Mol Imaging 2013;12(7):434-445: 10 h flood'
+  kind: specification
+- key: spect.ror_mm
+  source: SPECT/mac/inveonSPECT.mac:55
+  text: ROR(360mm)

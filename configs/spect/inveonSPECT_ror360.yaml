@@ -1,0 +1,62 @@
+# Legacy protocol SPECT/mac/inveonSPECT.mac (as written). Fails at run with 'missing legacy input (Q-FILES)'
+# unless spect.user_files supplies SPECT/mac/T99M_sphere.mac and SPECT/mac/T99M_digitizer.mac
+# (GATE macros; they are interpreted like the shipped ones). See configs/spect/paper/ for the
+# paper-reconstructed 99mTc sphere.
+name: inveonSPECT_ror360
+modality: spect
+description: 'inveonSPECT.mac as written: one head (ring 1), 5MWB10, translation 457.5 (line 57 overrides
+  line 54), SPECThead cuts gamma 1 mm / e- 10 mm, 600 s. BLOCKED: T99M_sphere.mac and T99M_digitizer.mac
+  are missing (Q-FILES); no attachCrystalSD (line 155 commented) so no detector output as written.'
+seed: 123456789
+number_of_threads: 1
+output_dir: output/inveonSPECT_ror360
+world:
+  size_mm:
+  - 1500
+  - 1500
+  - 1500
+  material: worldDefaultAir
+physics:
+  atomic_deexcitation: legacy_off
+  production_cut_mm: 1.0
+  region_cuts_mm:
+    SPECThead:
+      gamma: 1.0
+      electron: 10.0
+timing:
+  start_s: 0
+  stop_s: 600
+  slice_s: 600
+geometry:
+  mode: as_written
+spect:
+  macros:
+  - SPECT/mac/inveonSPECT.mac
+  ror_mm: 360
+  user_files: {}
+provenance:
+- key: world.size_mm
+  source: SPECT/mac/inveonSPECT.mac:34-36
+  text: setXLength 150 cm
+- key: timing.slice_s
+  source: SPECT/mac/inveonSPECT.mac:269
+  text: setTimeSlice 600 s
+- key: timing.start_s
+  source: SPECT/mac/inveonSPECT.mac:270
+  text: setTimeStart 0 s
+- key: timing.stop_s
+  source: SPECT/mac/inveonSPECT.mac:271
+  text: setTimeStop 600 s
+- key: physics.region_cuts_mm.SPECThead.gamma
+  source: SPECT/mac/inveonSPECT.mac:202
+  text: SetCutInRegion SPECThead 0.1 cm
+- key: physics.region_cuts_mm.SPECThead.electron
+  source: SPECT/mac/inveonSPECT.mac:203
+  text: SetCutInRegion SPECThead 1.0 cm
+- key: seed
+  source: SPECT/mac/inveonSPECT.mac:246
+  text: setEngineSeed 123456789
+- key: spect.ror_mm
+  source: SPECT/mac/inveonSPECT.mac:55
+  text: ROR(360mm)
+  note: translation 457.5 at line 57 (line 54 127.5 also active, overridden)

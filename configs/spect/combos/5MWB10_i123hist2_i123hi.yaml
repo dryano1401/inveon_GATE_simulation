@@ -1,0 +1,46 @@
+# Combination config: 5MWB10 x i123hist2_i123hi. Head definition and sensitive detectors
+# replayed from SPECT/mac/template_1MGP10.mac (lines 44-62, 110-144).
+name: 5MWB10_i123hist2_i123hi
+modality: spect
+description: Collimator 5MWB10 with I123_hist_2.mac, I123_digitizer_HI.mac; head pair at ROR 30, static,
+  1 s. Combination of shipped macros (no legacy protocol uses it except 1MGP10/5MWB10 + 57Co point/digitizer).
+seed: 1
+number_of_threads: 1
+output_dir: output/5MWB10_i123hist2_i123hi
+world:
+  size_mm:
+  - 1500
+  - 1500
+  - 1500
+  material: worldDefaultAir
+physics:
+  atomic_deexcitation: legacy_off
+  production_cut_mm: 1.0
+timing:
+  intervals_s:
+  - - 0.0
+    - 1.0
+geometry:
+  mode: as_written
+spect:
+  macros:
+  - SPECT/mac/template_1MGP10.mac:44-62
+  - SPECT/mac/5MWB10_inveonHousing.mac
+  - SPECT/mac/5MWB10.mac
+  - SPECT/mac/I123_hist_2.mac
+  - SPECT/mac/I123_digitizer_HI.mac
+  - SPECT/mac/template_1MGP10.mac:110-144
+  ror_mm: 30
+provenance:
+- key: world.size_mm
+  source: SPECT/mac/template_1MGP10.mac:34-36
+  text: setXLength 150 cm
+- key: timing.intervals_s
+  source: 'decision: combination configs use one 1 s run (no protocol defines it)'
+  kind: decision
+- key: spect.ror_mm
+  source: SPECT/mac/template_1MGP10.mac:52
+  text: ROR(30mm)
+- key: spect.macros.0
+  source: SPECT/mac/template_1MGP10.mac:44
+  text: daughters/name SPECThead
