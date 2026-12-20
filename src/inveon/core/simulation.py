@@ -301,7 +301,7 @@ def simulation_class_for(modality: str) -> type[BaseSimulation]:
     try:
         mod = importlib.import_module(name)
     except ModuleNotFoundError as exc:
-        if exc.name == name:
+        if exc.name in (name, f"inveon.{modality}"):
             raise NotImplementedError(
                 f"the {modality.upper()} simulation is not implemented yet "
                 f"(module {name} does not exist)"

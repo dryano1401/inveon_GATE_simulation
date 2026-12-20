@@ -100,10 +100,28 @@ def test_modality_mismatch(cfg) -> None:
         _Spect(cfg)
 
 
-def test_simulation_class_for_unimplemented_modalities() -> None:
-    for m in ("pet", "spect", "ct"):
-        with pytest.raises(NotImplementedError, match="not implemented"):
-            simulation_class_for(m)
+def test_simulation_class_for_unimplemented_modality() -> None:
+    # a modality package that does not exist
+    with pytest.raises(NotImplementedError, match="not implemented"):
+        simulation_class_for("nomodality")
+
+
+def test_simulation_class_for_module_without_simulation_class(
+    monkeypatch,
+) -> None:
+    import sys
+    import types
+
+    mod = types.ModuleType("inveon.fakemod.simulation")
+    monkeypatch.setitem(sys.modules, "inveon.fakemod.simulation", mod)
+    with pytest.raises(NotImplementedError, match="SIMULATION_CLASS"):
+        simulation_class_for("fakemod")
+
+
+@pytest.mark.parametrize("modality", ["pet", "spect", "ct"])
+def test_simulation_class_for_implemented_modalities(modality) -> None:
+    cls = simulation_class_for(modality)
+    assert issubclass(cls, BaseSimulation) and cls.modality == modality
 
 
 def test_input_file_records_and_manifest_writer(tmp_path: Path) -> None:

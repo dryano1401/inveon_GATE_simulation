@@ -18,7 +18,22 @@ from inveon.core.configuration import (
 )
 
 
-def test_good_config(minimal_config_dict) -> None:
+@pytest.fixture
+def pet_schema_unregistered(monkeypatch):
+    """Behave as if no ``pet:`` schema were registered (PET now registers one).
+
+    Keeps the core behaviour under test (a built-in modality without a schema)
+    independent of the modality packages.
+    """
+    real = cfgmod.get_modality_schema
+    monkeypatch.setattr(
+        cfgmod,
+        "get_modality_schema",
+        lambda m: None if m.lower() == "pet" else real(m),
+    )
+
+
+def test_good_config(minimal_config_dict, pet_schema_unregistered) -> None:
     cfg = config_from_dict(minimal_config_dict)
     assert cfg.name == "unit_test" and cfg.modality == "pet"
     assert cfg.seed == 1234
@@ -31,6 +46,11 @@ def test_good_config(minimal_config_dict) -> None:
     d = cfg.to_dict()
     assert d["timing"]["intervals_s"][9] == [9.0, 10.0]
     assert d["pet"] is None
+
+
+def test_registered_pet_schema_fills_defaults(minimal_config_dict) -> None:
+    cfg = config_from_dict(minimal_config_dict)
+    assert cfg.modality_validated and cfg.modality_config is not None
 
 
 def test_defaults_applied(minimal_config_dict) -> None:
@@ -209,7 +229,7 @@ def test_registered_schema_validates_section(
 
 
 def test_unregistered_section_passes_through_with_warning(
-    minimal_config_dict, caplog
+    minimal_config_dict, caplog, pet_schema_unregistered
 ) -> None:
     minimal_config_dict["pet"] = {"anything": 1}
     with caplog.at_level("WARNING"):

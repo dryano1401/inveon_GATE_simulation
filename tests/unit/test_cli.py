@@ -59,17 +59,33 @@ def test_validate_config(
     assert main(["validate-config", str(tmp_path / "missing.yaml")]) == EXIT_USAGE
 
 
-@pytest.mark.parametrize("modality", ["pet", "spect", "ct"])
 def test_simulate_not_implemented(
-    tmp_path: Path, minimal_config_dict, capsys, modality
+    tmp_path: Path, minimal_config_dict, capsys, monkeypatch
 ) -> None:
+    # All three modalities are implemented now; emulate a missing modality
+    # package by resolving the simulation class of a non-existent module.
+    from inveon.core import simulation as simmod
+
+    real = simmod.simulation_class_for
+    monkeypatch.setattr(
+        simmod, "simulation_class_for", lambda m: real(f"{m}_not_installed")
+    )
     p = tmp_path / "c.yaml"
     p.write_text(yaml.safe_dump(minimal_config_dict))
     assert (
-        main(["simulate", modality, "--config", str(p), "--dry-run"])
+        main(["simulate", "pet", "--config", str(p), "--dry-run"])
         == EXIT_NOT_IMPLEMENTED
     )
     assert "not implemented yet" in capsys.readouterr().err
+
+
+def test_simulate_modality_mismatch(
+    tmp_path: Path, minimal_config_dict, capsys
+) -> None:
+    p = tmp_path / "c.yaml"
+    p.write_text(yaml.safe_dump(minimal_config_dict))
+    assert main(["simulate", "ct", "--config", str(p), "--dry-run"]) == EXIT_USAGE
+    assert "configuration modality is 'pet'" in capsys.readouterr().err
 
 
 def test_convert_voxel(tmp_path: Path, capsys) -> None:
