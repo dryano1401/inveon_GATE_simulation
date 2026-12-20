@@ -11,6 +11,8 @@ Commands
     Run a simulation through ``inveon.<modality>.simulation.SIMULATION_CLASS``.
     Exits with status 3 and a clear message while the modality is not
     implemented.
+``inveon gui [--host H] [--port P] [--no-browser] [--work-dir D] [--config-dir D] [--max-jobs N]``
+    Local web GUI to configure and launch simulations (see docs/gui.md).
 ``inveon convert voxel ASCII OUT.mhd [--centre X Y Z]``
     Convert a GATE ASCII voxel image to MetaImage (image centred at the
     given position, default origin).
@@ -151,6 +153,12 @@ def _cmd_convert_voxel(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _cmd_gui(args: argparse.Namespace) -> int:
+    from .gui.server import serve
+
+    return serve(args)
+
+
 def _seed_arg(value: str) -> str:
     if value == "auto" or (value.isdigit() and int(value) < 2**63):
         return value
@@ -203,6 +211,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="build and write the manifest, do not run",
     )
     p.set_defaults(func=_cmd_simulate)
+
+    p = sub.add_parser("gui", help="start the local web GUI (opens a browser)")
+    from .gui import add_arguments as _gui_arguments
+
+    _gui_arguments(p)
+    p.set_defaults(func=_cmd_gui)
 
     p = sub.add_parser("convert", help="format conversions")
     csub = p.add_subparsers(dest="what", metavar="WHAT")

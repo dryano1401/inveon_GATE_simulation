@@ -28,6 +28,7 @@ gate.zip
 output/
 outputs/
 runs/
+inveon_runs/
 *.root
 *.mhd
 *.raw

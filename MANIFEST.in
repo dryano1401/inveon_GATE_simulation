@@ -10,3 +10,4 @@ graft validation
 graft data
 include tools/fetch_legacy.py
 global-exclude __pycache__ *.py[cod] *.root *.mhd *.raw *.mha *.npy *.npz
+include run_gui.py
