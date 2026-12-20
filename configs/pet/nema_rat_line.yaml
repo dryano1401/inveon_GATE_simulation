@@ -1,0 +1,76 @@
+# NEMA NU-4 rat line source, as written: inveonPET.mac with
+# NEMA_NU_4_RAT_F18_500m.mac at the source slot (inveonPET.mac:244, after BED).
+# F-PET8: the hole is at y = +17.5 but the source is centred at y = -17.5,
+# i.e. in solid polyethylene. The macro comment says 250 uCi; the value is
+# 0.0005 Ci = 500 uCi = 18.5 MBq. F-PET9: the phantom overlaps BED.
+name: pet_nema_rat_line
+modality: pet
+description: NEMA NU-4 rat line source (NEMA_NU_4_RAT_F18_500m.mac)
+seed: auto
+number_of_threads: 1
+output_dir: output/pet_nema_rat_line
+world:
+  size_mm: [500, 500, 500]
+  material: worldDefaultAir
+physics:
+  atomic_deexcitation: legacy_off
+  production_cut_mm: 1.0
+timing:
+  start_s: 0
+  stop_s: 10
+  slice_s: 1
+geometry:
+  mode: as_written
+pet:
+  phantom:
+    type: nema_nu4_rat_f18_500m
+    insertion: after_bed
+  sources:
+    - name: F18
+      kind: cylinder
+      particle: back_to_back
+      activity_Bq: 18500000
+      centre_mm: [0, -17.5, 0]
+      radius_mm: 1.6
+      half_z_mm: 70
+      half_life_s: 6586
+provenance:
+  - key: world.size_mm
+    source: PET/mac/inveonPET.mac:29-31
+    text: "/gate/world/geometry/setXLength 50. cm"
+  - key: timing.start_s
+    source: PET/mac/inveonPET.mac:270
+    text: "setTimeStart 0 s"
+  - key: timing.stop_s
+    source: PET/mac/inveonPET.mac:271
+    text: "setTimeStop 10 s"
+  - key: timing.slice_s
+    source: PET/mac/inveonPET.mac:269
+    text: "setTimeSlice 1 s"
+  - key: pet.phantom.insertion
+    source: PET/mac/inveonPET.mac:244
+    text: "#/control/execute ../mac/NEMA_NU_4_RAT_F18_500m.mac"
+    note: commented source-slot line; executed after BED
+  - key: pet.sources.0.name
+    source: PET/mac/NEMA_NU_4_RAT_F18_500m.mac:46
+    text: "/gate/source/addSource F18"
+  - key: pet.sources.0.particle
+    source: PET/mac/NEMA_NU_4_RAT_F18_500m.mac:51-54
+    text: "/gate/source/F18/gps/particle gamma"
+  - key: pet.sources.0.activity_Bq
+    source: PET/mac/NEMA_NU_4_RAT_F18_500m.mac:55
+    text: "setActivity 0.000500 Ci"
+    note: 5e-4 Ci x 3.7e10 Bq/Ci = 1.85e7 Bq (the comment on the line says 250 micro curie)
+  - key: pet.sources.0.radius_mm
+    source: PET/mac/NEMA_NU_4_RAT_F18_500m.mac:63
+    text: "/gate/source/F18/gps/radius 1.6 mm"
+  - key: pet.sources.0.centre_mm
+    source: PET/mac/NEMA_NU_4_RAT_F18_500m.mac:64
+    text: "/gate/source/F18/gps/centre 0. -17.5 0. mm"
+    note: F-PET8 (hole at y = +17.5)
+  - key: pet.sources.0.half_z_mm
+    source: PET/mac/NEMA_NU_4_RAT_F18_500m.mac:65
+    text: "/gate/source/F18/gps/halfz 70 mm"
+  - key: pet.sources.0.half_life_s
+    source: PET/mac/NEMA_NU_4_RAT_F18_500m.mac:58
+    text: "setForcedHalfLife 6586 s"

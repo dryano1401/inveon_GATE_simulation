@@ -1,0 +1,83 @@
+# Voxelised NEMA emission, as written: inveonPET.mac with the source slot
+# (:243) replaced by voxelized_NEMA_emission.mac. This one-line swap keeps the
+# eppen voxel phantom of the phantom slot (:209) - nothing in the archive
+# says which phantom was meant; reproduced literally (see docs/pet.md).
+# True positrons (e+, Fluor18): the comment block of the macro is stale.
+# The 307 x 307 x 768 image (spacing 0.211542 mm from its header) is
+# converted on demand into <output_dir>/cache. Long run.
+name: pet_voxel_nema_emission
+modality: pet
+description: Voxelised NEMA emission source (voxelized_NEMA_emission.mac) in the default scanner
+seed: auto
+number_of_threads: 1
+output_dir: output/pet_voxel_nema_emission
+world:
+  size_mm: [500, 500, 500]
+  material: worldDefaultAir
+physics:
+  atomic_deexcitation: legacy_off
+  production_cut_mm: 1.0
+timing:
+  start_s: 0
+  stop_s: 10
+  slice_s: 1
+geometry:
+  mode: as_written
+pet:
+  phantom:
+    type: eppen_voxel
+    insertion: before_bed
+    image: PET/data/eppen_8bit_412_412_468_phantom.raw.gate
+    label_table: PET/data/eppen.map
+    translation_mm: [0, 0, 0]
+  sources:
+    - name: voxel
+      kind: voxel
+      particle: e+
+      image: PET/data/NEMA-NU-4-8BIT_307_307_768_emission_gate_x2.raw
+      scale_Bq_per_value: 4
+      corner_mm: [-32.471697, -32.471697, -81.232128]
+      half_life_s: 6586
+provenance:
+  - key: world.size_mm
+    source: PET/mac/inveonPET.mac:29-31
+    text: "/gate/world/geometry/setXLength 50. cm"
+  - key: timing.start_s
+    source: PET/mac/inveonPET.mac:270
+    text: "setTimeStart 0 s"
+  - key: timing.stop_s
+    source: PET/mac/inveonPET.mac:271
+    text: "setTimeStop 10 s"
+  - key: timing.slice_s
+    source: PET/mac/inveonPET.mac:269
+    text: "setTimeSlice 1 s"
+  - key: pet.phantom.type
+    source: PET/mac/inveonPET.mac:209
+    text: "/control/execute ../mac/voxelized_eppen_phantom.mac"
+  - key: pet.phantom.image
+    source: PET/mac/voxelized_eppen_phantom.mac:10
+    text: "readFile ../data/eppen_8bit_412_412_468_phantom.raw.gate"
+  - key: pet.phantom.label_table
+    source: PET/mac/voxelized_eppen_phantom.mac:9
+    text: "readTable ../data/eppen.map"
+  - key: pet.phantom.translation_mm
+    source: PET/mac/voxelized_eppen_phantom.mac:11
+    text: "setTranslation 0 0 0 cm"
+  - key: pet.sources.0.name
+    source: PET/mac/voxelized_NEMA_emission.mac:10
+    text: "/gate/source/addSource voxel voxel"
+  - key: pet.sources.0.image
+    source: PET/mac/voxelized_NEMA_emission.mac:18
+    text: "readFile ../data/NEMA-NU-4-8BIT_307_307_768_emission_gate_x2.raw"
+  - key: pet.sources.0.scale_Bq_per_value
+    source: PET/mac/voxelized_NEMA_emission.mac:15
+    text: "setScale 4 Bq"
+  - key: pet.sources.0.corner_mm
+    source: PET/mac/voxelized_NEMA_emission.mac:27
+    text: "setPosition -3.2471697 -3.2471697 -8.1232128 cm"
+  - key: pet.sources.0.particle
+    source: PET/mac/voxelized_NEMA_emission.mac:31
+    text: "/gate/source/voxel/gps/particle e+"
+  - key: pet.sources.0.half_life_s
+    source: PET/mac/voxelized_NEMA_emission.mac:33
+    text: "setForcedHalfLife 6586 s"

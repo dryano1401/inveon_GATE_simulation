@@ -1,0 +1,85 @@
+# Default PET protocol, as written: inveonPET.mac with
+# voxelized_eppen_phantom.mac (phantom slot, :209) and
+# voxelized_eppen_200micro_F18.mac (source slot, :243).
+# The eppen images (412 x 412 x 468) are converted on demand into
+# <output_dir>/cache (never committed); the run is long (10 x 1 s at ~200 uCi).
+name: pet_eppen_default
+modality: pet
+description: Default PET protocol (inveonPET.mac) - eppen voxel phantom and voxel source
+seed: auto
+number_of_threads: 1
+output_dir: output/pet_eppen_default
+world:
+  size_mm: [500, 500, 500]
+  material: worldDefaultAir
+physics:
+  atomic_deexcitation: legacy_off
+  production_cut_mm: 1.0
+timing:
+  start_s: 0
+  stop_s: 10
+  slice_s: 1
+geometry:
+  mode: as_written
+pet:
+  phantom:
+    type: eppen_voxel
+    insertion: before_bed
+    image: PET/data/eppen_8bit_412_412_468_phantom.raw.gate
+    label_table: PET/data/eppen.map
+    translation_mm: [0, 0, 0]
+  sources:
+    - name: eppenlo
+      kind: voxel
+      particle: back_to_back
+      image: PET/data/eppen_8bit_412_412_468_emission.raw.gate
+      scale_Bq_per_value: 5.7382
+      corner_mm: [-21.788826, -21.788826, -24.750414]
+      half_life_s: 6586
+provenance:
+  - key: world.size_mm
+    source: PET/mac/inveonPET.mac:29-31
+    text: "/gate/world/geometry/setXLength 50. cm"
+  - key: timing.start_s
+    source: PET/mac/inveonPET.mac:270
+    text: "setTimeStart 0 s"
+  - key: timing.stop_s
+    source: PET/mac/inveonPET.mac:271
+    text: "setTimeStop 10 s"
+  - key: timing.slice_s
+    source: PET/mac/inveonPET.mac:269
+    text: "setTimeSlice 1 s"
+  - key: pet.phantom.type
+    source: PET/mac/inveonPET.mac:209
+    text: "/control/execute ../mac/voxelized_eppen_phantom.mac"
+  - key: pet.phantom.image
+    source: PET/mac/voxelized_eppen_phantom.mac:10
+    text: "readFile ../data/eppen_8bit_412_412_468_phantom.raw.gate"
+  - key: pet.phantom.label_table
+    source: PET/mac/voxelized_eppen_phantom.mac:9
+    text: "readTable ../data/eppen.map"
+  - key: pet.phantom.translation_mm
+    source: PET/mac/voxelized_eppen_phantom.mac:11
+    text: "setTranslation 0 0 0 cm"
+  - key: pet.sources
+    source: PET/mac/inveonPET.mac:243
+    text: "/control/execute ../mac/voxelized_eppen_200micro_F18.mac"
+  - key: pet.sources.0.name
+    source: PET/mac/voxelized_eppen_200micro_F18.mac:14
+    text: "/gate/source/addSource eppenlo voxel"
+  - key: pet.sources.0.image
+    source: PET/mac/voxelized_eppen_200micro_F18.mac:22
+    text: "readFile ../data/eppen_8bit_412_412_468_emission.raw.gate"
+  - key: pet.sources.0.scale_Bq_per_value
+    source: PET/mac/voxelized_eppen_200micro_F18.mac:19
+    text: "setScale 5.7382 Bq"
+  - key: pet.sources.0.corner_mm
+    source: PET/mac/voxelized_eppen_200micro_F18.mac:30
+    text: "setPosition -2.1788826 -2.1788826 -2.4750414 cm"
+  - key: pet.sources.0.particle
+    source: PET/mac/voxelized_eppen_200micro_F18.mac:36-39
+    text: "/gate/source/eppenlo/gps/particle gamma"
+    note: the earlier e+/Fluor18 lines (:33-34) are overridden by gamma/Mono 511 keV/backtoback
+  - key: pet.sources.0.half_life_s
+    source: PET/mac/voxelized_eppen_200micro_F18.mac:42
+    text: "setForcedHalfLife 6586 s"
