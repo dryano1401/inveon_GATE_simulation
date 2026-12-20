@@ -3,6 +3,12 @@
 Date 2026-12-20. Reported findings, **nothing tuned**; not an acceptance gate
 (D-016). Legacy equivalence and experimental equivalence are **not assessed**.
 
+> **Update 2026-12-20.** The original development spreadsheet confirms the
+> hypothesis below (published values = singles before thresholding) and shows
+> that the 214 cps/MBq figure belongs to ROR 25 in the original data. Like for
+> like, the port is 3-5 % above the legacy runs: see
+> `project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md`.
+
 ## Question
 
 After the 126-154 keV window (`T99M_digitizersp20.mac`), the port gave

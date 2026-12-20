@@ -1,5 +1,5 @@
 # PAPER-RECONSTRUCTED configuration (Lee, Gregor, Osborne, Mol Imaging 2013;12(7):434-445). NOT a legacy macro.
-# Published (comparison only, not a pass/fail gate): single pinhole at ROR 30 = 214 cps/MBq
+# Published (comparison only, not a pass/fail gate): paper text: single pinhole at ROR 30 = 214 cps/MBq (development data place 214 at ROR 25; see project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md)
 # (empirical 219); Fig. 8 (read off a plot): 1MGP ~210 -> ~120 cps/MBq over ROR 25 -> 35,
 # 5MWB ~540 -> ~390 over ROR 30 -> 40. Energy resolution (simulated): 14.53 % (1MGP10),
 # 14.44 % (5MWB10). The water sphere is the movsource of SPECT/mac/I125_sphere.mac:15-23.

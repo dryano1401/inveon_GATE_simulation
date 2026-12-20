@@ -64,12 +64,38 @@ def test_flat_field_6p8deg_full_extent(tmp_path: Path) -> None:
         name_suffix="flat",
     )
     r = check_flat_field(cfg)
+    _print_flat("6.8 deg, full extent", r)
     assert r["edge_visible_on_detector"]
     assert r["passed"], {k: v for k, v in r.items() if not k.startswith("profile")}
 
 
+def _print_flat(label: str, r: dict) -> None:
+    print(
+        f"V-CT-FLAT ({label}): {r['profile_n_bins']} equal-expected-count annuli "
+        f"(r < {r['profile_r_max_mm']:.2f} mm, {r['profile_total_counts']:.0f} counts), "
+        f"max |ratio-1| {r['profile_max_abs_dev']:.4f} at r = "
+        f"{r['profile_worst_bin_r_mm']:.2f} mm (sigma there {r['profile_worst_bin_sigma']:.4f}); "
+        f"worst expected per-bin rel. stat. error {r['profile_max_expected_rel_sigma']:.4f}; "
+        f"incident rel. diff {r['incident_rel_diff']:+.2e}"
+    )
+    for lo, hi, q, s in zip(
+        r["profile_bin_edges_mm"][:-1],
+        r["profile_bin_edges_mm"][1:],
+        r["profile_ratio"],
+        r["profile_ratio_sigma"],
+        strict=True,
+    ):
+        print(f"  [{lo:6.2f}, {hi:6.2f}) mm: ratio {q:.4f} +/- {s:.4f}")
+
+
 def test_flat_field_default(tmp_path: Path) -> None:
-    """Model default (D-007 full, D-017 11.0123 deg): the air scan as shipped in configs."""
+    """Model default (D-007 full, D-017 11.0123 deg): the air scan as shipped in configs.
+
+    The 5 % flat-field limit is applied in annuli of equal expected counts,
+    each with an expected relative statistical error <= 1 %
+    (``check_flat_field`` / ``flat_field_profile``); the binning is fixed by
+    the expected statistics alone and no annulus is dropped.
+    """
     cfg = build_config(
         AIR,
         output_dir=tmp_path,
@@ -80,6 +106,10 @@ def test_flat_field_default(tmp_path: Path) -> None:
     ct = cfg.modality_config
     assert ct.detector.extent == "full" and ct.source.theta_deg == (0.0, 11.0123)
     r = check_flat_field(cfg)
+    _print_flat("default 11.0123 deg", r)
+    assert r["profile_bin_rel_stat_target"] == 0.01
+    assert not r["profile_underpowered"]
+    assert r["profile_max_expected_rel_sigma"] <= 0.01
     assert not r[
         "edge_visible_on_detector"
     ]  # R = 53.5 mm lies outside the 101 x 68 mm detector

@@ -10,11 +10,12 @@ in Lee, Gregor, Osborne, *Mol Imaging* 2013;12(7):434-445) to **OpenGATE 10**
 > All three modalities run end-to-end and pass their own unit, Geant4 and
 > small-statistics checks (see [project/VALIDATION_RESULTS.md](project/VALIDATION_RESULTS.md)).
 > **Legacy equivalence: not assessed. Experimental equivalence: not assessed.**
-> No legacy GATE outputs or measured Inveon data are available.
-> The port's **PET and SPECT absolute sensitivities differ from the published
-> GATE 6.1 values** (PET 10.6 % vs 9.1 % at 250-750 keV; SPECT 1MGP10
-> 108 vs 214 cps/MBq after the energy window) and the causes are not
-> established. Do not use results from this code for scientific conclusions.
+> Summary counts from the original GATE 6.1 development runs have been compared
+> for SPECT sensitivity only: the port is 3-5 % above them
+> ([project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md](project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md)).
+> The port's **PET absolute sensitivity differs from the published GATE 6.1
+> value** (10.6 % vs 9.1 % at 250-750 keV; 8.9 % vs 6.6 % at 350-650 keV) and
+> the cause is not established. Do not use results from this code for scientific conclusions.
 
 > **Licence: BSD 3-Clause** ([`LICENSE`](LICENSE)) with a citation request:
 > "free for use but must cite" (model owner, decision D-019) — see

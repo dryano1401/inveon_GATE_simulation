@@ -38,7 +38,11 @@
    absolute sensitivity is 10.60 ± 0.03 % (250-750 keV) and 8.94 ± 0.03 %
    (350-650 keV) per decay against the published 9.1 ± 0.2 % / 6.6 ± 0.3 %;
    SPECT windowed sensitivity is 108.4 ± 1.5 (1MGP10) and 393.5 ± 2.8
-   (5MWB10) cps/MBq (both heads) against 214 and ≈ 540. See
+   (5MWB10) cps/MBq (both heads) against 214 and ≈ 540. **SPECT update 2026-12-20:**
+   the original development spreadsheet shows that the published values are
+   singles *before* the energy threshold and places 214 cps/MBq at ROR 25; on
+   that basis the port is 3-5 % above the legacy GATE runs (see
+   `project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md`). PET remains unexplained. See
    `validation/reports/B1_pet_sensitivity.md`, `B2_spect_sensitivity.md`.
 10. **No GATE scatter flags** (`comptonPhantom`, `comptonCrystal`,
     `Rayleigh*`), no phantom-SD bookkeeping, no `sourceID`/`sourcePos*`:

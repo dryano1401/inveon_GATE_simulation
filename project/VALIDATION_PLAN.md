@@ -51,6 +51,7 @@ to make a test pass.
 | V-SPECT-EN | Photopeak position and FWHM per digitizer macro | 1 % abs. |
 | V-SPECT-SENS | Geometric sensitivity vs analytic pinhole formula (order-of-magnitude sanity incl. penetration) | factor 1.5 |
 | V-CT-FLAT | Air scan: flat field within cone, edge at r = SDD·tan 6.8°; counts vs solid-angle estimate | 5 % |
+| | *Binning rule (2026-12-20):* the flat-field profile (rebinned 16 × 16 counts, r < 0.9 min(R, half_x, half_y)) is compared with the cos³θ model in radial annuli of **equal expected counts**, as many as keep every annulus at ≥ 10⁴ expected counts (expected relative statistical error ≤ 1 %); the layout depends only on the expected statistics, is fixed before any deviation is computed, and no annulus is dropped (< 5 annuli = under-powered, not passed). The 5 % limit is unchanged. | |
 | V-CT-ATT | Polyethylene slab/cylinder: transmission vs spectrum-weighted Beer–Lambert (NIST μ) for primaries | 5 % |
 | V-CT-MAG | Edge of a known object projects with magnification SDD/SOD | 1 pixel (binned) |
 | V-PHY-* | Sensitivity of key observables to physics list and de-excitation switch | reported, not pass/fail |

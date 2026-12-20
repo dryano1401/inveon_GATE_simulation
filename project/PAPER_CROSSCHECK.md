@@ -45,7 +45,7 @@ above. Nothing is tuned to match them.
 | PET sensitivity, 350–650 keV | 6.6 ± 0.3 % | 6.72 % |
 | PET scatter fraction, mouse / rat | 7.2 ± 1.1 % / 16.9 ± 1.2 % | 7.8 % / 17.2 % |
 | PET peak NEC (mouse, 350–650 keV) | 1.56 Mcps at 130 MBq | 1.67 Mcps |
-| SPECT sensitivity, single pinhole, ROR 30 mm | 214 cps/MBq | 219 cps/MBq |
+| SPECT sensitivity, single pinhole, ROR 30 mm (paper text; the development spreadsheet places 214 as the manufacturer value at ROR 25, simulated 209.5, and gives 160.6 simulated at ROR 30 — Q-SENS, see `project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md`) | 214 cps/MBq | 219 cps/MBq |
 | SPECT energy resolution Tc-99m 1MGP10 / 5MWB10, ROR 30 | 14.53 % / 14.44 % | 14.1 % (≤ 14 % spec) |
 | SPECT energy resolution Co-57 | 14.32 % | 14.7 % |
 | SPECT scatter fraction Co-57, 5MWB10, ROR 30 | 2.83 % | 2.75 % |

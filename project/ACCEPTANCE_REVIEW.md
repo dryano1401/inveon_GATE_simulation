@@ -34,6 +34,9 @@ redistributed, so CI does not run them.
    cps/MBq; 5MWB10 394 vs ≈ 540). Counting before the energy window matches
    5MWB10 (555) but not 1MGP10 (163). Unexplained. The port agrees with
    simple pinhole geometry for the as-written dimensions.
+   *Update 2026-12-20:* explained by the development archive — published values
+   are pre-threshold singles and 214 belongs to ROR 25 in the original data; the
+   port is 3-5 % above the legacy runs (`project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md`).
 3. **V-PET-GEOM** not met as originally written (81.1 % vs ≥ 95 %).
 4. **Provisional decisions** awaiting the owner: D-004, D-005/D-006, D-010.
    *Update 2026-12-20:* decided by the owner and implemented — D-007 (CT

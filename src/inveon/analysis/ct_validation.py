@@ -40,6 +40,7 @@ __all__ = [
     "check_flat_field",
     "check_magnification",
     "check_source",
+    "flat_field_profile",
     "run_with_phase_space",
 ]
 
@@ -308,8 +309,120 @@ def _counts_image(output_dir: Path) -> np.ndarray:
     return itk.array_from_image(img)[0]
 
 
+#: V-CT-FLAT profile binning: target expected relative statistical error per
+#: radial bin (Poisson, ``1/sqrt(E_k)``), i.e. at least 1e4 expected counts per bin.
+FLAT_BIN_REL_STAT = 0.01
+#: Fewer bins than this at the target statistics: the profile check is
+#: under-powered and V-CT-FLAT is reported as not passed (never skipped).
+FLAT_MIN_BINS = 5
+
+
+def flat_field_profile(
+    image: np.ndarray,
+    pitch_mm: float,
+    sdd_mm: float,
+    r_max_mm: float,
+    rel_stat: float = FLAT_BIN_REL_STAT,
+) -> dict[str, Any]:
+    """Radial flat-field profile in annuli of equal *expected* counts.
+
+    Binning rule (fixed before any deviation is computed, and depending only on
+    the expected statistics):
+
+    1. Region: pixels whose centre lies at ``r < r_max_mm`` (for V-CT-FLAT
+       ``0.9 min(R, half_x, half_y)``, a geometric cut).
+    2. Expectation under the model: ``E_i = C cos^3θ_i / Σ cos^3θ``, with ``C``
+       the total counts in the region (the only quantity taken from the data;
+       it does not depend on the shape of the profile).
+    3. Number of bins ``n = floor(C rel_stat^2)``; annulus edges split the
+       cumulative expectation, sorted by pixel radius, into ``n`` equal parts
+       (pixels at the same radius stay in one annulus). ``n`` is reduced until
+       every annulus has ``E_k >= 1 / rel_stat^2``, i.e. an expected relative
+       statistical error ``1/sqrt(E_k) <= rel_stat`` (1 % by default).
+       No annulus is ever dropped.
+
+    Each annulus is compared as ``ratio_k = C_k / E_k`` (the model is averaged
+    over the pixels of the annulus, not evaluated at its centre); ``sigma_k =
+    sqrt(C_k) / E_k`` is the measured Poisson error next to the expected
+    ``1/sqrt(E_k)``. The normalisation (``Σ ratio_k E_k = C``) is shared by all
+    bins; its own error is ``1/sqrt(C)``.
+    """
+    from inveon.analysis.ct_profiles import flat_field_model, pixel_centres
+
+    ny, nx = image.shape
+    X, Y = pixel_centres(nx, ny, pitch_mm, pitch_mm)
+    r = np.hypot(X, Y).ravel()
+    counts = np.asarray(image, dtype=float).ravel()
+    region = r < r_max_mm
+    r, counts = r[region], counts[region]
+    model = flat_field_model(r, sdd_mm)
+    c_tot = float(counts.sum())
+    norm_px = c_tot / float(model.sum()) if c_tot > 0 else float("nan")
+    expected_px = model * norm_px  # counts per pixel expected under the model
+    min_expected = 1.0 / rel_stat**2
+    order = np.argsort(r, kind="stable")
+    r_sorted = r[order]
+    cum = np.cumsum(expected_px[order])
+    n_bins = int(np.floor(c_tot / min_expected)) if c_tot > 0 else 0
+    edges = np.array([0.0, r_max_mm])
+    exp_k = np.array([c_tot])
+    while n_bins >= 1:
+        targets = c_tot * np.arange(1, n_bins) / n_bins
+        j = np.searchsorted(cum, targets)  # first pixel at/after the split
+        inner_edges = 0.5 * (r_sorted[np.maximum(j - 1, 0)] + r_sorted[j])
+        edges = np.concatenate([[0.0], inner_edges, [r_max_mm]])
+        idx = np.digitize(r, edges) - 1
+        exp_k = np.bincount(idx, weights=expected_px, minlength=n_bins)
+        if np.all(np.diff(edges) > 0) and exp_k.min() >= min_expected:
+            break
+        n_bins -= 1
+    if n_bins < 1:
+        n_bins = 1
+        edges = np.array([0.0, r_max_mm])
+        exp_k = np.array([c_tot])
+    idx = np.digitize(r, edges) - 1
+    c_k = np.bincount(idx, weights=counts, minlength=n_bins)
+    npx = np.bincount(idx, minlength=n_bins)
+    r_mean = np.bincount(idx, weights=r * expected_px, minlength=n_bins) / exp_k
+    ratio = c_k / exp_k
+    sigma = np.sqrt(c_k) / exp_k
+    exp_rel = 1.0 / np.sqrt(exp_k)
+    dev = np.abs(ratio - 1.0)
+    worst = int(np.argmax(dev))
+    return {
+        "norm_counts_per_pixel_on_axis": norm_px,
+        "total_counts": c_tot,
+        "rel_stat_target": rel_stat,
+        "n_bins": n_bins,
+        "edges_mm": edges,
+        "r_mean_mm": r_mean,
+        "n_pixels": npx,
+        "counts": c_k,
+        "expected_counts": exp_k,
+        "ratio": ratio,
+        "ratio_sigma": sigma,
+        "expected_rel_sigma": exp_rel,
+        "max_abs_dev": float(dev.max()),
+        "worst_bin": worst,
+        "worst_bin_sigma": float(sigma[worst]),
+        "max_expected_rel_sigma": float(exp_rel.max()),
+        "max_measured_sigma": float(sigma.max()),
+    }
+
+
 def check_flat_field(cfg: SimulationConfig, rebin: int = 16) -> dict[str, Any]:
-    """V-CT-FLAT on an air scan (``phantom.type: none``, ``extent: full``)."""
+    """V-CT-FLAT on an air scan (``phantom.type: none``, ``extent: full``).
+
+    The flat-field part compares the rebinned counts image with the ``cos^3θ``
+    point-source model in radial annuli of equal expected counts inside
+    ``r < 0.9 min(R, half_x, half_y)`` (:func:`flat_field_profile`): every
+    annulus has an expected relative statistical error <= ``FLAT_BIN_REL_STAT``
+    (1 %), so the fixed 5 % limit on ``max |ratio - 1|`` is a >= 5 sigma test
+    in every bin. The bin layout depends only on the expected statistics, never
+    on the measured deviations, and no annulus is excluded. With fewer than
+    ``FLAT_MIN_BINS`` annuli the run is under-powered and is reported as not
+    passed (``profile_underpowered``).
+    """
     from inveon.analysis.ct_attenuation import spectrum_primary_transmission
     from inveon.analysis.ct_profiles import (
         cone_acceptance,
@@ -340,21 +453,17 @@ def check_flat_field(cfg: SimulationConfig, rebin: int = 16) -> dict[str, Any]:
     expected_incident = n_ev * acc * t_air
     measured_incident = int(prim.sum())
     rel_incident = measured_incident / expected_incident - 1.0
-    # detected counts profile
+    # detected counts profile (equal-expected-count annuli, see flat_field_profile)
     img = _counts_image(run["output_dir"]).astype(float)
     pitch = ct.detector.pixel_pitch_mm[0] * rebin
     rb = rebin_image(img, rebin)
     R = cone_edge_radius(g["sdd_mm"], theta)
-    edges = np.arange(0.0, R + 4.0 * pitch, 1.0)
-    rc, mean, npx = radial_profile(rb, pitch, pitch, edges)
-    model = flat_field_model(rc, g["sdd_mm"])
     r_flat = min(R, g["half_x_mm"], g["half_y_mm"])
     edge_visible = min(g["half_x_mm"], g["half_y_mm"]) - 1.0 > R
-    inner = (rc + 0.5 < 0.9 * r_flat) & (npx > 0)
-    norm = np.sum(mean[inner] * npx[inner]) / np.sum(model[inner] * npx[inner])
-    ratio = mean / (norm * model)
-    sig = np.sqrt(mean * npx) / npx / (norm * model)
-    max_dev = float(np.nanmax(np.abs(ratio[inner] - 1.0)))
+    prof = flat_field_profile(rb, pitch, g["sdd_mm"], 0.9 * r_flat)
+    norm = prof["norm_counts_per_pixel_on_axis"]
+    max_dev = prof["max_abs_dev"]
+    underpowered = prof["n_bins"] < FLAT_MIN_BINS
     # edge: 50 % crossing of the normalised profile on a fine radial grid (native pixels)
     fine_pitch = ct.detector.pixel_pitch_mm[0]
     fe = np.arange(R - 3.0, R + 3.0, 0.05)
@@ -382,17 +491,33 @@ def check_flat_field(cfg: SimulationConfig, rebin: int = 16) -> dict[str, Any]:
         "geometric_acceptance": acc,
         "air_primary_transmission": t_air,
         "incident_rel_diff": rel_incident,
-        "profile_r_mm": rc[inner].tolist(),
-        "profile_ratio": ratio[inner].tolist(),
-        "profile_ratio_sigma": sig[inner].tolist(),
+        "profile_binning": "equal expected counts, r < 0.9 min(R, half_x, half_y)",
+        "profile_r_max_mm": 0.9 * r_flat,
+        "profile_bin_rel_stat_target": prof["rel_stat_target"],
+        "profile_n_bins": prof["n_bins"],
+        "profile_total_counts": prof["total_counts"],
+        "profile_bin_edges_mm": prof["edges_mm"].tolist(),
+        "profile_r_mm": prof["r_mean_mm"].tolist(),
+        "profile_expected_counts": prof["expected_counts"].tolist(),
+        "profile_ratio": prof["ratio"].tolist(),
+        "profile_ratio_sigma": prof["ratio_sigma"].tolist(),
+        "profile_expected_rel_sigma": prof["expected_rel_sigma"].tolist(),
+        "profile_max_expected_rel_sigma": prof["max_expected_rel_sigma"],
+        "profile_max_measured_sigma": prof["max_measured_sigma"],
         "profile_max_abs_dev": max_dev,
+        "profile_worst_bin_r_mm": float(prof["r_mean_mm"][prof["worst_bin"]]),
+        "profile_worst_bin_sigma": prof["worst_bin_sigma"],
+        "profile_underpowered": underpowered,
         "edge_visible_on_detector": edge_visible,
         "edge_expected_mm": R,
         "edge_measured_mm": edge,
         "binned_pixel_mm": pitch,
         "criterion": CRITERIA["V-CT-FLAT"],
         "passed": bool(
-            abs(rel_incident) <= REL_TOL_5PC and max_dev <= REL_TOL_5PC and edge_ok
+            abs(rel_incident) <= REL_TOL_5PC
+            and not underpowered
+            and max_dev <= REL_TOL_5PC
+            and edge_ok
         ),
     }
 

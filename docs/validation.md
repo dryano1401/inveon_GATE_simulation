@@ -28,7 +28,11 @@ blocked (I-92).
   higher than published (≈ 10.6 % / 8.9 % vs. 9.1 % / 6.6 %).
 * SPECT: pinhole projection positions and energy resolution pass;
   V-SPECT-SENS was not evaluated. Paper sensitivity is lower than
-  published (1MGP10 ≈ 108 vs. 214 cps/MBq; 5MWB10 ≈ 390 vs. ≈ 540).
+  published (1MGP10 ≈ 108 vs. 214 cps/MBq; 5MWB10 ≈ 390 vs. ≈ 540) when the
+  windowed counts are used. The original development spreadsheet (supplied
+  later) counts singles before the energy threshold; compared that way, and
+  with the legacy numbers at the same ROR, the port is 3-5 % above the
+  legacy GATE 6.1 runs (`project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md`).
 * CT: spectrum, direction, flat field, attenuation, magnification and the
   CT side of the multimodality check pass. Dose output is not validated.
 

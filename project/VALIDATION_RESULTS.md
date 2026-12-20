@@ -150,6 +150,7 @@ Reported, not gated (D-016). Published values from Lee et al., *Mol Imaging*
 | P-PET-SENS | 350–650 keV | 6.6 ± 0.3 % / 6.72 % | 8.84–8.94 % | **discrepant**, port +2.2–2.3 % abs.; ratio 0.84 vs 0.725 |
 | P-SPECT-SENS | 1MGP10, ROR 30, Tc-99m, both heads | 214 / 219 cps/MBq | 107.1 ± 4.6 (seed 20131031); 108.4 ± 1.5 (B2) | **discrepant**, factor ≈ 2 low |
 | P-SPECT-SENS | 5MWB10, ROR 30 | ≈ 540 (read from Fig. 8) | 386.4 ± 8.8; 393.5 ± 2.8 (B2) | **discrepant**, ≈ 28 % low |
+| L3-SPECT-SENS (added 2026-12-20) | 1MGP10 ROR 30/35, 5MWB10 ROR 30/35, pre-threshold and windowed singles vs legacy GATE 6.1 development spreadsheet | 160.6 / 121.6 / 537.4 / 467.8 (pre-threshold) | see `project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md` | port **+3 to +5 %**; supersedes the two P-SPECT-SENS rows above, which compared windowed counts with pre-threshold values (and 1MGP10 with a number the original data place at ROR 25) |
 | P-SPECT-ERES | FWHM at 140 keV, 1MGP10 / 5MWB10 | 14.53 % / 14.44 % | 14.39 ± 0.78 % / 14.61 ± 0.55 % | consistent |
 | V-PET-EN (vs paper 14.6 %) | PET FWHM at 511 keV | 14.6 % | 14.83 % | consistent |
 
@@ -201,7 +202,7 @@ expectation changed.
 | Check | Seed | Old (`keepIfAllAreGoods`) | New (`takeWinnerOfGoods`) |
 |---|---|---|---|
 | V-SMOKE-PET (`inveon simulate pet --config configs/pet/smoke.yaml`) | 12345 | 2025 events, 1009 singles, 230 prompts | 2025 events, 1009 singles, **231 prompts**, 0 delayed — pass |
-| V-PET-GEOM (2e4 decays) | 4242 | 2072 prompts; trues (`nCrystals == 1`) 739, 95.53 % within 2 mm; all same-event 81.13 %; sd 8 ± 1 99.32 % | 2086 prompts; trues 746, 95.44 % within 2 mm; all same-event 81.16 %; sd 8 ± 1 99.33 % — test passes (trues ≥ 95 %); all-same-event criterion still not met as originally written |
+| V-PET-GEOM (2e4 decays) | 4242 | 2072 prompts; trues (`nCrystals == 1`) 739, 95.53 % within 2 mm; all same-event 81.13 %; sd 8 ± 1 99.32 % | 2086 prompts; trues 746, 95.44 % within 2 mm; all same-event 81.16 %; sd 8 ± 1 99.33 % — test passed at 2e4 decays (trues ≥ 95 %); all-same-event criterion still not met as originally written. *Superseded:* at 2e5 decays V-PET-GEOM is **NOT MET** on both releases, see "V-PET-GEOM and V-CT-FLAT test design" below |
 | V-PET-EN | 4242 | 510.65 keV, 14.83 % | unchanged (singles do not depend on the policy) |
 | V-PET-SENS (seed reproducibility) | 101 / 202 | prompts 1094 / 1098 | prompts 1101 / 1101; within 4σ — pass |
 | V-PET-DECAY, T-SRC-FORBID | 77, 3 | — | unchanged (no coincidences involved) — pass |
@@ -285,6 +286,63 @@ criteria not changed:**
   441 804. The per-bin 5 % criterion is evaluated in bins whose statistical
   error exceeds 5 %, so the test is under-powered; fixing it (more photons,
   or a statistics-aware criterion) is an owner decision.
+
+Both are resolved by test-design changes in the next section; neither
+threshold was changed.
+
+### V-PET-GEOM and V-CT-FLAT test design (2026-12-20)
+
+Same two environments as above. Thresholds unchanged (V-PET-GEOM ≥ 0.95,
+V-CT-FLAT 5 %); only how the tests evaluate them changed.
+
+**V-PET-GEOM — NOT MET** (criterion ≥ 95 % of trues within 2 mm of the
+source LOR, trues = same event and `nCrystals == 1` on both sides):
+
+| opengate | 2e4 decays (test, seed 4242) | 2e5 decays (diagnosis run, seed 4242) |
+|---|---|---|
+| 10.1.2 | 0.9544 (746 trues, σ = 0.0082) | **0.9471** (σ ≈ 0.0025) |
+| 10.0.3 | 0.9469 (754 trues, σ = 0.0082) | **0.9448** (σ ≈ 0.0025) |
+
+The criterion as written is not met by either release (≈ 0.947, about
+0.5 % absolute below 0.95, > 1σ at 2e5 decays for both). In
+`tests/integration/test_pet_smoke_geant4.py`:
+
+* `test_v_pet_geom` (acceptance, threshold 0.95 unchanged) still computes
+  and prints the fraction and is marked `xfail(strict=False)` with the
+  reason "criterion not met"; at 2e4 decays it xfails on 10.0.3 and xpasses
+  on 10.1.2 (statistical scatter around the threshold).
+* `test_v_pet_geom_sector_difference`: the sector-difference part of
+  V-PET-GEOM (|sd − 8| ≤ 1 for ≥ 95 % of trues, mode 8), split out so the
+  xfail does not mask it: 0.9933 (10.1.2), 0.9907 (10.0.3) — pass.
+* `test_v_pet_geom_lor_fraction_regression`: a **regression guard, not the
+  acceptance criterion**: |fraction − 0.947| ≤ 4σ, σ = √(p(1−p)/n_trues)
+  from the test's own sample (0.0082, band ± 0.033) — pass on both.
+
+**V-CT-FLAT — profile binning rule** (`check_flat_field` →
+`flat_field_profile` in `src/inveon/analysis/ct_validation.py`): the
+rebinned (16 × 16, 0.528 mm) counts image inside r < 0.9 min(R, half_x,
+half_y) is split into radial annuli of **equal expected counts** under the
+cos³θ model normalised to the total counts in that region; the number of
+annuli is floor(C / 10⁴), reduced until every annulus has ≥ 10⁴ expected
+counts, i.e. an expected relative statistical error ≤ **1 %**
+(`FLAT_BIN_REL_STAT`). The model is averaged over each annulus's pixels.
+The rule uses only the expected statistics, is fixed before any deviation
+is computed, and drops no annulus; fewer than 5 annuli (`FLAT_MIN_BINS`)
+would be reported as under-powered and not passed. The 5 % limit on
+max |ratio − 1| is thereby a ≥ 5σ test in every bin. The result dict reports
+the edges, ratio, measured σ and expected σ per annulus. Same seed (101) and
+photon number (4e6) as before; ~35 s per run.
+
+| Run | opengate | annuli (region, counts) | max \|ratio − 1\| (σ of that bin) | worst expected per-bin σ | χ² / (n − 1) | Verdict |
+|---|---|---|---|---|---|---|
+| default 11.0123° (`test_flat_field_default`) | 10.1.2 | 19 (r < 30.41 mm, 197 379) | **2.18 %** at r ≈ 8.4 mm (0.98 %) | 0.99 % | 16.8 / 18 | pass |
+| default 11.0123° | 10.0.3 | 19 (r < 30.41 mm, 197 156) | **1.70 %** at r ≈ 10.9 mm (0.96 %) | 0.99 % | 18.0 / 18 | pass |
+| 6.8° full detector (`test_flat_field_6p8deg_full_extent`) | 10.1.2 | 45 (r < 29.51 mm, 484 724) | 2.96 % at r ≈ 18.4 mm (0.99 %) | 1.00 % | 54.4 / 44 | pass |
+| 6.8° full detector | 10.0.3 | 45 (r < 29.51 mm, 485 311) | 2.62 % at r ≈ 28.7 mm (0.95 %) | 1.00 % | 56.8 / 44 | pass |
+
+Before (1 mm annuli): default 3.52 % (10.1.2) / 7.95 % (10.0.3, fail) with
+6.6–6.9 % σ in the innermost bin; 6.8°: 2.03 % (10.1.2). Incident counts vs the solid-angle
+estimate unchanged: +4.8e-6 / +1.7e-4 (default), −8.8e-5 / −6.1e-5 (6.8°).
 
 ### CLI smoke runs (seed 12345, `inveon simulate <m> --config configs/<m>/smoke.yaml --seed 12345`)
 
