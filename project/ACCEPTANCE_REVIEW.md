@@ -13,7 +13,7 @@ No version tag is created.
 
 | Item | Result |
 |---|---|
-| Full local suite with the legacy archive (all markers) | 875 passed (commit `981b6c9`→`981f08c`; CT subset re-run at `a2dbb6d`: 481 passed) |
+| Full local suite with the legacy archive (all markers) | 875 passed (at commit `981f08c`; CT subset re-run at `a2dbb6d`: 481 passed) |
 | Local suite without the archive | 529 passed, 346 skipped (legacy-only) |
 | GitHub Actions `tests` on `a2dbb6d` | success: lint + unit (py3.10, py3.13), Geant4 smoke tests (run 50582240738) |
 | GitHub Actions `build` on `a2dbb6d` | success (run 50582240801) |
