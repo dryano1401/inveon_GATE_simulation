@@ -26,8 +26,24 @@ PEP 440.
 - `examples/ct/run_smoke.py`: `--full-extent` replaced by
   `--extent {full,as_written}`.
 - Terms of use recorded (D-019): "free for use but must cite"; README section
-  "Terms of use". A formal licence text is pending, so there is still no
-  LICENSE file.
+  "Terms of use".
+- **Licence BSD-3-Clause** (`LICENSE`) with the citation request (D-019
+  resolved, D-010 superseded); PEP 639 metadata.
+- **Original legacy archive committed** unchanged as
+  `legacy/siemens_inveon_gate_model_v1.1.zip`; `tools/fetch_legacy.py`
+  defaults to it and extracts to `legacy/inveon`, which code, CLI, GUI and
+  tests find automatically (`inveon.core.legacy.find_legacy_dir`).
+- **opengate 10.0.3 supported** in addition to 10.1.2 (dependency
+  `opengate>=10.0.3,<=10.1.2,!=10.1.0,!=10.1.1`); `inveon.core.compat`
+  isolates the differences. Fixed on 10.0.3: CT X-ray spectrum (was
+  mono-energetic), multi-threaded source activity (was multiplied by the
+  thread count), Geant4 read-back hooks, overlap checks with voxel phantoms.
+  `inveon info` and the manifest record whether the release is tested.
+- PET manifest `pet.events_per_run` / `events_per_run.json` (run-level
+  event counter, same on every release).
+- Windows readiness (not executed on Windows): explicit text encodings,
+  `.gitattributes` for checksum-verified data, console-safe CLI output,
+  tolerant deletion of intermediate files; CI job on `windows-latest`.
 
 ### Added
 - Phase-1 analysis in `project/`: inventory of the legacy archive, scientific

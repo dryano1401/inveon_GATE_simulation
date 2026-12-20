@@ -224,3 +224,87 @@ Not re-run: the paper configs already used `takeWinnerOfGoods`.
 The CT and PET Geant4 tests were also run on their own with `-s`
 (`test_ct_smoke_geant4`, `test_ct_validation_geant4`, `test_ct_overlap_geant4`,
 `test_pet_smoke_geant4`): 21 passed.
+
+## opengate 10.0.3 vs 10.1.2 (2026-12-20)
+
+Environments: Linux x86-64, one thread per run. opengate/opengate-core
+**10.1.2** (Geant4 **11.4.3**, `geant4-11-04-patch-03`) on Python 3.13;
+opengate/opengate-core **10.0.3** (Geant4 **11.3.2**,
+`geant4-11-03-patch-02`) on Python 3.12, package from the checkout
+(`PYTHONPATH=src`). Legacy archive: the committed zip extracted with
+`tools/fetch_legacy.py`, found automatically (`INVEON_LEGACY_DIR` unset).
+Nothing has been executed on Windows.
+
+### Test suite (commit `3bc12e2`, all markers, `pytest -q -p no:cacheprovider -rfEs tests`)
+
+| opengate | Result |
+|---|---|
+| 10.1.2 | **984 passed**, 0 skipped, 0 failed (426 s) |
+| 10.0.3 | **982 passed, 2 failed**, 0 skipped (415 s) |
+
+Before the compatibility layer, 10.0.3 gave 833 passed, 28 failed, 15
+errors (`-m "not slow"`). Each failure, its cause and the fix:
+
+| Failure on 10.0.3 | Cause | Fix |
+|---|---|---|
+| SPECT geometry read-back (15 errors), PET crystal centres, all overlap checks (PET, SPECT, CT, core), core smoke read-back | `user_hook_log` is a `list` in 10.0.x (dict in 10.1.x): `TypeError` in the after-init hooks | `compat.hook_log_set/get` |
+| CT T-SRC-SPEC (χ² NaN, mean 82 keV), V-CT-ATT, air-scan smoke, V-CT-FLAT 6.8° | `XRaySource.initialize_g4_source` never called in 10.0.x (the Python source is the C++ source, configured in `initialize`): the CDF was not set and the source emitted mono-energetic photons at the placeholder energy | CDF set in the hook that exists (`compat.source_has_separate_g4_source`) |
+| CT overlap checks with the voxel phantom | `init_only` run in a subprocess: the output references the unpicklable `GateImageBox` left in `solid_with_texture_init` | `compat.release_unstarted_image_solids` in the overlap hook |
+| V-PET-DECAY (`TypeError: None - float`) | 10.0.x writes no per-run `stats-run<i>.txt` | run-level event counter `inveon.core.run_events` (`events_per_run.json`, manifest `pet.events_per_run`); on 10.1.2 the test also asserts equality with the per-run files |
+| core smoke `test_smoke_run_writes_manifest` (`n` = 0) | `number_of_primaries` does not exist in 10.0.x (`n`) | `compat.set_number_of_primaries` |
+| core smoke `opengate_expected_number_of_events == 100` | 10.0.x `GetExpectedNumberOfEvents()` returns 0 for every source (checked with n- and activity-based sources) | test version-aware with a comment (metadata reported as opengate gives it) |
+| `test_physics.py::test_configure_physics_sets_opengate_attributes` | no `PhysicsManager.find_region` in 10.0.x | `compat.find_region` (same `volumes_regions_lut`) |
+| `test_cli.py::test_info`, `test_dry_run_manifest_content` | hard-coded 10.1.2 / Geant4 11.4 | assert the installed release ∈ `TESTED_OPENGATE_VERSIONS` and Geant4 = `BUNDLED_GEANT4[release]` |
+| (found while diagnosing, no test covered it) | 10.0.x gives **every thread the full source activity** (1 kBq, 3 s, two threads: 5950 primaries on 10.0.3, 3036 on 10.1.2) | `compat.normalise_source_intensity_per_thread` in `BaseSimulation.run`; new test `test_compat_geant4.py::test_multi_thread_total_activity` (passes on both) |
+
+The 10.1.2 workarounds were re-verified on 10.0.3 with the same tests
+(the opengate code is the same in both releases): `repetition_index`
+dynamic parametrisation (SPECT T-MOTION), fatal init-time overlap check
+(T-OVERLAP), de-excitation switches applied after the constructors
+(`test_penelope_deexcitation_on_and_region_cuts`), G4 state read-back.
+
+**Remaining failures on 10.0.3 — statistical, not a version difference;
+criteria not changed:**
+
+* **V-PET-GEOM** (`test_v_pet_geom`, seed 4242, 2e4 decays): trues within
+  2 mm **0.9469** (10.0.3) vs 0.9544 (10.1.2), criterion ≥ 0.95; 754 / 746
+  trues, binomial σ ≈ 0.008, so the two values are 0.7σ apart. Extra runs
+  made for this diagnosis (not tests): 5 seeds × 2e4 decays (0.2 s, 100 kBq)
+  pooled: 10.1.2 0.9567 ± 0.0031, 10.0.3 0.9547 ± 0.0032; one run of 2e5
+  decays (seed 4242, two 1 s runs): 10.1.2 **0.9471**, 10.0.3 **0.9448**
+  (σ ≈ 0.0025). The fraction is therefore at the 95 % threshold for **both**
+  releases; the 10.1.2 pass at 2e4 decays is not robust (it fails at 2e5
+  decays too). Needs an owner decision on the V-PET-GEOM criterion / "trues"
+  definition; nothing was tuned.
+* **V-CT-FLAT, default 11.0123°** (`test_flat_field_default`, seed 101,
+  4e6 photons): profile max |dev| **7.95 %** (10.0.3) vs 3.52 % (10.1.2),
+  criterion 5 %. The maximum is in the innermost 1 mm radial bin (12 binned
+  pixels, statistical σ = 6.9 %, i.e. +1.2σ); χ²/dof over the 30 bins
+  41.1/30 (10.0.3) and 24.4/30 (10.1.2); incident counts vs the
+  solid-angle estimate +1.7e-4 and +4.8e-6. Total detected counts 441 101 vs
+  441 804. The per-bin 5 % criterion is evaluated in bins whose statistical
+  error exceeds 5 %, so the test is under-powered; fixing it (more photons,
+  or a statistics-aware criterion) is an owner decision.
+
+### CLI smoke runs (seed 12345, `inveon simulate <m> --config configs/<m>/smoke.yaml --seed 12345`)
+
+Same seed and configuration on both releases; differences reflect the
+different Geant4 versions (and random-number consumption), not judged here.
+
+| Quantity | 10.1.2 (Geant4 11.4.3) | 10.0.3 (Geant4 11.3.2) |
+|---|---|---|
+| PET events (2 runs) | 2025 (992 + 1033), expected 2000 | 2041 (1004 + 1037) |
+| PET hits / singles / prompts written | 2075 / 1009 / 231 | 2117 / 1025 / 235 |
+| SPECT events (1MGP10, Co-57), expected 148 000 | 147 962 | 147 976 |
+| SPECT hits / singles | 35 / 19 | 32 / 20 |
+| CT photons, expected 1e5 | 99 846 | 100 000 (seed 777: 100 179) |
+| CT hits / singles | 9878 / 7904 | 9834 / 7979 |
+
+All six runs finished with `status: completed`.
+
+### Lint and build (commit `3bc12e2`)
+
+`ruff check .`, `ruff format --check .`: passed. `python -m build`;
+`twine check`: sdist and wheel PASSED; metadata `License-Expression:
+BSD-3-Clause`, `Requires-Dist: opengate!=10.1.0,!=10.1.1,<=10.1.2,>=10.0.3`;
+the sdist does not contain the legacy zip.

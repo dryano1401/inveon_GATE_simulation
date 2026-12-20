@@ -39,13 +39,16 @@ redistributed, so CI does not run them.
    *Update 2026-12-20:* decided by the owner and implemented — D-007 (CT
    detector extent, default `full`), D-017 (CT cone 11.0123°), D-018 (PET
    multiples policy `takeWinnerOfGoods`); D-019 records the terms of use
-   ("free for use but must cite"); the formal licence text (D-010/Q-LIC) is
-   still pending.
+   ("free for use but must cite"). *Update:* licence BSD-3-Clause chosen
+   and the original archive committed (D-019 resolved, D-010 superseded).
 5. **Blocked**: SPECT calibration protocols (missing files), legacy-output and
-   experimental comparison (no data). LICENSE file pending the formal licence
-   text (D-019).
+   experimental comparison (no data).
 6. **Not implemented**: GATE scatter flags / scatter fraction, legacy text
-   adapters for SPECT, V-SPECT-SENS, full-length protocol runs, Windows.
+   adapters for SPECT, V-SPECT-SENS, full-length protocol runs. Windows:
+   audited and a CI job defined (opengate 10.0.3 and 10.1.2), not executed.
+7. **opengate 10.0.3 support** (owner environment): full suite 982 passed,
+   2 failed (V-PET-GEOM, V-CT-FLAT default; statistical, see
+   VALIDATION_RESULTS "opengate 10.0.3 vs 10.1.2"); 10.1.2: 984 passed.
 
 Items 1 and 2 are the priority: they need either legacy outputs / the exact
 macros used for the paper, or a GATE 6.1 run of the shipped macros.

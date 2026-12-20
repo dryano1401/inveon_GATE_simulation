@@ -27,10 +27,10 @@
    source; the default source has no positron range or acollinearity (as legacy).
 7. **Multimodality**: no physical inter-modality registration exists in the
    legacy model; none is introduced.
-8. Linux only; Windows/WSL2 untested. No LICENSE file yet: the owner's terms
-   of use are "free for use but must cite" (D-019, README "Terms of use"); the
-   formal licence text is pending. Redistribution of the original archive is
-   not covered (D-010).
+8. Executed on Linux only. Windows: source audit and a CI job exist, but
+   nothing has been executed on Windows (docs/installation.md "Windows").
+   Licence: BSD 3-Clause with the citation request "free for use but must
+   cite" (D-019); the original archive is committed unchanged in `legacy/`.
 
 ## Added at M9/M10 integration (from the PET, SPECT and CT hand-offs and the diagnostics)
 
@@ -74,7 +74,7 @@
     **not validated** (legacy block malformed); no comparison with the
     paper's dose rate or 16 s projection (flux not in the archive); the
     adder key ignores `run_id` (single run only).
-15. **opengate 10.1.2 workarounds**: dynamic-parametrisation
+15. **opengate 10.1.2 workarounds** (also needed and verified on 10.0.3): dynamic-parametrisation
     `repetition_index` bug (SPECT orbit), fatal init-time overlap check
     (disabled for as-written geometries, overlaps asserted separately);
     see `docs/migration_notes.md`.
@@ -82,3 +82,15 @@
     in the sdist (`configs/`).
 17. **CI has never run** on GitHub; all results are local (4 cores, one
     thread per Monte-Carlo run).
+18. **Two opengate releases supported** (10.0.3 / Geant4 11.3.2 and 10.1.2 /
+    Geant4 11.4.3; 10.1.0 and 10.1.1 untested and excluded). Physics results
+    differ slightly between them (different Geant4); see
+    `project/VALIDATION_RESULTS.md`. On 10.0.3 two tests fail for statistical
+    reasons, not because of a version difference: V-PET-GEOM (the trues
+    fraction is at the 95 % threshold on both releases: 0.947 / 0.945 at
+    2e5 decays) and V-CT-FLAT default (5 % per-bin criterion evaluated in
+    bins with 6.9 % statistical error). Both need an owner decision; no
+    criterion was changed.
+19. **Per-run event counts** (`events_per_run.json`) are only available in
+    single-threaded runs (opengate-core does not expose the current run of
+    `G4MTRunManager`); multi-threaded runs record `null`.
