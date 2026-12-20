@@ -1,0 +1,123 @@
+# InveonMaterials.db -- materials used by the Inveon OpenGATE port.
+#
+# GATE material-database text format (readable by opengate's
+# sim.volume_manager.add_material_database and by inveon.core.materials).
+#
+# Every element and material below is transcribed value-for-value from the
+# legacy file GateMaterials.db shipped with the Siemens Inveon GATE model v1.1
+# (byte-identical copies in PET/data, SPECT/data and CT/data; 14 400 B).
+# The citation after each entry is <legacy file>:<line> in that file
+# (PET/data/GateMaterials.db). Only whitespace was normalised.
+# Contents are restricted to the materials listed in the scientific
+# specification SH-4 and the elements they need.
+#
+# The one entry that is NOT in the legacy DB is worldDefaultAir, which GATE
+# creates in C++ (GateDetectorConstruction.cc:71-75, GATE v7.0 used as proxy
+# for v6.x, decision D-002) and uses as the world material when no material
+# is set. Its two elements are reproduced with the same names, Z and A.
+
+[Elements]
+# PET/data/GateMaterials.db:2
+Hydrogen:   S= H   ; Z=  1. ; A=   1.01  g/mole
+# PET/data/GateMaterials.db:7
+Carbon:     S= C   ; Z=  6. ; A=  12.01  g/mole
+# PET/data/GateMaterials.db:8
+Nitrogen:   S= N   ; Z=  7. ; A=  14.01  g/mole
+# PET/data/GateMaterials.db:9
+Oxygen:     S= O   ; Z=  8. ; A=  16.00  g/mole
+# PET/data/GateMaterials.db:12
+Sodium:     S= Na  ; Z= 11. ; A=  22.99  g/mole
+# PET/data/GateMaterials.db:15
+Silicon:    S= Si  ; Z= 14. ; A=  28.09  g/mole
+# PET/data/GateMaterials.db:17
+Sulfur:     S= S   ; Z= 16. ; A=  32.066 g/mole
+# PET/data/GateMaterials.db:19
+Argon:      S= Ar  ; Z= 18. ; A=  39.95  g/mole
+# PET/data/GateMaterials.db:21
+Calcium:    S= Ca  ; Z= 20. ; A=  40.08  g/mole
+# PET/data/GateMaterials.db:37
+Iodine:     S= I   ; Z= 53. ; A= 126.90  g/mole
+# PET/data/GateMaterials.db:40
+Lutetium:   S= Lu  ; Z= 71. ; A= 174.97  g/mole
+# PET/data/GateMaterials.db:41
+Tungsten:   S= W   ; Z= 74. ; A= 183.84  g/mole
+# PET/data/GateMaterials.db:43
+Lead:       S= Pb  ; Z= 82. ; A= 207.20  g/mole
+# GATE v7.0 GateDetectorConstruction.cc:71 (not in the legacy DB)
+worldDefaultN: S= N ; Z=  7. ; A=  14.01  g/mole
+# GATE v7.0 GateDetectorConstruction.cc:72 (not in the legacy DB)
+worldDefaultO: S= O ; Z=  8. ; A=  16.00  g/mole
+
+[Materials]
+# PET/data/GateMaterials.db:48-49 -- default of any volume without setMaterial
+Vacuum: d=0.000001 mg/cm3 ; n=1
+        +el: name=Hydrogen ; n=1
+
+# PET/data/GateMaterials.db:57-58
+Silicon: d=2.33 g/cm3 ; n=1 ; state=solid
+        +el: name=auto ; n=1
+
+# PET/data/GateMaterials.db:72-73
+Tungsten: d=19.3 g/cm3 ; n=1 ; state=solid
+        +el: name=auto ; n=1
+
+# PET/data/GateMaterials.db:75-76
+Lead: d=11.4 g/cm3 ; n=1 ; state=solid
+        +el: name=auto ; n=1
+
+# PET/data/GateMaterials.db:81-83
+NaI: d=3.67 g/cm3; n=2;  state=solid
+        +el: name=Sodium ; n=1
+        +el: name=Iodine ; n=1
+
+# PET/data/GateMaterials.db:95-98
+LSO: d=7.4 g/cm3; n=3 ; state=Solid
+        +el: name=Lutetium ; n=2
+        +el: name=Silicon; n=1
+        +el: name=Oxygen; n=5
+
+# PET/data/GateMaterials.db:121-123
+Water: d=1.00 g/cm3; n=2 ; state=liquid
+        +el: name=Hydrogen ; n=2
+        +el: name=Oxygen; n=1
+
+# PET/data/GateMaterials.db:139-143
+Air: d=1.29 mg/cm3 ; n=4 ; state=gas
+        +el: name=Nitrogen;   f=0.755268
+        +el: name=Oxygen;     f=0.231781
+        +el: name=Argon;      f=0.012827
+        +el: name=Carbon;     f=0.000124
+
+# PET/data/GateMaterials.db:145-149
+Glass: d=2.5 g/cm3; n=4;  state=solid
+        +el: name=Sodium ;    f=0.1020
+        +el: name=Calcium;    f=0.0510
+        +el: name=Silicon;    f=0.2480
+        +el: name=Oxygen;     f=0.5990
+
+# PET/data/GateMaterials.db:167-170
+Plastic:  d=1.18 g/cm3 ; n=3; state=solid
+        +el: name=Carbon ; n=5
+        +el: name=Hydrogen ; n=8
+        +el: name=Oxygen ; n=2
+
+# PET/data/GateMaterials.db:188-190
+Polyethylene:  d=0.96 g/cm3 ; n=2
+        +el: name=Hydrogen ; n=2
+        +el: name=Carbon   ; n=1
+
+# PET/data/GateMaterials.db:432-435
+# Finding F-MAT1: the legacy entry lists Sulfur where Oxygen is expected for
+# PMMA (compare the Plexiglass entry, lines 100-103). Reproduced as written,
+# per specification SH-4 ("reproduce as written"); do not correct here.
+PMMA:   d=1.195 g/cm3; n=3 ; state=Solid
+        +el: name=Hydrogen ; f=0.080541
+        +el: name=Carbon ; f=0.599846
+        +el: name=Sulfur; f=0.319613
+
+# GATE v7.0 GateDetectorConstruction.cc:73-75 (not in the legacy DB):
+# world material when no material is set (PET, SPECT). No state is given in
+# the C++ constructor.
+worldDefaultAir: d=1.290 mg/cm3 ; n=2
+        +el: name=worldDefaultN ; f=0.7
+        +el: name=worldDefaultO ; f=0.3
