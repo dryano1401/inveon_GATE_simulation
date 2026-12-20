@@ -2,7 +2,7 @@
   "schema": 1,
   "updated": "2026-12-20",
   "branch": "claude/youthful-cori-vk6736",
-  "phase": "m1_complete",
+  "phase": "m10_complete_local",
   "target": {
     "opengate": "10.1.2",
     "geant4": "11.4.3",
@@ -12,15 +12,15 @@
   "milestones": {
     "M0": "done",
     "M1": "done",
-    "M2": "todo",
-    "M3": "todo",
-    "M4": "todo",
-    "M5": "todo",
-    "M6": "todo",
-    "M7": "todo",
-    "M8": "todo",
-    "M9": "todo",
-    "M10": "todo"
+    "M2": "done",
+    "M3": "done",
+    "M4": "done",
+    "M5": "done",
+    "M6": "done",
+    "M7": "done",
+    "M8": "done",
+    "M9": "done",
+    "M10": "done"
   },
   "blocked": [
     "I-91 (Q-FILES)",
@@ -38,18 +38,23 @@
     "Q-DEX"
   ],
   "validation": {
-    "L0": "partial_core",
-    "L1": "partial_core",
-    "L2": "partial_core_smoke",
+    "L0": "pass",
+    "L1": "pass",
+    "L2": "executed; V-PET-GEOM not met as originally written; V-SPECT-SENS not evaluated",
+    "L3p": "reported; PET and SPECT sensitivity discrepant",
     "L3": "blocked",
     "L4": "blocked"
   },
   "ci_executed": false,
-  "last_tested_commit": "0bb2f66",
+  "last_tested_commit": "981f08c",
   "tests_local": {
-    "not geant4 and not legacy and not slow": "146 passed",
-    "geant4 and not slow": "3 passed",
-    "legacy": "4 passed",
-    "all (with INVEON_LEGACY_DIR)": "153 passed"
+    "all (with INVEON_LEGACY_DIR)": "875 passed",
+    "all (no legacy dir)": "529 passed, 346 skipped",
+    "marker split at 95c8248 (with legacy)": {
+      "not geant4 and not legacy and not slow": "469 passed",
+      "geant4 and not slow": "49 passed",
+      "slow": "10 passed",
+      "legacy": "346 passed"
+    }
   }
 }
