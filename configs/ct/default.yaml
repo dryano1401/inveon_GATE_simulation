@@ -1,0 +1,120 @@
+# Inveon CT, as written: CT/mac/inveonCT.mac with the 125 mm detector
+# (125MMCTScanner.mac), the voxelised phantom (voxelized_NEMA.mac), the
+# 80 kVp source (source_80v.mac), digitizer.mac and acquisition.mac (1 s).
+#
+# Provisional defaults (owner confirmation requested):
+#   ct.detector.extent: as_written   (D-007 / Q-CT1, F-CT1: only the cluster
+#                                     footprint 10.1376 x 6.7584 mm is sensitive)
+#   ct.source.axis_sign: +1          (D-008 / Q-CT2, F-CT2: cone towards the
+#                                     detector; -1 = literal GPS reading, no signal)
+#
+# A full run emits 9.25e8 photons; use configs/ct/smoke.yaml for a quick test.
+name: ct_inveon_125mm_as_written
+modality: ct
+description: Inveon CT as written (inveonCT.mac, 125 mm detector, voxel phantom, 1 s)
+seed: auto            # legacy seed is GATE's default (auto); the drawn seed is recorded
+number_of_threads: 1
+output_dir: output/ct_default
+world:
+  size_mm: [1500, 1500, 1500]
+  material: Air
+physics:
+  atomic_deexcitation: legacy_off
+  production_cut_mm: 1.0
+timing:
+  start_s: 0
+  stop_s: 1
+  slice_s: 1
+geometry:
+  mode: as_written
+ct:
+  detector:
+    variant: 125mm
+    scanner_size_mm: [101.376, 67.584, 1.0]
+    scanner_translation_mm: [0.0, 0.0, 125.0]
+    scanner_material: Air
+    module_size_mm: [101.376, 67.584, 1.0]
+    module_material: Silicon
+    cluster_size_mm: [10.1376, 6.7584, 1.0]
+    cluster_material: Air
+    pixel_size_mm: [0.033, 0.033, 1.0]
+    pixel_material: Silicon
+    pixel_repeat: [3072, 2048, 1]
+    pixel_pitch_mm: [0.033, 0.033, 0.0]
+    auto_center: true
+    extent: as_written
+  source:
+    particle: gamma
+    activity_Bq: 925000000.0
+    spectrum: inveon_ct_80kVp.csv
+    emin_keV: 9.0
+    emax_keV: 82.0
+    interpolation: Lin
+    cdf_knots_per_keV: 64
+    focal_spot_half_mm: [0.025, 0.025]
+    centre_mm: [0.0, 0.0, -150.0]
+    theta_deg: [0.0, 6.8]
+    phi_deg: [0.0, 360.0]
+    axis_sign: 1
+  phantom:
+    type: voxel
+    rotate_box_size_mm: [100.0, 100.0, 100.0]
+    rotate_rotation: {axis: [0, 1, 0], angle_deg: 90}
+    rotate_material: null      # setMaterial absent -> Vacuum (SH-4)
+    box_size_mm: [40.0, 40.0, 80.0]
+    box_rotation: {axis: [0, 0, 1], angle_deg: 30}
+    box_material: null         # setMaterial absent -> Vacuum (SH-4)
+    voxel:
+      image: CT/data/NEMA-NU-4-8BIT_330_330_768_gate.raw
+      label_table: CT/data/NEMA_translate.map
+      cache_dir: null          # default <output_dir>/cache (never commit)
+  digitizer:
+    threshold_keV: 10.0
+    readout_depth: 2
+  output:
+    rebin: 16
+    write_hits: true
+    toraw: null
+  dose:
+    enabled: false
+provenance:
+  - {key: world.size_mm, source: "CT/mac/inveonCT.mac:28-30", text: "/gate/world/geometry/setXLength 150 cm"}
+  - {key: world.material, source: "CT/mac/inveonCT.mac:31", text: "/gate/world/setMaterial Air"}
+  - {key: physics, source: "CT/mac/physics.mac:4-19", text: "PenelopeModel", note: "per-process models mapped to G4EmPenelopePhysics (D-003)"}
+  - {key: timing.slice_s, source: "CT/mac/acquisition.mac:4", text: "setTimeSlice 1. s"}
+  - {key: timing.start_s, source: "CT/mac/acquisition.mac:5", text: "setTimeStart 0. s"}
+  - {key: timing.stop_s, source: "CT/mac/acquisition.mac:6", text: "setTimeStop 1. s"}
+  - {key: ct.detector.scanner_translation_mm, source: "CT/mac/125MMCTScanner.mac:11", text: "setTranslation 0. 0. 125. mm"}
+  - {key: ct.detector.scanner_size_mm, source: "CT/mac/125MMCTScanner.mac:12-14", text: "setXLength 10.1376 cm"}
+  - {key: ct.detector.scanner_material, source: "CT/mac/125MMCTScanner.mac:15", text: "/gate/CTscanner/setMaterial Air"}
+  - {key: ct.detector.module_size_mm, source: "CT/mac/125MMCTScanner.mac:24-26", text: "/gate/module/geometry/setYLength 6.7584 cm"}
+  - {key: ct.detector.module_material, source: "CT/mac/125MMCTScanner.mac:27", text: "/gate/module/setMaterial Silicon"}
+  - {key: ct.detector.cluster_size_mm, source: "CT/mac/125MMCTScanner.mac:36-38", text: "/gate/cluster/geometry/setXLength 10.1376 mm", note: "F-CT1: mm where module uses cm"}
+  - {key: ct.detector.cluster_material, source: "CT/mac/125MMCTScanner.mac:39", text: "/gate/cluster/setMaterial Air"}
+  - {key: ct.detector.pixel_size_mm, source: "CT/mac/125MMCTScanner.mac:48-50", text: "/gate/pixel/geometry/setXLength 0.033 mm"}
+  - {key: ct.detector.pixel_material, source: "CT/mac/125MMCTScanner.mac:51", text: "/gate/pixel/setMaterial Silicon"}
+  - {key: ct.detector.pixel_repeat, source: "CT/mac/125MMCTScanner.mac:56-58", text: "setRepeatNumberX 3072"}
+  - {key: ct.detector.pixel_pitch_mm, source: "CT/mac/125MMCTScanner.mac:59", text: "setRepeatVector 0.033 0.033 0.00 mm"}
+  - {key: ct.detector.auto_center, source: "CT/mac/125MMCTScanner.mac:60", text: "autoCenter true"}
+  - {key: ct.detector.extent, source: "D-007", kind: decision}
+  - {key: ct.source.activity_Bq, source: "CT/mac/source_80v.mac:3", text: "setActivity 925000000. becquerel"}
+  - {key: ct.source.particle, source: "CT/mac/source_80v.mac:6", text: "gps/particle gamma"}
+  - {key: ct.source.spectrum, source: "CT/mac/source_80v.mac:13-96", text: "gps/histpoint"}
+  - {key: ct.source.emin_keV, source: "CT/mac/source_80v.mac:10", text: "gps/emin 9.00 keV"}
+  - {key: ct.source.emax_keV, source: "CT/mac/source_80v.mac:11", text: "gps/emax 82.00 keV"}
+  - {key: ct.source.interpolation, source: "CT/mac/source_80v.mac:99", text: "gps/arbint Lin"}
+  - {key: ct.source.focal_spot_half_mm, source: "CT/mac/source_80v.mac:105-106", text: "gps/halfx 0.025 mm"}
+  - {key: ct.source.centre_mm, source: "CT/mac/source_80v.mac:118", text: "gps/centre 0. 0. -150 mm"}
+  - {key: ct.source.theta_deg, source: "CT/mac/source_80v.mac:110-112", text: "gps/maxtheta 6.8 deg"}
+  - {key: ct.source.phi_deg, source: "specification CT-2 (GPS default 0-360 deg)", kind: specification}
+  - {key: ct.source.axis_sign, source: "D-008", kind: decision}
+  - {key: ct.source.cdf_knots_per_keV, source: "implementation parameter (inveon.ct.spectrum)", kind: specification}
+  - {key: ct.phantom.rotate_box_size_mm, source: "CT/mac/inveonCT.mac:51-53", text: "/gate/Phantom_rotate/geometry/setXLength 10 cm"}
+  - {key: ct.phantom.rotate_rotation, source: "CT/mac/inveonCT.mac:54-55", text: "setRotationAxis 0 1 0"}
+  - {key: ct.phantom.box_size_mm, source: "CT/mac/inveonCT.mac:61-63", text: "/gate/Phantom/geometry/setZLength 8 cm"}
+  - {key: ct.phantom.box_rotation, source: "CT/mac/inveonCT.mac:65-66", text: "setRotationAngle 30 deg"}
+  - {key: ct.phantom.voxel.image, source: "CT/mac/voxelized_NEMA.mac:9", text: "NEMA-NU-4-8BIT_330_330_768_gate.raw"}
+  - {key: ct.phantom.voxel.label_table, source: "CT/mac/voxelized_NEMA.mac:8", text: "NEMA_translate.map"}
+  - {key: ct.digitizer.threshold_keV, source: "CT/mac/digitizer.mac:8", text: "setThreshold 10 keV"}
+  - {key: ct.digitizer.readout_depth, source: "CT/mac/digitizer.mac:6", text: "readout/setDepth 2"}
+  - {key: ct.dose.enabled, source: "specification CT-7 (DoseActor not functional in legacy)", kind: specification}
