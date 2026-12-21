@@ -149,3 +149,21 @@ guard and hooks must be module-level functions.
 per-volume placements (copy number, mother, translation, object rotation)
 and built material densities. Intended for T-IDS (analytic vs Geant4 centres)
 and physics checks.
+
+### Scene read-back for rendering — `inveon.core.g4scene`
+
+Added after M1 (pure addition; no existing API changed) so that geometry
+figures can be drawn from the geometry Geant4 actually holds rather than from
+constants. `sim.user_hook_after_init = record_scene_hook` (optionally with
+`sim.user_hook_after_init_arg = {"sections": [section_spec(...), ...]}`)
+stores, under `sim.user_hook_log["inveon_g4_scene"]`, every touchable of the
+physical-volume tree with its global 4x4 transform, material and logical
+volume, the parameters of each logical volume's solid as printed by
+`G4VSolid::DumpInfo` (box, trd, tubs, cons, sphere, subtraction/displaced),
+and optional planar cross-sections in which every sample point is located with
+`G4Navigator::LocateGlobalPointAndSetup`. `Scene` wraps the stored dictionary;
+`tessellate` turns a parsed solid into a closed triangle mesh (no VTK
+dependency). Image (voxel) volumes are not handed to the navigator, which
+crashes inside opengate's nested parameterisation; the section records them
+as `(name, "", "image")` for the caller to resolve from the label image.
+Used by `tools/render_geometry.py` (see [geometry_gallery.md](geometry_gallery.md)).

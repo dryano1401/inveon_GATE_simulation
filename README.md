@@ -142,6 +142,7 @@ INVEON_LEGACY_DIR=/path/to/legacy/inveon pytest      # everything, incl. legacy 
 ## Documentation
 
 * [docs/user_guide.md](docs/user_guide.md), [docs/installation.md](docs/installation.md)
+* [docs/geometry_gallery.md](docs/geometry_gallery.md) — renders of the scanner geometries as built in Geant4 (`tools/render_geometry.py`)
 * [docs/gui.md](docs/gui.md) — local web GUI (`inveon gui` or `python run_gui.py`) to configure and launch simulations
 * Modalities: [docs/pet.md](docs/pet.md), [docs/spect.md](docs/spect.md),
   [docs/ct.md](docs/ct.md), [docs/multimodality.md](docs/multimodality.md)

@@ -41,6 +41,15 @@ dev = [
     "build>=1.0",
     "twine>=5",
 ]
+# documentation renders of the built geometry (tools/render_geometry.py);
+# never imported by the package itself. Headless machines also need an
+# OSMesa or EGL OpenGL library for VTK (e.g. apt-get install libosmesa6).
+render = [
+    "pyvista>=0.43",
+    "vtk>=9.3",
+    "matplotlib>=3.7",
+    "pillow>=9.1",
+]
 
 [project.scripts]
 inveon = "inveon.cli:main"
