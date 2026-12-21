@@ -464,3 +464,48 @@ only; see `project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md` §6.
 | `python -m pytest -q -m "not geant4 and not slow" -p no:cacheprovider` (legacy directory found) | 1024 passed, 66 deselected |
 | `python -m pytest -q -m "geant4 and not slow" -p no:cacheprovider` | 55 passed, 1 xpassed (V-PET-GEOM, known), 5 min 31 s |
 | `ruff check .`; `ruff format --check .` | passed; 183 files already formatted |
+
+## B6 — clean vs as-written geometry (2026-12-21)
+
+Report: `validation/reports/B6_clean_vs_as_written_geometry.md`
+(`validation/reports/b6_clean_geometry.py`). The precedence rule is D-022
+(owner review requested). Independent seeds per mode, Poisson 1σ, nothing
+tuned and no thresholds. opengate 10.1.2.
+
+**Acceptance of the clean geometry:**
+
+* opengate overlap check (fatal):
+  * PET clean: 0 overlaps / 569 placements;
+  * SPECT 5MWB10 effective / intended: 0 overlaps / 631 and 595
+    placements;
+  * SPECT 1MGP10: 0 overlaps.
+* Navigator vs solid-model oracle: 0 mismatches (158 492 PET and 600 000
+  SPECT points).
+* PET crystal IDs, centres and counts, and SPECT pixel centres: identical
+  in both modes.
+
+| Quantity | Case | Primaries per mode | clean vs as_written | Significant? |
+|---|---|---|---|---|
+| PET prompts/decay 250-750 keV | cube source | 16.0e6 | +3.19 ± 0.11 % | yes |
+| PET prompts/decay 350-650 keV | cube source | 16.0e6 | +2.82 ± 0.12 % | yes |
+| PET prompts/decay 250-750 keV | bare Na-22 in air (B5 (c)) | 3.70e6 | +3.27 ± 0.26 % | yes |
+| PET prompts/decay 350-650 keV | bare Na-22 in air | 3.70e6 | +2.91 ± 0.31 % | yes |
+| PET singles 250-750 / 350-650 keV | cube | 16.0e6 | +3.26 ± 0.05 / +3.08 ± 0.05 % | yes |
+| PET singles 250-750 / 350-650 keV | Na-22 | 3.70e6 | +1.97 ± 0.10 / +1.59 ± 0.11 % | yes |
+| V-PET-GEOM LOR fraction 250-750 / 350-650 | cube | 16.0e6 | −0.56 ± 0.07 / −0.29 ± 0.06 % | yes |
+| SPECT 5MWB10 final singles, both heads | ROR 30, Tc-99m | 9.18e8 | −0.09 ± 0.24 % (intended, 4.59e8: +0.20 ± 0.29 %) | no |
+| SPECT 5MWB10 pre-window singles, both heads | ROR 30 | 9.18e8 | −0.17 ± 0.20 % (intended +0.09 ± 0.24 %) | no |
+| SPECT 5MWB10 projection χ² | ROR 30 | 9.18e8 | p = 0.40-0.57 (intended 0.28-0.31) | no |
+| SPECT 1MGP10 | ROR 30 | 1.15e8, same seed | identical output | no (geometry unchanged) |
+
+PET decomposition by single-resolution toggles (8.0e6 decays each), as
+contributions to the +3.19 %:
+
+| Resolution | Contribution |
+|---|---|
+| end-ring (carter) resolution | 0.86 ± 0.13 % |
+| light-guide resolution | 1.10 ± 0.13 % |
+| not attributed | 1.38 ± 0.13 % |
+
+The two toggled resolutions add up within 0.8σ. The unattributed part is
+spread over all crystals, with peaks at block edges.

@@ -60,11 +60,13 @@ def test_validate_config(
     good.write_text(yaml.safe_dump(minimal_config_dict), encoding="utf-8")
     assert main(["validate-config", str(good)]) == EXIT_OK
     assert "OK: unit_test (pet), 10 run(s)" in capsys.readouterr().out
+    # clean geometry is implemented for PET v1_1 but not for this variant (D-022)
     minimal_config_dict["geometry"]["mode"] = "clean"
+    minimal_config_dict["pet"] = {"geometry_variant": "archive_2012_07"}
     bad = tmp_path / "bad.yaml"
     bad.write_text(yaml.safe_dump(minimal_config_dict), encoding="utf-8")
     assert main(["validate-config", str(bad)]) == EXIT_USAGE
-    assert "D-006" in capsys.readouterr().err
+    assert "D-022" in capsys.readouterr().err
     assert main(["validate-config", str(tmp_path / "missing.yaml")]) == EXIT_USAGE
 
 

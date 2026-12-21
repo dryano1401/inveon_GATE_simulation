@@ -100,10 +100,31 @@ def test_unknown_keys_raise(minimal_config_dict, path, value, match) -> None:
         config_from_dict(d)
 
 
-def test_clean_geometry_rejected_with_decision_reference(minimal_config_dict) -> None:
-    minimal_config_dict["geometry"]["mode"] = "clean"
-    with pytest.raises(ConfigError, match="D-006"):
-        config_from_dict(minimal_config_dict)
+def test_clean_geometry_rejected_where_not_implemented(minimal_config_dict) -> None:
+    """clean is opt-in and implemented for PET v1_1 only (D-022): the archived
+    variant, CT, and ``clean_precedence`` without ``mode: clean`` raise."""
+    d = copy.deepcopy(minimal_config_dict)
+    d["geometry"]["mode"] = "clean"
+    d["pet"] = {"geometry_variant": "archive_2012_07"}
+    with pytest.raises(ConfigError, match="D-022"):
+        config_from_dict(d)
+    d = copy.deepcopy(minimal_config_dict)
+    d["geometry"]["clean_precedence"] = "effective"
+    with pytest.raises(ConfigError, match="only allowed with mode 'clean'"):
+        config_from_dict(d)
+    d = copy.deepcopy(minimal_config_dict)
+    d["geometry"] = {"mode": "clean", "clean_precedence": "best"}
+    with pytest.raises(ConfigError, match="clean_precedence"):
+        config_from_dict(d)
+
+
+def test_clean_geometry_accepted_for_pet_v1_1(minimal_config_dict) -> None:
+    d = copy.deepcopy(minimal_config_dict)
+    d["geometry"]["mode"] = "clean"
+    cfg = config_from_dict(d)
+    assert (cfg.geometry.mode, cfg.geometry.clean_precedence) == ("clean", "effective")
+    # default unchanged
+    assert config_from_dict(minimal_config_dict).geometry.mode == "as_written"
 
 
 @pytest.mark.parametrize(

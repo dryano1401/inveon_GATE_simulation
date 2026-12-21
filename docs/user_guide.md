@@ -122,7 +122,8 @@ YAML with the common keys `name`, `modality`, `description`, `seed`
 `number_of_threads`, `output_dir`, `world`, `physics`
 (`atomic_deexcitation: legacy_off|on`, `production_cut_mm`,
 `region_cuts_mm`, `physics_list`), `timing` (`intervals_s` or
-`start_s/stop_s/slice_s`), `geometry` (`mode: as_written`;
+`start_s/stop_s/slice_s`), `geometry` (`mode: as_written|clean`;
+`clean_precedence: effective|intended`, only with `mode: clean`;
 `opengate_overlap_check: null|true|false`), `provenance` (citations,
 `<legacy file>:<line>` checked by `validate-config`), and one modality
 section `pet:`, `spect:` or `ct:` (schemas in
@@ -133,6 +134,30 @@ fatal on any overlap; the as-written geometries overlap, so PET, SPECT and
 CT turn it off by default (`null` = modality default) and the overlaps are
 asserted in tests with `inveon.core.geometry.run_overlap_check`. Set `true`
 only for geometries you know to be overlap-free.
+
+`geometry.mode` (decision D-022, **owner review requested**): `as_written`
+(default) builds the legacy geometry exactly as the macros write it,
+overlaps included. `clean` is an opt-in overlap-free rebuild: identical
+outside the overlap regions, and each overlap region holds exactly one
+material chosen by a documented precedence table
+(`inveon.pet.clean.PRECEDENCE`, `inveon.spect.clean.PRECEDENCE_5MWB10`;
+volumes, masses and the effect on results in
+`validation/reports/B6_clean_vs_as_written_geometry.md`). Crystal and
+pixel IDs, centres and counts are the same in both modes, and opengate's
+overlap check defaults to on (fatal) in `clean` mode. `clean` is
+implemented for the PET `v1_1` geometry with phantom `none` or `cube` and
+for SPECT with the `1MGP10` and `5MWB10` collimators;
+`clean_precedence: intended` replaces the 5MWB10 aperture carriers by the
+tungsten plate minus the apertures (1MGP10 has no overlaps; both
+precedences build it unchanged). Every other combination (CT,
+the IQ/NEMA phantoms, `archive_2012_07`, other collimators, PET `intended`)
+raises a `ConfigError`; there is no silent fallback to `as_written`.
+
+```yaml
+geometry:
+  mode: clean
+  clean_precedence: effective   # or intended (SPECT only)
+```
 
 ## 7. Reproducibility
 

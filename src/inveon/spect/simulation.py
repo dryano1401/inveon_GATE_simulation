@@ -99,7 +99,7 @@ def required_missing(
 
 
 class SPECTSimulation(BaseSimulation):
-    """Inveon SPECT simulation (as-written legacy model)."""
+    """Inveon SPECT simulation (as-written legacy model; opt-in clean, D-022)."""
 
     modality = "spect"
     #: SH-7: the as-written geometry overlaps (F-SP1..3, 5MWB10); opengate's
@@ -155,9 +155,44 @@ class SPECTSimulation(BaseSimulation):
                     f"ROR rule T = {self.overrides.head_translation_mm} mm "
                     f"(ror_mm = {self.spect.ror_mm})"
                 )
+        skip: list[str] = []
+        clean_nodes = None
+        if self.config.geometry.mode == "clean":  # D-022, checked at load time
+            from inveon.core.clean_geometry import build_nodes
+
+            from .clean import (
+                PLATE,
+                check_clean_config,
+                clean_collimator_nodes,
+                collimator_volume_names,
+            )
+            from .collimators import collimator_of
+
+            check_clean_config(self.spect, self.config.geometry.clean_precedence)
+            col = collimator_of(self.model)
+            if col == "5MWB10":
+                skip = collimator_volume_names(self.model, PLATE)
+                clean_nodes = clean_collimator_nodes(
+                    self.model, self.config.geometry.clean_precedence, self.overrides
+                )
+            elif col != "1MGP10":  # pragma: no cover - rejected by the config check
+                raise ConfigError(
+                    f"geometry.mode 'clean': collimator {col} not implemented"
+                )
+            self.notes.append(
+                f"geometry.mode clean ({self.config.geometry.clean_precedence}), "
+                f"collimator {col}"
+                + (
+                    ""
+                    if clean_nodes
+                    else ": no overlaps, as-written geometry unchanged"
+                )
+            )
         self.volumes = build_volumes(
-            self.sim, self.model, self.overrides, self.run_angles
+            self.sim, self.model, self.overrides, self.run_angles, skip=skip
         )
+        if clean_nodes:
+            self.volumes.update(build_nodes(self.sim, clean_nodes))
         for name in self.spect.paper_phantoms:
             from inveon.core.geometry import add_sphere
             from inveon.phantoms.spect_phantoms import PAPER_PHANTOMS
@@ -274,6 +309,9 @@ def load_hits(path: str | Path) -> dict[str, np.ndarray]:
     """Read ``hits.root`` into digitizer pulse arrays (keV, mm, ns)."""
     import uproot
 
+    if not Path(path).exists():
+        # opengate 10.0.3 writes no file when a run records no hit
+        return {}
     with uproot.open(Path(path)) as f:
         if "hits" not in f:
             return {}

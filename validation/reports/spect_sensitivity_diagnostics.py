@@ -18,7 +18,8 @@ only measures what each stage gives; it does not choose a stage.
 Usage::
 
     python validation/reports/spect_sensitivity_diagnostics.py OUT \
-        --tag 1MGP10_ror30 [--duration-s 6.75] [--seed N] [--deexcitation on]
+        --tag 1MGP10_ror30 [--duration-s 6.75] [--seed N] [--deexcitation on] \
+        [--geometry-mode clean [--clean-precedence effective|intended]]
 """
 
 from __future__ import annotations
@@ -51,6 +52,18 @@ def main() -> int:
         default=None,
         help="override physics.atomic_deexcitation (diagnostic only)",
     )
+    ap.add_argument(
+        "--geometry-mode",
+        choices=("as_written", "clean"),
+        default=None,
+        help="override geometry.mode (report B6; default: as configured)",
+    )
+    ap.add_argument(
+        "--clean-precedence",
+        choices=("effective", "intended"),
+        default=None,
+        help="geometry.clean_precedence with --geometry-mode clean (report B6)",
+    )
     a = ap.parse_args()
 
     import uproot
@@ -64,6 +77,10 @@ def main() -> int:
         raw["timing"] = {"intervals_s": [[0.0, float(a.duration_s)]]}
     if a.deexcitation is not None:
         raw["physics"]["atomic_deexcitation"] = a.deexcitation
+    if a.geometry_mode is not None:
+        raw["geometry"] = {"mode": a.geometry_mode}
+        if a.clean_precedence is not None and a.geometry_mode == "clean":
+            raw["geometry"]["clean_precedence"] = a.clean_precedence
     cfg = config_from_dict(raw, source_path=path)
     out = a.output_dir / a.tag
     s = SPECTSimulation(cfg, output_dir=out, seed=a.seed, verbose_level="WARNING")
@@ -104,6 +121,8 @@ def main() -> int:
         "config": str(path.relative_to(REPO)),
         "seed": res.seed,
         "atomic_deexcitation": cfg.physics.atomic_deexcitation,
+        "geometry_mode": cfg.geometry.mode,
+        "clean_precedence": cfg.geometry.clean_precedence,
         "duration_s": dur,
         "activity_MBq": act_mbq,
         "events": events,

@@ -17,6 +17,15 @@
    `configs/ct/as_shipped.yaml` (`extent: as_written`); the default is the
    fully sensitive detector (owner decision D-007). Results in overlap regions are
    navigator-dependent and may differ between Geant4 versions.
+   **Update 2026-12-21 (D-022, owner review requested):** an opt-in
+   `geometry.mode: clean` builds an overlap-free PET `v1_1` (phantom none or
+   cube) and SPECT 1MGP10/5MWB10 geometry, identical outside the overlap
+   regions, one material per overlap region by a documented precedence
+   table. It is **not** a validated correction: the precedence is a modelling
+   choice, the PET lead backing is not built (it is never entered as written
+   either), and clean mode changes PET sensitivity by about +3 % (report
+   B6). CT, the IQ/NEMA phantoms and the `archive_2012_07` PET variant are
+   as-written only; requesting `clean` for them raises `ConfigError`.
 4. **CT**: single static projection only; photon-counting silicon detector; no
    filtration, gantry rotation, reconstruction or dosimetry (none exists in the
    legacy model). Cone direction default deviates from the literal macro (D-008).
@@ -102,7 +111,8 @@
     adder key ignores `run_id` (single run only).
 15. **opengate 10.1.2 workarounds** (also needed and verified on 10.0.3): dynamic-parametrisation
     `repetition_index` bug (SPECT orbit), fatal init-time overlap check
-    (disabled for as-written geometries, overlaps asserted separately);
+    (disabled for as-written geometries, overlaps asserted separately;
+    on by default in `geometry.mode: clean`, which has no overlaps);
     see `docs/migration_notes.md`.
 16. **Configurations are not in the wheel**: they ship in the repository and
     in the sdist (`configs/`).

@@ -188,4 +188,4 @@ window depends on the energy-resolution model.
 * V-PET-DT (dead-time loss vs activity) not implemented as a test.
 * No full-length protocol run (default 10 × 1 s, NEMA, IQ) was executed.
 * The NEMA mouse scatter-fraction paper config is not run (config only).
-* Clean geometry variants (D-006) not implemented, as required.
+* Clean geometry variants (D-006) not implemented, as required. (Later: an opt-in `geometry.mode: clean` exists for the `v1_1` scanner, D-022, report B6.)

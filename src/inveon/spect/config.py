@@ -36,6 +36,7 @@ import dataclasses
 from dataclasses import dataclass, field
 from typing import Any
 
+from inveon.core.clean_geometry import register_clean_support
 from inveon.core.configuration import ConfigError, register_modality_schema
 
 from .constants import MACRO_COMMANDS
@@ -269,4 +270,12 @@ def validate_spect_section(section: dict[str, Any]) -> SPECTConfig:
     )
 
 
+def _check_clean(spect: Any, precedence: str) -> None:
+    """``geometry.mode: clean`` support check (:mod:`inveon.spect.clean`, D-022)."""
+    from .clean import check_clean_config
+
+    check_clean_config(spect, precedence)
+
+
 register_modality_schema("spect", validate_spect_section, replace=True)
+register_clean_support("spect", _check_clean)

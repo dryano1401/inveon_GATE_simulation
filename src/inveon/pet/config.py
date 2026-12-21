@@ -47,6 +47,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from inveon.core.clean_geometry import register_clean_support
 from inveon.core.configuration import ConfigError, register_modality_schema
 
 from . import constants as pc
@@ -496,4 +497,12 @@ def validate_pet_section(section: dict[str, Any]) -> PETConfig:
     )
 
 
+def _check_clean(pet: Any, precedence: str) -> None:
+    """``geometry.mode: clean`` support check (:mod:`inveon.pet.clean`, D-022)."""
+    from .clean import check_clean_config
+
+    check_clean_config(pet, precedence)
+
+
 register_modality_schema("pet", validate_pet_section, replace=True)
+register_clean_support("pet", _check_clean)

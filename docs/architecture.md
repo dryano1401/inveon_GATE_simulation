@@ -106,7 +106,7 @@ set comparison. Parametrised/image volumes are listed in `skipped`.
 `name, modality, description, seed (int | "auto"), number_of_threads,
 output_dir, world (size_mm, material), physics, timing (intervals_s),
 geometry (mode), provenance, modality_config`. Unknown keys raise
-`ConfigError`; `geometry.mode: clean` raises (D-006). The section named after
+`ConfigError`; `geometry.mode: clean` is opt-in (D-022; PET `v1_1`, SPECT 1MGP10/5MWB10) and raises wherever it is not implemented. The section named after
 the modality is validated by a function registered with
 `register_modality_schema("pet", validator)` in `inveon/pet/config.py`
 (imported automatically). `verify_provenance(cfg, legacy_dir)` checks each

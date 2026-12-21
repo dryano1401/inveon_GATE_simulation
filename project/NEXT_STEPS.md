@@ -8,7 +8,7 @@ _Updated 2026-12-20 after M9/M10 integration (PET, SPECT, CT merged)._
   are recorded, D-019 — add a LICENSE file once the text is chosen), Q-REF
   (legacy outputs or measurements for L3/L4), Q-FILES (missing SPECT macros
   `T99M_sphere.mac`, `T99M_digitizer.mac`, `voxelized_calibration*.mac`),
-  Q-GEO (clean geometry variants, D-006). Q-DEX is answered (D-020:
+  Q-GEO (clean geometry variants, D-006; opt-in clean mode built for PET `v1_1` and SPECT 1MGP10/5MWB10, precedence table D-022 awaits owner review, report B6). Q-DEX is answered (D-020:
   `legacy_off` general default, `on` for the shipped low-energy SPECT
   configs). Q-CT1 and the CT cone angle are closed (D-007, D-017); the PET
   multiples policy is decided (D-018).
