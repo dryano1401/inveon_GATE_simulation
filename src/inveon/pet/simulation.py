@@ -130,7 +130,13 @@ class PETSimulation(BaseSimulation):
         from inveon.phantoms.pet_phantoms import build_pet_phantom
 
         variant = self.pet.geometry_variant
-        build_pet_detector(self.sim, variant)
+        if self.config.geometry.mode == "clean":  # D-022, checked at load time
+            from .clean import build_clean_pet_detector, check_clean_config
+
+            check_clean_config(self.pet, self.config.geometry.clean_precedence)
+            build_clean_pet_detector(self.sim)
+        else:
+            build_pet_detector(self.sim, variant)
         has_bed = get_variant(variant).has_bed  # archive_2012_07: no BED
         ph = self.pet.phantom
         kw = {"legacy_dir": self.legacy_dir, "cache_dir": self.cache_dir}

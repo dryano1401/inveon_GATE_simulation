@@ -295,8 +295,12 @@ def build_volumes(
     model: MacroModel,
     overrides: GeometryOverrides | None = None,
     run_angles_deg: Sequence[dict[str, float]] | None = None,
+    skip: Sequence[str] = (),
 ) -> dict[str, Any]:
     """Create every macro volume in ``sim`` in macro insertion order.
+
+    ``skip``: macro volumes not to create (``geometry.mode: clean`` builds
+    the 5MWB10 collimator itself, :mod:`inveon.spect.clean`).
 
     ``run_angles_deg[r]`` maps a moving volume name to its orbit angle in run
     ``r`` (from :func:`inveon.spect.motion.orbit_angles`). If the copies of a
@@ -308,6 +312,8 @@ def build_volumes(
     per_run = volume_copy_transforms(model, overrides, runs)
     created: dict[str, Any] = {}
     for name, vol in model.volumes.items():
+        if name in skip:
+            continue
         ov = _create(sim, vol)
         copies = per_run[name]
         if len(copies[0]) > 1:

@@ -6,6 +6,7 @@ only (no events).
 
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
 
 import numpy as np
@@ -22,10 +23,14 @@ pytestmark = pytest.mark.geant4
 CONFIGS = Path(__file__).resolve().parents[2] / "configs" / "pet"
 
 
-def _pet(tmp_path, name="smoke.yaml"):
+def _pet(tmp_path, name="smoke.yaml", mode="as_written"):
     from inveon.pet.simulation import PETSimulation
 
     cfg = load_config(CONFIGS / name)
+    if mode != cfg.geometry.mode:
+        cfg = dataclasses.replace(
+            cfg, geometry=dataclasses.replace(cfg.geometry, mode=mode)
+        )
     s = PETSimulation(cfg, output_dir=tmp_path, seed=1, verbose_level="WARNING")
     s.build()
     return s
@@ -37,14 +42,20 @@ def _placements(state, name):
 
 
 @pytest.mark.parametrize(
-    ("config", "variant"),
+    ("config", "variant", "mode"),
     [
-        ("smoke.yaml", "v1_1"),
-        ("paper/archive_na22_sensitivity_350_650.yaml", "archive_2012_07"),
+        ("smoke.yaml", "v1_1", "as_written"),
+        ("smoke.yaml", "v1_1", "clean"),
+        (
+            "paper/archive_na22_sensitivity_350_650.yaml",
+            "archive_2012_07",
+            "as_written",
+        ),
     ],
 )
-def test_crystal_centres_equal_geant4(tmp_path, config, variant) -> None:
-    s = _pet(tmp_path, config)
+def test_crystal_centres_equal_geant4(tmp_path, config, variant, mode) -> None:
+    """Crystal centres, copy numbers and counts; identical in clean mode (D-022)."""
+    s = _pet(tmp_path, config, mode)
     assert s.pet.geometry_variant == variant
     s.sim.init_only = True
     s.sim.user_hook_after_init = record_state_hook
@@ -71,7 +82,9 @@ def test_crystal_centres_equal_geant4(tmp_path, config, variant) -> None:
                 g4[flat_index(h, b, c)] = x
     np.testing.assert_allclose(crystal_centres(variant), g4, atol=1e-6, rtol=0)
     assert state["materials"]["LSO"]["material"] == "LSO"
-    if variant == "v1_1":
+    if mode == "clean":
+        assert "BACK" not in state["materials"]  # rule P-7 (inveon.pet.clean)
+    elif variant == "v1_1":
         assert state["materials"]["BACK"]["material"] == "Lead"
     else:
         assert "BACK" not in state["materials"]

@@ -28,7 +28,9 @@ Example (all numbers in the unit named by the key suffix)::
       slice_s: 1
       # ... or explicit intervals:  intervals_s: [[0, 1], [1, 2]]
     geometry:
-      mode: as_written                   # "clean" is not implemented (D-006)
+      mode: as_written                   # or "clean" (opt-in, D-022; PET v1_1, SPECT 1MGP10/5MWB10)
+      clean_precedence: effective        # clean only: "effective" or "intended" (SPECT 5MWB10)
+      opengate_overlap_check: null       # null = modality default (on in clean mode)
     provenance:
       - key: world.size_mm
         source: PET/mac/inveonPET.mac:23
@@ -202,7 +204,18 @@ class TimingConfig:
 
 @dataclass(frozen=True)
 class GeometryConfig:
-    """Geometry variant; only ``as_written`` exists (D-005, D-006).
+    """Geometry variant: ``as_written`` (default, D-005) or ``clean`` (D-022).
+
+    ``clean`` (opt-in) resolves every overlap of the as-written legacy
+    geometry to one material by a documented precedence table and leaves the
+    geometry unchanged elsewhere (:mod:`inveon.core.clean_geometry`). It is
+    implemented for the PET ``v1_1`` scanner (phantom ``none``/``cube``,
+    :mod:`inveon.pet.clean`) and the SPECT heads with the ``1MGP10`` and
+    ``5MWB10`` collimators (:mod:`inveon.spect.clean`); any other
+    configuration with ``mode: clean`` raises :class:`ConfigError` at load
+    time. ``clean_precedence`` selects the precedence table: ``effective``
+    (default; the material source photons see in the as-written build) or
+    ``intended`` (the physically intended material; SPECT 5MWB10 only).
 
     ``opengate_overlap_check`` switches opengate's own init-time overlap
     check (``Simulation.check_volumes_overlap``). opengate treats any overlap
@@ -210,12 +223,13 @@ class GeometryConfig:
     the modality simulations turn it off by default and assert the overlaps
     with :func:`inveon.core.geometry.run_overlap_check` instead. ``None``
     (default) means "modality default"
-    (:attr:`inveon.core.simulation.BaseSimulation.OPENGATE_OVERLAP_CHECK`);
-    ``true``/``false`` override it.
+    (:attr:`inveon.core.simulation.BaseSimulation.OPENGATE_OVERLAP_CHECK`,
+    always on in clean mode); ``true``/``false`` override it.
     """
 
     mode: str = "as_written"
     opengate_overlap_check: bool | None = None
+    clean_precedence: str = "effective"
 
 
 @dataclass(frozen=True)
@@ -453,7 +467,9 @@ def _parse_timing(d: Any) -> TimingConfig:
 
 
 def _parse_geometry(d: Any) -> GeometryConfig:
-    g = _check_keys(d or {}, "geometry", ("mode", "opengate_overlap_check"))
+    g = _check_keys(
+        d or {}, "geometry", ("mode", "opengate_overlap_check", "clean_precedence")
+    )
     check = g.get("opengate_overlap_check")
     if check is not None and not isinstance(check, bool):
         raise ConfigError(
@@ -464,12 +480,21 @@ def _parse_geometry(d: Any) -> GeometryConfig:
         raise ConfigError(
             f"geometry.mode: expected one of {GEOMETRY_MODES}, got {mode!r}"
         )
-    if mode == "clean":
+    precedence = g.get("clean_precedence")
+    if precedence is not None and mode != "clean":
+        raise ConfigError("geometry.clean_precedence: only allowed with mode 'clean'")
+    if precedence is None:
+        precedence = "effective"
+    from .clean_geometry import CLEAN_PRECEDENCES
+
+    if precedence not in CLEAN_PRECEDENCES:
         raise ConfigError(
-            "geometry.mode 'clean' is not implemented: clean geometry variants "
-            "await owner approval (decision D-006, question Q-GEO). Use 'as_written'."
+            f"geometry.clean_precedence: expected one of {CLEAN_PRECEDENCES}, "
+            f"got {precedence!r}"
         )
-    return GeometryConfig(mode=mode, opengate_overlap_check=check)
+    return GeometryConfig(
+        mode=mode, opengate_overlap_check=check, clean_precedence=precedence
+    )
 
 
 def _parse_provenance(d: Any, raw: Mapping[str, Any]) -> tuple[ProvenanceEntry, ...]:
@@ -536,7 +561,8 @@ def config_from_dict(
     """Validate a configuration mapping (e.g. parsed YAML).
 
     Raises :class:`ConfigError` on unknown keys, missing keys, bad values,
-    ``geometry.mode: clean`` (D-006) or an invalid modality section.
+    ``geometry.mode: clean`` where it is not implemented (D-022) or an invalid
+    modality section.
     """
     if not isinstance(data, Mapping):
         raise ConfigError("configuration root must be a mapping")
@@ -587,6 +613,11 @@ def config_from_dict(
             raise ConfigError(f"{modality}: expected a mapping")
         modality_config = _run_validator(validator, dict(section), modality)
         modality_validated = True
+    geometry = _parse_geometry(top.get("geometry"))
+    if geometry.mode == "clean":
+        from .clean_geometry import check_clean_supported
+
+        check_clean_supported(modality, modality_config, geometry.clean_precedence)
     return SimulationConfig(
         name=name,
         modality=modality,
@@ -599,7 +630,7 @@ def config_from_dict(
         world=_parse_world(top["world"]),
         physics=_parse_physics(top.get("physics"), modality),
         timing=_parse_timing(top["timing"]),
-        geometry=_parse_geometry(top.get("geometry")),
+        geometry=geometry,
         provenance=_parse_provenance(top.get("provenance"), data),
         modality_config=modality_config,
         modality_validated=modality_validated,

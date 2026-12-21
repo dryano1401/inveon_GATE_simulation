@@ -177,7 +177,14 @@ class BaseSimulation(abc.ABC):
     def opengate_overlap_check(self) -> bool:
         """Effective value of opengate's init-time overlap check."""
         value = self.config.geometry.opengate_overlap_check
-        return self.OPENGATE_OVERLAP_CHECK if value is None else bool(value)
+        if value is None:
+            # clean geometries (D-022) have no overlaps: the fatal check is on
+            return (
+                True
+                if self.config.geometry.mode == "clean"
+                else self.OPENGATE_OVERLAP_CHECK
+            )
+        return bool(value)
 
     def input_files(self) -> list[Path]:
         """Input data files whose SHA-256 goes into the manifest.
