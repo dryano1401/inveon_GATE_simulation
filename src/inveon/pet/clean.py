@@ -4,7 +4,7 @@ The as-written ``inveonPET.mac`` geometry (PET-1, D-005) has overlaps
 F-PET1..F-PET4 (``inveon.pet.geometry``). This module builds an overlap-free
 version that is identical to the as-written geometry **outside** the overlap
 regions and resolves every overlap region to one material by the precedence
-table :data:`PRECEDENCE` (owner review requested, D-022). The crystal
+table :data:`PRECEDENCE` (owner confirmed 2026-12-21, D-022). The crystal
 placements (``head`` x16 > ``block`` x4 > ``crystal`` x400 > ``LSO``) keep
 their names, transforms and copy numbers, so crystal IDs, centres and counts
 are identical to ``as_written`` (:mod:`inveon.pet.ids` applies unchanged).

@@ -3,7 +3,7 @@
 Date 2026-12-21. Reported findings only: **nothing tuned**, no threshold or
 default changed, no acceptance criterion attached to the size of a
 difference. `geometry.mode: as_written` stays the default (D-005); `clean`
-is opt-in (D-022, **owner review requested**). opengate 10.1.2 /
+is opt-in (D-022, owner confirmed 2026-12-21). opengate 10.1.2 /
 Geant4 11.4.3, Linux, one thread per run.
 
 ## Question

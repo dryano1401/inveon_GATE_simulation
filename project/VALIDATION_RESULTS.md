@@ -469,7 +469,7 @@ only; see `project/DEVELOPMENT_ARCHIVE_CROSSCHECK.md` §6.
 
 Report: `validation/reports/B6_clean_vs_as_written_geometry.md`
 (`validation/reports/b6_clean_geometry.py`). The precedence rule is D-022
-(owner review requested). Independent seeds per mode, Poisson 1σ, nothing
+(owner confirmed 2026-12-21). Independent seeds per mode, Poisson 1σ, nothing
 tuned and no thresholds. opengate 10.1.2.
 
 **Acceptance of the clean geometry:**

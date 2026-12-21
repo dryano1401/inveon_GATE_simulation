@@ -135,7 +135,7 @@ CT turn it off by default (`null` = modality default) and the overlaps are
 asserted in tests with `inveon.core.geometry.run_overlap_check`. Set `true`
 only for geometries you know to be overlap-free.
 
-`geometry.mode` (decision D-022, **owner review requested**): `as_written`
+`geometry.mode` (decision D-022, owner confirmed 2026-12-21): `as_written`
 (default) builds the legacy geometry exactly as the macros write it,
 overlaps included. `clean` is an opt-in overlap-free rebuild: identical
 outside the overlap regions, and each overlap region holds exactly one

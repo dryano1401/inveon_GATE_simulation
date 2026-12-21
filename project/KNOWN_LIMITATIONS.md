@@ -17,7 +17,7 @@
    `configs/ct/as_shipped.yaml` (`extent: as_written`); the default is the
    fully sensitive detector (owner decision D-007). Results in overlap regions are
    navigator-dependent and may differ between Geant4 versions.
-   **Update 2026-12-21 (D-022, owner review requested):** an opt-in
+   **Update 2026-12-21 (D-022, owner confirmed 2026-12-21):** an opt-in
    `geometry.mode: clean` builds an overlap-free PET `v1_1` (phantom none or
    cube) and SPECT 1MGP10/5MWB10 geometry, identical outside the overlap
    regions, one material per overlap region by a documented precedence

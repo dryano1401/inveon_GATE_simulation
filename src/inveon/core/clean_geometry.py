@@ -74,7 +74,7 @@ CLEAN_PRECEDENCES: tuple[str, ...] = ("effective", "intended")
 
 @dataclass(frozen=True)
 class PrecedenceRule:
-    """One row of a precedence table (owner review requested, D-022)."""
+    """One row of a precedence table (owner confirmed 2026-12-21, D-022)."""
 
     rule_id: str
     overlap: str  # volumes involved
