@@ -292,3 +292,5 @@ been relabelled as including the 7 µs dead time.
 * Only one diagnostic split for the bed; shields and light guides were not
   separated.
 * Q-PETSRC (owner): which source model the published values correspond to.
+  **Answered 2026-12-21 (D-021):** bare source in air, from the owner's
+  memory. The open item is now the geometry revision of the published runs.

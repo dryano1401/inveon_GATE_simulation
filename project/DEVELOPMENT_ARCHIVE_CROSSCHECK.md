@@ -440,7 +440,9 @@ archived macro (B5)" below: the result is lower, not closer.
 Note for users: a bare positron emitter in air is not a physical model of
 the NEMA Na-22 source in its acrylic cube. With the cube, the same port
 gives 10.6-10.8 % / 8.6-8.9 %. Which of the two the published 9.1 % / 6.6 %
-should be compared with is a question for the authors (Q-PETSRC).
+should be compared with was a question for the authors (Q-PETSRC).
+**Answered 2026-12-21 (D-021):** the owner recalls a bare source in air,
+so the published values are compared with the bare-source runs.
 
 ### Reproduction of the archived macro (B5)
 
