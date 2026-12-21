@@ -9,14 +9,18 @@ without a browser.
 Routes (all ``/api/*`` need the session token; see :mod:`.security`)::
 
     GET  /                          page (static)
-    GET  /static/app.js|app.css     static assets
+    GET  /static/<name>             static assets (fixed list)
     GET  /api/status                versions, banner, legacy dir, roots
     GET  /api/protocols?modality=   protocol list
-    GET  /api/protocol?id=          form schema + YAML of one protocol
+    GET  /api/protocol?id=          form schema + YAML of one protocol, schematic
+                                    numbers, as-built geometry images
+    GET  /api/geometry/image?name=  one whitelisted as-built geometry PNG
     POST /api/protocol/path         {path}: open a user-typed YAML file
     POST /api/legacy                {path}: legacy archive for this session
+    POST /api/rescan                rescan the configuration roots
     POST /api/validate              {protocol_id, overrides | yaml}
-    POST /api/jobs                  {protocol_id, overrides | yaml, kind, output_dir}
+    POST /api/jobs                  {protocol_id, overrides | yaml, kind, output_dir,
+                                     study}
     GET  /api/jobs                  history
     GET  /api/jobs/<id>             job, manifest summary, files
     GET  /api/jobs/<id>/log?offset= log text from a byte offset
@@ -46,6 +50,7 @@ from urllib.parse import parse_qs, quote, urlsplit
 
 from . import TESTED_OPENGATE_VERSIONS, add_arguments, check_dependencies
 from . import configs as gcfg
+from . import console as con
 from . import previews as pv
 from . import security as sec
 from .jobs import ACTIVE_STATES, CONFIG_FILE, Job, JobManager, default_command
@@ -58,12 +63,17 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 _STATIC_FILES = {
     "index.html": "text/html; charset=utf-8",
     "app.js": "text/javascript; charset=utf-8",
+    "util.js": "text/javascript; charset=utf-8",
+    "schematic.js": "text/javascript; charset=utf-8",
+    "service.js": "text/javascript; charset=utf-8",
+    "review.js": "text/javascript; charset=utf-8",
     "app.css": "text/css; charset=utf-8",
 }
 _ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 _JOB_ID_RE = re.compile(r"^[A-Za-z0-9_.-]{1,160}$")
 MAX_LOG_CHUNK = 256 * 1024
 MAX_TEXT_BYTES = 1024 * 1024
+STUDY_FILE = "study.json"
 CSP = (
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
     "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
@@ -120,6 +130,45 @@ class GuiApp:
         )
         self.allowed_hosts: frozenset[str] = frozenset()
         _, self.dep_warnings = check_dependencies()
+        #: Geant4 version (None until :meth:`probe_geant4` has answered)
+        self.geant4: str | None = None
+        self.geant4_state = "not probed"
+
+    def probe_geant4(self, timeout_s: float = 120.0) -> None:
+        """Ask a child Python for the Geant4 version, in the background.
+
+        A subprocess (same interpreter and package as the simulations) so
+        that the GUI process never loads Geant4 itself.
+        """
+        from .jobs import child_env
+
+        def run() -> None:
+            import subprocess
+
+            self.geant4_state = "pending"
+            code = (
+                "from inveon.core.manifest import geant4_version; "
+                "print(geant4_version() or '')"
+            )
+            try:
+                r = subprocess.run(
+                    [sys.executable, "-c", code],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=timeout_s,
+                    env=child_env(),
+                    stdin=subprocess.DEVNULL,
+                )
+                lines = r.stdout.strip().splitlines()
+                v = lines[-1].strip() if r.returncode == 0 and lines else ""
+            except (OSError, subprocess.SubprocessError):
+                v = ""
+            self.geant4 = v or None
+            self.geant4_state = "done" if v else "unavailable"
+
+        threading.Thread(target=run, daemon=True, name="geant4-probe").start()
 
     # ------------------------------------------------------------ helpers
     def set_bound_address(self, host: str, port: int) -> None:
@@ -181,6 +230,8 @@ class GuiApp:
             "python": sys.executable,
             "platform": sys.platform,
             "opengate": og,
+            "geant4": self.geant4,
+            "geant4_state": self.geant4_state,
             "tested_opengate": list(TESTED_OPENGATE_VERSIONS),
             "dependency_warnings": self.dep_warnings,
             "work_dir": str(self.work_dir),
@@ -201,8 +252,19 @@ class GuiApp:
             "protocols": [i.summary() for i in self.catalogue.list(modality)],
         }
 
+    @staticmethod
+    def _detail(info: gcfg.ProtocolInfo) -> dict[str, Any]:
+        d = gcfg.protocol_detail(info)
+        d["scanner"] = (
+            con.scanner_constants(info.modality, d["resolved"])
+            if d.get("resolved")
+            else {}
+        )
+        d["geometry_images"] = con.geometry_images(info.path, info.modality)
+        return d
+
     def protocol(self, pid: str) -> Response:
-        return 200, gcfg.protocol_detail(self._info(pid))
+        return 200, self._detail(self._info(pid))
 
     def protocol_from_path(self, body: Mapping[str, Any]) -> Response:
         try:
@@ -210,7 +272,13 @@ class GuiApp:
             info = self.catalogue.add_explicit(path)
         except (sec.PathRejectedError, gcfg.ConfigError) as exc:
             raise ApiError(400, str(exc)) from exc
-        return 200, gcfg.protocol_detail(info)
+        return 200, self._detail(info)
+
+    def geometry_image(self, name: str) -> Path:
+        try:
+            return con.geometry_image_path(name)
+        except KeyError as exc:
+            raise ApiError(404, "no such geometry image") from exc
 
     def set_legacy(self, body: Mapping[str, Any]) -> Response:
         value = body.get("path")
@@ -239,7 +307,11 @@ class GuiApp:
             res = gcfg.compose(info, **self._compose_args(body))
         except (gcfg.ConfigError, OSError) as exc:
             raise ApiError(400, str(exc)) from exc
-        return 200, res.to_json()
+        out = res.to_json()
+        if res.ok and res.config is not None:
+            # schematic numbers of the edited configuration (e.g. swapped macros)
+            out["scanner"] = con.scanner_constants(info.modality, res.config.to_dict())
+        return 200, out
 
     def _output_dir(self, requested: Any, run_dir: Path) -> Path:
         if requested in (None, ""):
@@ -264,7 +336,13 @@ class GuiApp:
         if kind not in ("run", "dry_run"):
             raise ApiError(400, "kind must be 'run' or 'dry_run'")
         args = self._compose_args(body)
-        jid, run_dir = self.jobs.new_run_dir(info.modality, info.name)
+        try:
+            study = con.study_from_body(body.get("study"))
+        except con.StudyError as exc:
+            raise ApiError(400, str(exc), field="study") from exc
+        jid, run_dir = self.jobs.new_run_dir(
+            info.modality, info.name, con.study_slug(study)
+        )
         try:
             out = self._output_dir(body.get("output_dir"), run_dir)
             cfg_path = run_dir / CONFIG_FILE
@@ -289,7 +367,14 @@ class GuiApp:
             config_path=str(cfg_path),
             modified=res.modified,
             estimate=res.estimate,
+            study=study,
         )
+        if study is not None:
+            # bookkeeping next to the run configuration; not read by the run
+            (run_dir / STUDY_FILE).write_text(
+                json.dumps({"study": study, "job": jid}, indent=1, ensure_ascii=False),
+                encoding="utf-8",
+            )
         self.jobs.submit(job)
         return 201, {"job": self.jobs.get(jid).to_json(), **res.to_json()}
 
@@ -315,6 +400,9 @@ class GuiApp:
                     "wall_time_s": m.get("wall_time_s"),
                     "started_utc": m.get("started_utc"),
                     "finished_utc": m.get("finished_utc"),
+                    "run_timing_intervals_s": m.get("run_timing_intervals_s"),
+                    "geant4": (m.get("environment") or {}).get("geant4"),
+                    "console": con.manifest_console(m),
                 }
             except (OSError, json.JSONDecodeError) as exc:
                 summary = {"error": f"unreadable manifest: {exc}"}
@@ -579,6 +667,9 @@ def _handler_class(app: GuiApp) -> type[BaseHTTPRequestHandler]:
                 return app.protocol(arg("id"))
             if path == "/api/jobs":
                 return app.job_list()
+            if path == "/api/geometry/image":
+                self._send_image(app.geometry_image(arg("name")))
+                return None
             m = re.fullmatch(r"/api/jobs/([^/]+)(?:/(log|previews|text|file))?", path)
             if not m:
                 raise ApiError(404, "not found")
@@ -605,6 +696,11 @@ def _handler_class(app: GuiApp) -> type[BaseHTTPRequestHandler]:
             self._headers(200, ctype, size, {"Content-Disposition": disp})
             with p.open("rb") as f:
                 shutil.copyfileobj(f, self.wfile, 1024 * 1024)
+
+        def _send_image(self, p: Path) -> None:
+            data = p.read_bytes()
+            self._headers(200, "image/png", len(data))
+            self.wfile.write(data)
 
         def _post_api(self, path: str, body: dict[str, Any]) -> Response:
             if path == "/api/validate":
@@ -682,6 +778,7 @@ def serve(args: argparse.Namespace, *, out: Any = None) -> int:
         args.config_dir, os.environ.get("INVEON_CONFIG_DIR")
     )
     app = GuiApp(work_dir=args.work_dir, config_roots=roots, max_jobs=args.max_jobs)
+    app.probe_geant4()
     try:
         server = make_server(app, args.host, args.port)
     except OSError as exc:

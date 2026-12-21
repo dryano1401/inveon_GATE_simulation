@@ -85,6 +85,15 @@ PEP 440.
   validation scripts in the sdist; outputs are git-ignored.
 - `inveon gui` / `run_gui.py`: local web GUI to configure, launch and follow
   PET, SPECT and CT simulations (`docs/gui.md`).
+- GUI laid out as an acquisition console: status strip (gantry, system state
+  from the job, software versions), study registration (bookkeeping only,
+  `study.json`, sanitised run-folder name), activity entry in MBq/µCi/Bq,
+  protocol parameters in scanner terms including `geometry.mode` and
+  `clean_precedence`, scanner schematic and as-built geometry images
+  (`GET /api/geometry/image`, fixed file list), prescan checklist (validate +
+  dry run), acquisition monitor, study list and data review; the previous
+  form, YAML editor and session controls are under *Service / advanced*.
+  Presentation only: no physics, geometry, default or schema change.
 
 ### Known limitations
 - Legacy and experimental equivalence are not assessed. PET and SPECT

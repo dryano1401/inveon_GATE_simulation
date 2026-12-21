@@ -4,19 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Inveon simulations</title>
+<title>Inveon simulations - acquisition console</title>
 <link rel="stylesheet" href="/static/app.css">
-<script src="/static/app.js" defer></script>
+<script type="module" src="/static/app.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="topbar">
-  <div class="brand">
-    <h1>Inveon simulations</h1>
-    <span class="muted" id="version"></span>
+
+<header class="console-head" id="console-head">
+  <div class="head-row">
+    <div class="brand">
+      <h1>Inveon simulations</h1>
+      <span class="brand-sub">Acquisition console for the simulated scanner</span>
+    </div>
+    <span class="devtag" role="note">Development release, not validated. All data are simulated.</span>
+    <button type="button" class="btn service-toggle" id="service-toggle" aria-pressed="false" aria-controls="service">Service / advanced</button>
   </div>
-  <div class="topbar-right">
-    <span class="pill" id="legacy-pill" aria-live="polite">legacy archive: …</span>
+  <div class="status-strip" role="group" aria-label="System status">
+    <div class="gantries" role="group" aria-label="Gantry (modality)">
+      <span class="strip-label" id="gantry-label">Gantry</span>
+      <button type="button" class="gantry" id="gantry-pet" data-mod="pet" aria-pressed="true"><span class="lamp" aria-hidden="true"></span>PET</button>
+      <button type="button" class="gantry" id="gantry-spect" data-mod="spect" aria-pressed="false"><span class="lamp" aria-hidden="true"></span>SPECT</button>
+      <button type="button" class="gantry" id="gantry-ct" data-mod="ct" aria-pressed="false"><span class="lamp" aria-hidden="true"></span>CT</button>
+    </div>
+    <div class="sysstate" id="sysstate" data-state="ready">
+      <span class="strip-label">System</span>
+      <span class="state-lamp" aria-hidden="true"></span>
+      <strong id="sysstate-text" role="status" aria-live="polite">Starting</strong>
+      <span class="state-sub" id="sysstate-sub"></span>
+    </div>
+    <div class="software small">
+      <span class="strip-label">System software</span>
+      <span id="software-line">...</span>
+    </div>
+    <span class="pill" id="legacy-pill" aria-live="polite">legacy archive: ...</span>
   </div>
 </header>
 
@@ -35,50 +56,135 @@
   <p class="error" id="fatal" hidden></p>
   <p class="warn-box" id="dep-warnings" hidden></p>
 
-  <div class="tabs" role="tablist" aria-label="Modality">
-    <button role="tab" id="tab-pet" aria-controls="panel" aria-selected="true" data-mod="pet">PET</button>
-    <button role="tab" id="tab-spect" aria-controls="panel" aria-selected="false" data-mod="spect" tabindex="-1">SPECT</button>
-    <button role="tab" id="tab-ct" aria-controls="panel" aria-selected="false" data-mod="ct" tabindex="-1">CT</button>
+  <div class="console">
+    <div class="workflow">
+      <!-- 1 -->
+      <section class="panel" aria-labelledby="study-title" id="step-study">
+        <h2 id="study-title"><span class="step">1</span>Study registration</h2>
+        <p class="panel-note">Bookkeeping only: names the run folder and is stored with the run. It never changes the simulation.</p>
+        <div class="grid2">
+          <div class="field">
+            <label class="field-label" for="study-name">Study name</label>
+            <input id="study-name" type="text" maxlength="80" autocomplete="off" spellcheck="false" aria-describedby="study-name-help">
+            <p class="help" id="study-name-help">Folder name: <span id="study-slug" class="mono">(protocol name)</span></p>
+          </div>
+          <div class="field">
+            <label class="field-label" for="study-subject">Subject / phantom ID</label>
+            <input id="study-subject" type="text" maxlength="80" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <label class="field-label" for="study-operator">Operator</label>
+            <input id="study-operator" type="text" maxlength="80" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field span2">
+            <label class="field-label" for="study-notes">Notes</label>
+            <textarea id="study-notes" rows="2" maxlength="2000" spellcheck="true"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 -->
+      <section class="panel" aria-labelledby="subject-title" id="step-subject">
+        <h2 id="subject-title"><span class="step">2</span>Subject and source</h2>
+        <p class="panel-note">What is on the bed in the selected protocol. Activities are simulation inputs; only values the configuration exposes can be changed.</p>
+        <div id="subject-body"><p class="muted small">Select a protocol.</p></div>
+      </section>
+
+      <!-- 3 -->
+      <section class="panel" aria-labelledby="protocol-title" id="step-protocol">
+        <h2 id="protocol-title"><span class="step">3</span>Acquisition protocol</h2>
+        <div class="protocol-pick">
+          <div class="plist-wrap">
+            <label class="field-label" for="filter">Protocols for this gantry</label>
+            <input id="filter" type="search" placeholder="filter: name, path or label" autocomplete="off">
+            <p class="muted small" id="protocol-count"></p>
+            <ul id="protocol-list" class="plist" aria-label="Protocols"></ul>
+            <div id="no-configs" class="warn-box small" hidden></div>
+          </div>
+          <div class="protocol-info" id="protocol-info">
+            <p class="muted" id="detail-empty">Select a protocol.</p>
+            <div id="detail-body" hidden>
+              <div class="detail-head">
+                <h3 id="p-name"></h3>
+                <div class="tags" id="p-tags"></div>
+              </div>
+              <p class="path" id="p-path"></p>
+              <p class="small" id="p-desc"></p>
+              <details id="p-header-box">
+                <summary>File header comment (provenance)</summary>
+                <pre class="pre small" id="p-header"></pre>
+              </details>
+              <p class="err-box small" id="p-errors" role="alert" hidden></p>
+            </div>
+          </div>
+        </div>
+        <div id="yaml-lock" class="info-box small" hidden>The raw YAML of the service mode is in use: the console parameters are locked. Switch it off in Service / advanced to use them.</div>
+        <div id="acq-params" class="acq-params"></div>
+      </section>
+
+      <!-- 4 -->
+      <section class="panel" aria-labelledby="prescan-title" id="step-prescan">
+        <h2 id="prescan-title"><span class="step">4</span>Prescan check</h2>
+        <p class="panel-note">Validates the configuration and builds the simulation once without tracking particles (a dry run).</p>
+        <div class="row">
+          <button type="button" class="btn" id="btn-check">Check setup</button>
+          <span class="small muted" id="check-note"></span>
+        </div>
+        <ul class="checklist" id="checklist" aria-live="polite"></ul>
+        <div id="prescan-extra"></div>
+      </section>
+
+      <!-- 5 -->
+      <section class="panel acquire" aria-labelledby="acquire-title" id="step-acquire">
+        <h2 id="acquire-title"><span class="step">5</span>Acquire (simulation)</h2>
+        <div class="acq-buttons">
+          <button type="button" class="btn big start" id="btn-start">Start acquisition</button>
+          <button type="button" class="btn big abort" id="btn-abort" disabled>Abort</button>
+        </div>
+        <div id="estimate" class="estimate" aria-live="polite"></div>
+        <div class="acq-monitor" id="acq-monitor" hidden>
+          <div class="acq-head">
+            <strong id="acq-title"></strong>
+            <span class="status" id="acq-status" role="status" aria-live="polite"></span>
+          </div>
+          <div class="progress" id="acq-progress" role="progressbar" aria-label="Simulation progress (not reported, indeterminate)"><span></span></div>
+          <p class="small muted" id="acq-progress-note"></p>
+          <div class="readouts">
+            <div class="readout"><span class="ro-label">Computing time (wall clock)</span><span class="ro-value" id="ro-wall">-</span></div>
+            <div class="readout"><span class="ro-label">Simulated scan time (protocol)</span><span class="ro-value" id="ro-simtime">-</span></div>
+            <div class="readout"><span class="ro-label">Frames (runs)</span><span class="ro-value" id="ro-frames">-</span></div>
+            <div class="readout"><span class="ro-label">Expected primaries</span><span class="ro-value" id="ro-primaries">-</span></div>
+            <div class="readout"><span class="ro-label">Phase (from the log)</span><span class="ro-value" id="ro-phase">-</span></div>
+          </div>
+          <div id="acq-counters"></div>
+          <details class="live-log" id="live-log-box">
+            <summary>Live log</summary>
+            <pre class="pre log" id="live-log" tabindex="0" aria-label="Live log of the running simulation"></pre>
+          </details>
+          <div class="row"><button type="button" class="btn ghost" id="btn-review-current">Review this study</button></div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="side">
+      <section class="panel scanner-view" aria-labelledby="scanner-title">
+        <h2 id="scanner-title">Scanner view</h2>
+        <div id="schematic" class="schematic"></div>
+        <p class="small muted" id="schematic-caption"></p>
+        <div id="asbuilt"></div>
+      </section>
+    </aside>
   </div>
 
-  <section id="panel" role="tabpanel" aria-labelledby="tab-pet" class="layout">
-    <aside class="card protocols">
-      <h2 id="protocols-title">Protocols</h2>
-      <label class="field-label" for="filter">Filter</label>
-      <input id="filter" type="search" placeholder="name, path or label" autocomplete="off">
-      <p class="muted small" id="protocol-count"></p>
-      <ul id="protocol-list" class="plist" aria-labelledby="protocols-title"></ul>
-      <div id="no-configs" class="warn-box" hidden></div>
-      <details class="open-path">
-        <summary>Open a YAML file by path</summary>
-        <form id="path-form">
-          <label class="field-label" for="path-input">Configuration file (.yaml or .yml)</label>
-          <input id="path-input" type="text" spellcheck="false" placeholder="/path/to/config.yaml">
-          <button type="submit" class="btn">Open</button>
-          <p class="error small" id="path-error" role="alert"></p>
-        </form>
-      </details>
-    </aside>
-
-    <div class="card detail" id="detail">
-      <p class="muted" id="detail-empty">Select a protocol on the left.</p>
-      <div id="detail-body" hidden>
-        <div class="detail-head">
-          <h2 id="p-name"></h2>
-          <div class="tags" id="p-tags"></div>
-        </div>
-        <p class="path" id="p-path"></p>
-        <p id="p-desc"></p>
-        <details id="p-header-box">
-          <summary>File header comment</summary>
-          <pre class="pre small" id="p-header"></pre>
-        </details>
-        <p class="error" id="p-errors" role="alert" hidden></p>
-
+  <section class="panel service" id="service" hidden aria-labelledby="service-title">
+    <h2 id="service-title">Service / advanced</h2>
+    <p class="panel-note">Every parameter the form exposes, the raw YAML, opening a configuration by path, the legacy archive and the session. Values here and in the console are the same values.</p>
+    <div class="service-grid">
+      <div class="service-form">
+        <h3>Full parameter form</h3>
         <form id="param-form" novalidate>
           <div id="yaml-mode-note" class="info-box" hidden>
-            The advanced YAML editor is in use: the form below is ignored until you
-            switch back.
+            The advanced YAML editor is in use: the form below is ignored until you switch back.
           </div>
           <div id="fields"></div>
           <fieldset class="group">
@@ -89,13 +195,10 @@
               <p class="help" id="h-output-dir">Empty = a new directory under the GUI work directory. A relative path is taken under the work directory; it must be new or empty.</p>
             </div>
           </fieldset>
-
-          <div class="estimate" id="estimate" aria-live="polite"></div>
-
           <details class="advanced" id="advanced">
-            <summary>Advanced: edit the full YAML</summary>
-            <p class="small muted">The full configuration as it will be written to the run directory (protocol file plus your form changes). Comments of the protocol file are kept only in its header.</p>
-            <div class="row">
+            <summary>Edit the full YAML</summary>
+            <p class="small muted">The full configuration as it will be written to the run directory (protocol file plus your changes). Comments of the protocol file are kept only in its header.</p>
+            <div class="row wrap">
               <button type="button" class="btn" id="yaml-load">Load from form</button>
               <label class="check"><input type="checkbox" id="yaml-use"> Use this YAML instead of the form</label>
             </div>
@@ -106,61 +209,72 @@
               <pre class="pre small" id="resolved"></pre>
             </details>
           </details>
-
           <div class="validation" id="validation" aria-live="polite"></div>
-
           <div class="actions">
             <button type="button" class="btn" id="btn-validate">Validate</button>
             <button type="button" class="btn" id="btn-dry">Dry run</button>
-            <button type="button" class="btn primary" id="btn-run">Run</button>
+            <button type="button" class="btn" id="btn-run">Run</button>
             <button type="button" class="btn ghost" id="btn-reset">Reset to protocol</button>
           </div>
         </form>
       </div>
+      <div class="service-side">
+        <h3>Open a YAML file by path</h3>
+        <form id="path-form" class="stack">
+          <label class="field-label" for="path-input">Configuration file (.yaml or .yml)</label>
+          <input id="path-input" type="text" spellcheck="false" placeholder="/path/to/config.yaml">
+          <button type="submit" class="btn">Open</button>
+          <p class="error small" id="path-error" role="alert"></p>
+        </form>
+        <h3>Configuration directories</h3>
+        <div class="row wrap"><button type="button" class="btn" id="btn-rescan">Rescan</button><span class="small muted" id="rescan-note" aria-live="polite"></span></div>
+        <h3 id="legacy-title">Legacy archive</h3>
+        <div id="legacy-status" aria-live="polite"></div>
+        <form id="legacy-form" class="row wrap">
+          <label class="field-label" for="legacy-input">Extracted legacy <code>inveon/</code> directory for this session</label>
+          <input id="legacy-input" type="text" spellcheck="false" placeholder="/path/to/legacy/inveon">
+          <button type="submit" class="btn">Set</button>
+          <button type="button" class="btn ghost" id="legacy-clear">Use environment</button>
+        </form>
+        <p class="error small" id="legacy-error" role="alert"></p>
+        <p class="small muted">Applies to simulations started from now on (passed as <code>INVEON_LEGACY_DIR</code>). The archive is only read.</p>
+        <h3>Session</h3>
+        <dl class="kv small" id="session-info"></dl>
+      </div>
     </div>
   </section>
 
-  <section class="layout lower">
-    <section class="card" aria-labelledby="legacy-title">
-      <h2 id="legacy-title">Legacy archive</h2>
-      <div id="legacy-status" aria-live="polite"></div>
-      <form id="legacy-form" class="row wrap">
-        <label class="field-label" for="legacy-input">Extracted legacy <code>inveon/</code> directory for this session</label>
-        <input id="legacy-input" type="text" spellcheck="false" placeholder="/path/to/legacy/inveon">
-        <button type="submit" class="btn">Set</button>
-        <button type="button" class="btn ghost" id="legacy-clear">Use environment</button>
-      </form>
-      <p class="error small" id="legacy-error" role="alert"></p>
-      <p class="small muted">Applies to simulations started from now on (passed as <code>INVEON_LEGACY_DIR</code>). The archive is only read.</p>
-      <h3>Session</h3>
-      <dl class="kv small" id="session-info"></dl>
-    </section>
-
-    <section class="card jobs" aria-labelledby="jobs-title">
-      <h2 id="jobs-title">Runs</h2>
-      <p class="small muted" id="jobs-note"></p>
-      <div class="table-wrap">
-        <table class="table" id="jobs-table">
-          <thead><tr><th scope="col">Status</th><th scope="col">Kind</th><th scope="col">Protocol</th><th scope="col">Created (UTC)</th><th scope="col">Elapsed</th><th scope="col"><span class="sr-only">Open</span></th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-      <p class="muted small" id="jobs-empty">No runs yet.</p>
-    </section>
+  <section class="panel worklist" aria-labelledby="jobs-title">
+    <h2 id="jobs-title">Study list</h2>
+    <p class="small muted" id="jobs-note"></p>
+    <div class="table-wrap">
+      <table class="table" id="jobs-table">
+        <thead><tr><th scope="col">State</th><th scope="col">Study</th><th scope="col">Subject</th><th scope="col">Gantry</th><th scope="col">Protocol</th><th scope="col">Type</th><th scope="col">Created (UTC)</th><th scope="col" class="num">Computing time</th><th scope="col"><span class="sr-only">Open</span></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="muted small" id="jobs-empty">No studies yet.</p>
   </section>
 
-  <section class="card job" id="job" hidden aria-labelledby="job-title">
+  <section class="panel job" id="job" hidden aria-labelledby="job-title">
     <div class="detail-head">
-      <h2 id="job-title">Run</h2>
+      <h2 id="job-title">Acquisition data review</h2>
       <span class="status" id="job-status" role="status" aria-live="polite"></span>
     </div>
+    <p class="panel-note">Simulated data. Not a measurement.</p>
     <p class="path" id="job-dir"></p>
     <div class="row wrap">
-      <button type="button" class="btn danger" id="job-cancel">Cancel</button>
+      <button type="button" class="btn danger" id="job-cancel">Abort</button>
       <button type="button" class="btn ghost" id="job-close">Close</button>
     </div>
-    <dl class="kv" id="job-summary"></dl>
+    <div class="review-grid">
+      <dl class="kv" id="job-study"></dl>
+      <dl class="kv" id="job-summary"></dl>
+    </div>
+    <div id="job-counters"></div>
     <div id="job-modified"></div>
+    <h3>Previews</h3>
+    <div class="previews" id="previews"></div>
     <div class="subtabs" role="tablist" aria-label="Run details">
       <button role="tab" aria-selected="true" data-view="log" id="v-log">Log</button>
       <button role="tab" aria-selected="false" data-view="config" id="v-config" tabindex="-1">Config</button>
@@ -168,8 +282,6 @@
       <button role="tab" aria-selected="false" data-view="file" id="v-file" tabindex="-1">File</button>
     </div>
     <pre class="pre log" id="job-text" tabindex="0" aria-label="Run output"></pre>
-    <h3>Previews</h3>
-    <div class="previews" id="previews"></div>
     <h3>Files</h3>
     <div class="table-wrap">
       <table class="table" id="files-table">
@@ -180,8 +292,8 @@
   </section>
 </main>
 <footer class="foot small muted">
-  Served from this computer only; no external network requests. Cite the original model:
-  Lee S, Gregor J, Osborne D. Mol Imaging 2013;12(7):434-445.
+  Served from this computer only; no external network requests. All images and numbers on this page come from simulations.
+  Cite the original model: Lee S, Gregor J, Osborne D. Mol Imaging 2013;12(7):434-445.
 </footer>
 </body>
 </html>

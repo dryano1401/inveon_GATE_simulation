@@ -1,8 +1,10 @@
 """GUI in a real browser (node + Playwright, skipped when unavailable).
 
 The server runs in-process with a fake simulation command, so no Geant4 is
-needed: the page is loaded, the three modality tabs are switched, a dry run
-is started and its result (status, log, manifest number) is checked.
+needed: the page is loaded, the three gantries are selected, an activity is
+entered in microcurie, the prescan check (validate + dry run) and an
+acquisition are run and their results (checklist, system state, log,
+manifest number, study record) are checked, and service mode is opened.
 """
 
 from __future__ import annotations
@@ -61,20 +63,38 @@ SCRIPT = textwrap.dedent(
       const errors = [];
       page.on('pageerror', e => errors.push(String(e)));
       page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+      page.on('dialog', d => d.accept());
       await page.goto(process.argv[2]);
       await page.waitForSelector('#detail-body:not([hidden])');
       const seen = {};
       for (const mod of ['spect', 'ct', 'pet']) {
-        await page.click('#tab-' + mod);
+        await page.click('#gantry-' + mod);
         await page.waitForFunction(m => document.querySelector('#p-name').textContent === m + '_smoke', mod);
         seen[mod] = await page.textContent('#p-name');
       }
       await page.waitForLoadState('networkidle');
-      await page.click('#btn-dry');
-      await page.waitForFunction(() => document.querySelector('#job-status').textContent.startsWith('finished'), null, { timeout: 60000 });
+      // activity entry in microcurie: 2.7 uCi = 99 900 Bq exactly
+      await page.selectOption('#act-pet_sources_0_activity_Bq-unit', '\u00b5Ci');
+      await page.fill('#act-pet_sources_0_activity_Bq', '2.7');
+      const written = await page.textContent('#act-pet_sources_0_activity_Bq-written');
+      await page.fill('#study-name', 'Browser study');
+      // prescan check = validate + dry run
+      await page.click('#btn-check');
+      await page.waitForFunction(() => document.querySelector('[data-check="build"]').dataset.result === 'pass', null, { timeout: 60000 });
+      const checks = await page.$$eval('#checklist li', ls => ls.map(l => l.dataset.check + '=' + l.dataset.result));
+      const prescan = await page.textContent('#prescan-extra');
+      // acquisition with the fake command
+      await page.click('#btn-start');
+      await page.waitForFunction(() => document.querySelector('#sysstate-text').textContent === 'Completed', null, { timeout: 60000 });
+      await page.click('#btn-review-current');
       await page.waitForFunction(() => document.querySelector('#job-text').textContent.includes('dry run done'));
       const summary = await page.textContent('#job-summary');
-      console.log(JSON.stringify({ seen, summary, errors }));
+      const study = await page.textContent('#job-study');
+      // service mode keeps the full form and the YAML editor
+      await page.click('#service-toggle');
+      const service = await page.isVisible('#yaml-text') || await page.isVisible('#advanced');
+      const nfields = await page.$$eval('#fields [data-fid]', x => x.length);
+      console.log(JSON.stringify({ seen, written, checks, prescan, summary, study, service, nfields, errors }));
       await browser.close();
     })().catch(e => { console.error(e); process.exit(1); });
     """
@@ -106,5 +126,10 @@ def test_browser_tabs_and_dry_run(tmp_path: Path) -> None:
     assert r.returncode == 0, r.stderr + r.stdout
     out = json.loads(r.stdout.strip().splitlines()[-1])
     assert out["seen"] == {"spect": "spect_smoke", "ct": "ct_smoke", "pet": "pet_smoke"}
+    assert "99,900 Bq" in out["written"]
+    assert "valid=pass" in out["checks"] and "build=pass" in out["checks"]
+    assert "1,234" in out["prescan"]
     assert "1,234 (manifest)" in out["summary"]
+    assert "Browser study" in out["study"]
+    assert out["service"] and out["nfields"] > 5
     assert out["errors"] == []

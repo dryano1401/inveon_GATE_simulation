@@ -92,6 +92,8 @@ class Job:
     error: str | None = None
     cancel_requested: bool = False
     pid: int | None = None
+    #: study registration (bookkeeping only, never a simulation input)
+    study: dict[str, str] | None = None
 
     @property
     def log_path(self) -> Path:
@@ -289,10 +291,22 @@ class JobManager:
             os.replace(tmp, self.index_path)
 
     # ------------------------------------------------------------ API
-    def new_run_dir(self, modality: str, name: str) -> tuple[str, Path]:
-        """A fresh job id and its run directory under the work dir."""
+    def new_run_dir(
+        self, modality: str, name: str, label: str = ""
+    ) -> tuple[str, Path]:
+        """A fresh job id and its run directory under the work dir.
+
+        ``label`` (a study name already reduced by
+        :func:`inveon.gui.security.safe_path_component`) is put in front of
+        the protocol name.
+        """
         stamp = _dt.datetime.now().strftime("%Y%m%d-%H%M%S")
         safe = "".join(c if c.isalnum() or c in "-_." else "_" for c in name)[:60]
+        lab = "".join(
+            c if c.isascii() and (c.isalnum() or c in "-_.") else "_" for c in label
+        )[:40]
+        if lab:
+            safe = f"{lab}-{safe}"
         jid = f"{stamp}-{modality}-{safe}-{secrets.token_hex(3)}"
         d = self.work_dir / jid
         d.mkdir(parents=True, exist_ok=False)

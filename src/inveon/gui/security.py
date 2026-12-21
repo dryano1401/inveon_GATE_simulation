@@ -35,10 +35,12 @@ __all__ = [
     "check_host",
     "check_origin",
     "check_token",
+    "clean_text",
     "is_loopback",
     "is_within",
     "new_token",
     "resolve_within",
+    "safe_path_component",
     "validate_user_config_path",
 ]
 
@@ -158,6 +160,67 @@ def resolve_within(root: str | Path, relative: str) -> Path:
     if not target.is_file():
         raise PathRejectedError(f"not a regular file: {relative}")
     return target
+
+
+#: Device names Windows reserves in every directory (any extension).
+_WINDOWS_RESERVED = frozenset(
+    {"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"}
+    | {f"COM{i}" for i in range(10)}
+    | {f"LPT{i}" for i in range(10)}
+)
+
+
+def clean_text(value: Any, max_len: int, *, multiline: bool = False) -> str:
+    """Free text typed by the user, made safe to store and display.
+
+    Unicode is NFC-normalised; control characters (and, unless
+    ``multiline``, line breaks and tabs) are replaced by spaces; runs of
+    spaces collapse; the result is stripped and cut to ``max_len``
+    characters. Raises :class:`ValueError` for a non-string.
+    """
+    import unicodedata
+
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise ValueError("expected a string")
+    s = unicodedata.normalize("NFC", value)
+    keep = "\n" if multiline else ""
+    out = []
+    for ch in s.replace("\r\n", "\n").replace("\r", "\n"):
+        if ch in keep:
+            out.append(ch)
+        elif ch == "\t" or unicodedata.category(ch) in ("Cc", "Cf", "Zl", "Zp"):
+            out.append(" ")
+        else:
+            out.append(ch)
+    lines = [" ".join(line.split()) for line in "".join(out).split("\n")]
+    text = "\n".join(lines).strip()
+    return text[:max_len].rstrip()
+
+
+def safe_path_component(value: str, max_len: int = 40) -> str:
+    """A label reduced to a file-name component that is safe everywhere.
+
+    Only ASCII letters, digits, ``-``, ``_`` and ``.`` are kept (anything
+    else becomes ``_``); runs of separators collapse; leading and trailing
+    dots, dashes and underscores are removed (Windows drops trailing dots);
+    Windows device names (``CON``, ``NUL``, ``COM1`` ...) get a ``_``
+    suffix. Returns ``""`` when nothing usable is left. Never contains a
+    path separator, so it cannot leave the directory it is joined to.
+    """
+    import re
+    import unicodedata
+
+    s = unicodedata.normalize("NFKD", value or "")
+    s = "".join(c for c in s if not unicodedata.combining(c))  # e-acute -> e
+    s = "".join(c if (c.isascii() and (c.isalnum() or c in "-_.")) else "_" for c in s)
+    s = re.sub(r"[_]{2,}", "_", s)
+    s = re.sub(r"\.{2,}", ".", s)
+    s = s.strip("._-")[:max_len].rstrip("._-")
+    if s.split(".")[0].upper() in _WINDOWS_RESERVED:
+        s += "_"
+    return s
 
 
 def validate_user_config_path(value: str) -> Path:

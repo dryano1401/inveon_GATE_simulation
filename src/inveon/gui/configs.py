@@ -31,7 +31,9 @@ from typing import Any
 
 import yaml
 
+from inveon.core.clean_geometry import CLEAN_PRECEDENCES
 from inveon.core.configuration import (
+    GEOMETRY_MODES,
     ConfigError,
     SimulationConfig,
     config_from_dict,
@@ -544,6 +546,34 @@ def form_schema(
             "configs use on (D-020); set legacy_off to reproduce the legacy physics.",
         )
     )
+    graw = raw.get("geometry") if isinstance(raw.get("geometry"), Mapping) else {}
+    f.append(
+        _field(
+            "geometry.mode",
+            "Geometry mode",
+            "Geometry",
+            "select",
+            graw.get("mode", resolved["geometry"]["mode"]),
+            options=list(GEOMETRY_MODES),
+            help="as_written: the legacy geometry with its overlaps (default, D-005); "
+            "clean: overlaps resolved by a precedence table (opt-in, D-022; PET v1_1 "
+            "with phantom none/cube, SPECT 1MGP10/5MWB10 only - other configurations "
+            "are refused by the validator).",
+        )
+    )
+    f.append(
+        _field(
+            "geometry.clean_precedence",
+            "Clean-geometry precedence",
+            "Geometry",
+            "select",
+            graw.get("clean_precedence", "effective"),
+            options=list(CLEAN_PRECEDENCES),
+            help="Only with geometry mode clean. effective: the material source photons "
+            "see in the as-written build (default); intended: the physically intended "
+            "material (D-022).",
+        )
+    )
     if mod == "pet":
         f += _pet_fields(resolved)
     elif mod == "spect":
@@ -565,6 +595,15 @@ def _pet_fields(res: Mapping[str, Any]) -> list[dict[str, Any]]:
             "text",
             pet["phantom"]["type"],
             readonly=True,
+        ),
+        _field(
+            "pet.geometry_variant",
+            "Scanner geometry variant",
+            g,
+            "text",
+            pet.get("geometry_variant", "v1_1"),
+            readonly=True,
+            help="v1_1 (model default) or archive_2012_07 (separate protocols).",
         ),
         _field(
             "pet.digitizer.energy_window_keV.0",
